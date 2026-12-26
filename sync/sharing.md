@@ -43,6 +43,7 @@
   reports/{shareId}/{uid}: { reason, at }
   byOwner/{uid}/{shareId}         { type, name }: the owner's list "My shared items"; readable only by that uid
   rate/{uid}                      { at, id }: rate limit
+  pending/{shareId}               anonymous shares waiting for review; not readable by clients (§4)
 /config/sharing                   { enabled, anonymousEnabled }: kill switches
 ```
 
@@ -55,10 +56,10 @@
   - Or move search to a real index (Algolia or Typesense) without touching `items`.
 
 **Publish.**
-- One multi-path `PATCH` on `/shared/v1` (atomic): `items/{id}`, `index/{type}/{id}` (if listed), `owners/{id}`, `byOwner/{uid}/{id}` and `rate/{uid}`. `{type}` is `gradeScales` or `rubrics`.
+- One multi-path `PATCH` on `/shared/v1` (atomic): `items/{id}`, `index/{type}/{id}` (signed in) or `pending/{id}` (anonymous, §4), `owners/{id}`, `byOwner/{uid}/{id}` and `rate/{uid}`. `{type}` is `gradeScales` or `rubrics`.
 - The rules of §4 passed a probe on the RTDB emulator; S0 repeats it against production.
 
-**Stop sharing.** A multi-path delete of `items`, `index`, `owners` and `byOwner`.
+**Stop sharing.** A multi-path delete of `items`, `index`, `pending`, `owners` and `byOwner`.
 
 **Who can stop sharing.** Only the uid that shared.
 
@@ -70,7 +71,7 @@
 
 ## 4. Security rules sketch
 
-These rules passed a probe on the RTDB emulator 4.11.2 (18 checks, 2026-12-26).
+These rules passed a probe on the RTDB emulator 4.11.2 (24 checks, 2026-12-26).
 
 ```json
 { "rules": {
@@ -79,14 +80,19 @@ These rules passed a probe on the RTDB emulator 4.11.2 (18 checks, 2026-12-26).
     "items": { "$id": {
       ".read": "auth != null",
       ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
-      ".validate": "newData.hasChildren(['type','meta','payload','v','createdAt','listed']) && newData.child('createdAt').val() === now && newData.child('type').val().matches(/^(gradeScales|rubrics)$/) && newData.child('payload').isString() && newData.child('payload').val().length <= 200000 && newData.child('meta/country').val().matches(/^[A-Z]{2}$/) && newData.child('meta/name').isString() && newData.child('meta/name').val().length <= 120 && (!newData.child('meta/city').exists() || newData.child('meta/city').val().length <= 80) && !newData.child('curated').exists()"
+      ".validate": "newData.hasChildren(['type','meta','payload','v','createdAt','listed']) && newData.child('createdAt').val() === now && newData.child('type').val().matches(/^(gradeScales|rubrics)$/) && newData.child('payload').isString() && newData.child('payload').val().length <= 200000 && newData.child('meta/country').val().matches(/^[A-Z]{2}$/) && newData.child('meta/name').isString() && newData.child('meta/name').val().length <= 120 && (!newData.child('meta/city').exists() || newData.child('meta/city').val().length <= 80) && !newData.child('curated').exists() && (auth.token.firebase.sign_in_provider !== 'anonymous' || newData.child('listed').val() === false)"
     } },
     "index": { "$type": { ".read": "auth != null", ".indexOn": ["country"],
       "$id": {
-        ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && newData.parent().parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().parent().child('items/' + $id + '/type').val() === $type))",
+        ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.parent().parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().parent().child('items/' + $id + '/type').val() === $type))",
         ".validate": "newData.hasChildren(['country','name','createdAt']) && newData.child('country').val().matches(/^[A-Z]{2}$/) && newData.child('name').isString() && newData.child('name').val().length <= 120",
         "$f": { ".validate": "$f.matches(/^(country|name|city|subject|nameKey|cityKey|subjectKey|count|createdAt)$/) && (newData.isNumber() || newData.val().length <= 120)" }
       } } },
+    "pending": { "$id": {
+      ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && newData.parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().child('items/' + $id + '/type').val() === newData.child('type').val()))",
+      ".validate": "newData.hasChildren(['type','country','name','createdAt']) && newData.child('name').isString() && newData.child('name').val().length <= 120",
+      "$f": { ".validate": "$f.matches(/^(type|country|name|city|subject|nameKey|cityKey|subjectKey|count|createdAt)$/) && (newData.isNumber() || newData.val().length <= 120)" }
+    } },
     "owners": { "$id": {
       ".read": "auth != null && data.val() === auth.uid",
       ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().child('items/' + $id).exists()) || data.val() === auth.uid)",
@@ -107,15 +113,23 @@ These rules passed a probe on the RTDB emulator 4.11.2 (18 checks, 2026-12-26).
 - **Immutable:** an item can only be created or deleted (by its owner), never changed. "Replace my earlier share" publishes new and deletes old.
 - **Curated entries** are written only by Felix (console or Admin SDK, which bypass rules). Clients cannot set `curated`.
 
-**Abuse limits without sign-in.** Anyone can create anonymous users in unlimited numbers with the public API key, so a limit per uid stops accidents, not an attacker. What the rules add:
+**Review before search** (Felix, 2026-12-26). What an anonymous user shares appears in search **only after Felix approves it**. What a signed-in user shares appears at once.
+
+- Anonymous publish writes `pending/{shareId}` (the future search entry plus `type`) instead of `index/…`, with `listed: false`. The rules refuse an index entry or `listed: true` from an anonymous session.
+- Clients cannot read `pending`. Felix reviews with a small Admin SDK script on his computer. **Approve:** write `index/{type}/{id}`, set `items/{id}/listed: true`, delete `pending/{id}`. **Reject:** delete `items`, `owners`, `byOwner` and `pending`. An in-app moderator view (custom claim) is a later option.
+- The app shows "Waiting for review" while its own item has no index entry, and drops it from "My shared items" if the item is gone.
+- Until approval the item can be read only by someone who knows its id, which no screen hands out. Phase 2 links must not be offered for unapproved items.
+- Handing shares over at sign-in does not approve them: they stay pending until Felix decides.
+
+**Other limits.** A limit per uid stops accidents, not an attacker, because anonymous users can be created at will. It now protects the review queue and storage, not the search results:
 
 - one item per 30 s and per uid, and only one item per request;
-- no search entry or owner entry without an item;
+- no search, pending or owner entry without an item;
 - payload at most 200,000 characters, short `meta` fields;
-- `anonymousEnabled: false` stops anonymous publishing within seconds, without an app release;
-- "Report" on every item; Felix removes it in the console.
+- `anonymousEnabled: false` stops anonymous publishing within seconds;
+- "Report" on every item; Felix removes it.
 
-Next step if this is abused: publish through a Cloud Function (Blaze) that validates content and limits by address, and Firebase App Check (not yet checked whether it covers RTDB **REST** and the desktop app).
+If the queue is flooded: publish through a Cloud Function (Blaze) that limits by address, and Firebase App Check (not yet checked whether it covers RTDB **REST** and the desktop app).
 
 **Store requirements.** Apple's guideline 1.2 requires apps with user-generated content to filter objectionable material, offer reporting with timely reaction, be able to block abusive users, and publish contact information. This applies to sharing with or without sign-in. Needed before release: a basic word filter at publish, "Report", a `banned/{uid}` list in the rules (of little use against anonymous users), and a contact address in the app.
 
@@ -169,7 +183,7 @@ Next step if this is abused: publish through a Cloud Function (Blaze) that valid
   - Optional "shared by" text (no author name by default).
   - Phase 2: "Public in search" / "Only people with the link".
   - Copy notice: "You're sharing a copy. Later changes to your rubric won't change the shared copy." Plus "Visible to everyone; don't include student names."
-- **Not signed in → "Share"** shares right away. The form says once: "You're not signed in. You can only remove this from this installation. Sign in to manage it from any device." with an optional "Sign in".
+- **Not signed in → "Share"** shares right away. The form says once: "You're not signed in. It appears in search after a review, and you can only remove it from this installation." with an optional "Sign in".
 - **Search results:** name, city, subject, number of grades or criteria/levels, share date, "official" badge for curated items. Country filter first, then text filter.
 - **Preview** (read-only rubric/scale) → "Import". After import: "Imported — you have your own copy", with a provenance line on the item ("Imported from a shared rubric · DE · München").
 - Already imported → "You already have this" + "Open".
@@ -191,6 +205,7 @@ Next step if this is abused: publish through a Cloud Function (Blaze) that valid
 | SH7 | "My shared items" + stop sharing + report | SH4 |
 | SH8 | Phase 2: domain, `.well-known` files, Android App Links, iOS Universal Links, web route, paste-link import, listed/unlisted | SH6, Q-S3 |
 | SH9 | Copy the curated catalogue into `/shared` (`curated: true`) | catalogue move to EU |
+| SH10 | Review script for anonymous shares: list `pending`, approve or reject (Admin SDK); "Waiting for review" in the app | SH2 |
 
 ## 10. Open questions
 
