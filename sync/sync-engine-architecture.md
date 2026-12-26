@@ -1,6 +1,6 @@
 # Sync engine: architecture (draft v0.4)
 
-> Status: draft v0.4, 2026-12-26. Incorporates the independent review [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) (B1–B6, M1–M12); §17 says where each finding went. Rules marked **(proposed)** wait for Felix (§16).
+> Status: draft v0.4, 2026-12-26. Incorporates the independent review [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) (B1–B6, M1–M12); §17 says where each finding went. The three blocking questions are decided (§12); what is left open does not block (§16).
 > Builds on [`sync-options.md`](sync-options.md). Where the two differ on engine mechanics, this document wins (list in §12).
 > The diagram artifact (https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt) still shows v0.3. The Mermaid diagrams at the end of this file are current.
 > Goal: agree on the **mechanism** before any ticket is written. Spike S0 (§11.2) is the go/no-go.
@@ -372,7 +372,7 @@ When a tombstone deletes a parent, its dirty children are lost too: their syncab
 
 Sibling weights must sum to 1, and `Rubric.init` throws otherwise. If criteria were separate rows, two devices editing weights would produce a sum ≠ 1 and crash every device on reading. So rubric, criteria, levels and descriptors travel together in one row with one `rev`.
 
-The price is that two devices editing the same rubric offline now conflict as a whole. **(proposed, Q-R)** The second device to sync merges by part, using the last synced version (`sync_row.body`) as base:
+The price is that two devices editing the same rubric offline now conflict as a whole. Decided (Q-R, §12): the second device to sync merges by part, using the last synced version (`sync_row.body`) as base:
 
 | Part | Changed on one side | Changed on both |
 |---|---|---|
@@ -391,7 +391,7 @@ Some rules span several rows, and each device applied them without knowing the o
 1. **Rosters**, for each class whose members or evaluations changed: roster = class members ∪ graded leavers, the rule `RosterSyncSql` already implements. Missing members are added, ungraded leavers removed, graded leavers marked `left_class`.
 2. **Grades**, for each changed rubric: a grade on a criterion that is gone or no longer a leaf.
    - The local user removed the criterion in the editor: deleted, as today.
-   - The criterion was lost in a merge (§7.3), or a pull removed it while this device had **unsent** grades on it: **(proposed, Q-R)** the device that notices sets the grades aside in `sync_parked` (`LOST_CRITERION`) and shows a notice. They are not deleted silently.
+   - The criterion was lost in a merge (§7.3), or a pull removed it while this device had **unsent** grades on it: the device that notices sets the grades aside in `sync_parked` (`LOST_CRITERION`) and shows a notice. They are not deleted silently.
 3. **Orphans:** children of a deleted parent get tombstones.
 
 The pass must be idempotent (a second run changes nothing) and give the same result on every device. Additions are therefore made in a fixed order (student `sort_key`, then id). Two devices that add the same roster row write the same key, so they converge.
@@ -520,6 +520,8 @@ A first probe ran on 2026-12-26 with the RTDB emulator 4.11.2 over REST. It is *
 Decided by Felix (2026-12-25/26): see "Decided" in the [`README`](README.md). This document does not reopen any of them. Decided on this draft:
 
 - **Q-E** (Felix, 2026-12-26): **delete wins over edit, except that a class with evaluations comes back** (§7.1, §7.2).
+- **Q-R** (Felix, 2026-12-26): the same rubric edited offline on two devices is **merged by part**. If both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (§7.3, §7.4).
+- **Q-B1** (Felix, 2026-12-26): the database is **excluded from OS backups now**. Until accounts exist, a new phone starts empty (§13.2).
 
 Parts of [`sync-options.md`](sync-options.md) replaced by this document:
 
@@ -543,7 +545,7 @@ Sign-in per platform is described in `sync-options.md` §6 and §11. The engine 
 
 - The device id is stored **outside** OS backups (`noBackupFilesDir`, Keychain `ThisDeviceOnly`) and, as a copy, in `sync_state`. If the two differ, the database was restored or cloned.
 - A restored database is an **old copy**. The device takes a new id, drops the batch in flight and downloads everything. A dirty row is kept only if the server still has the rev it was based on; otherwise the server wins, because the original phone probably sent that change long ago.
-- **Today** the Android manifest does not set `allowBackup`, whose default is on. So the database with pupil names may already be in the user's Google backup. **(proposed, Q-B1)** Exclude the database from Android and iOS backups and phone-to-phone transfers now, before sync ships. The work is described in [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91).
+- **Today** the Android manifest does not set `allowBackup`, whose default is on. So the database with pupil names may already be in the user's Google backup. Decided (Q-B1, §12): the database is excluded from Android and iOS backups and phone-to-phone transfers now, before sync ships. Ticket: [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91).
 
 ### 13.3 Deleting the account (M6)
 
@@ -625,12 +627,7 @@ The third layer of v0.3, versioned syncable payloads with upcasters, is **gone**
 
 ## 16. Open questions
 
-**Blocking.** The text above follows the proposal; each needs Felix's answer before tickets:
-
-- **Q-R: the same rubric edited offline on two devices** (new in v0.4). Proposal: merge by part; if both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (§7.3, §7.4). Alternatives: the later sync replaces the whole rubric; or keep both versions as two rubrics.
-- **Q-B1: OS backups.** Proposal: exclude the database from Android and iOS backups now (§13.2). The cost: without an account, a new phone starts empty. [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91) records this as the owner's decision of 2026-12-26; it moves to "Decided" once Felix confirms it here.
-
-**Not blocking:**
+None of these blocks the spike or the first tickets:
 
 - **Q-C** Keep `CONFIRMED` syncables for 24 h or delete at once? Assumed: delete at once and keep only `last_synced_at`.
 - **Q-D** "Not synced" mark per row? `syncable` can provide it either way.
@@ -645,7 +642,7 @@ The third layer of v0.3, versioned syncable payloads with upcasters, is **gone**
 | B3 confirmation | §4.1, §4.2 | | M6 account deletion | §13.3, §6.4 |
 | B4 stuck applier | §7.2 | | M7 desktop hand-off | §13.4 |
 | B5 cross-row rules | §7.3, §7.4 | | M8 provider linking | §13.5 (UX open) |
-| B6 full fields | §6.3 | | M9 OS backups | §13.2 (Q-B1) |
+| B6 full fields | §6.3 | | M9 OS backups | §13.2 |
 | M1 orphans, observers | §6.4, §7.1, §5.2 | | M10 change capture | §5.2, §5.3 |
 | M2 401 | §4.3, §13.1 | | M11 sort order | §10 |
 | M3 snapshot | §6.1, §6.5 | | M12 migrate, restore | §14.2, §15 |
