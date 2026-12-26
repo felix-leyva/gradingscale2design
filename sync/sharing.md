@@ -57,7 +57,7 @@
 
 **Publish.**
 - One multi-path `PATCH` on `/shared/v1` (atomic): `items/{id}`, `index/{type}/{id}` (signed in) or `pending/{id}` (anonymous, §4), `owners/{id}`, `byOwner/{uid}/{id}` and `rate/{uid}`. `{type}` is `gradeScales` or `rubrics`.
-- The rules of §4 passed spike S0 on the RTDB emulator and on a real test instance (architecture §11.2).
+- The rules of §4 passed spike S0 after one change on `items` (§4). The emulator ran them as they are; the real test instance ran a part, before that change (architecture §11.2).
 
 **Stop sharing.** A multi-path delete of `items`, `index`, `pending`, `owners` and `byOwner`.
 
@@ -71,7 +71,7 @@
 
 ## 4. Security rules sketch
 
-These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2).
+These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2). The two clauses on deleting and creating `items`, added in the review of S0, ran on the emulator only.
 
 ```json
 { "rules": {
@@ -79,7 +79,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
   "shared": { "v1": {
     "items": { "$id": {
       ".read": "auth != null",
-      ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
+      ".write": "auth != null && ((!data.exists() && newData.exists() && !root.child('shared/v1/index/gradeScales/' + $id).exists() && !root.child('shared/v1/index/rubrics/' + $id).exists() && !root.child('shared/v1/pending/' + $id).exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && !newData.parent().parent().child('index/gradeScales/' + $id).exists() && !newData.parent().parent().child('index/rubrics/' + $id).exists() && !newData.parent().parent().child('pending/' + $id).exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
       ".validate": "newData.hasChildren(['type','meta','payload','v','createdAt','listed']) && newData.child('createdAt').val() === now && newData.child('type').val().matches(/^(gradeScales|rubrics)$/) && newData.child('payload').isString() && newData.child('payload').val().length <= 200000 && newData.child('meta/country').val().matches(/^[A-Z]{2}$/) && newData.child('meta/name').isString() && newData.child('meta/name').val().length <= 120 && (!newData.child('meta/city').exists() || newData.child('meta/city').val().length <= 80) && !newData.child('curated').exists() && (auth.token.firebase.sign_in_provider !== 'anonymous' || newData.child('listed').val() === false)"
     } },
     "index": { "$type": { ".read": "auth != null", ".indexOn": ["country"],
@@ -111,6 +111,8 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 ```
 
 - **Immutable:** an item can only be created or deleted (by its owner), never changed. "Replace my earlier share" publishes new and deletes old.
+- **An item goes only with its entries:** it can be deleted only in a request that also removes its `index` and `pending` entries, and no item is created while such an entry exists under its id. Without the two clauses, an anonymous owner could delete an approved item and publish other content under the same id, which the search entry then showed without review (found in the review of S0, 2026-12-26).
+- **Takedown:** remove `items`, `index`, `pending`, `owners` and `byOwner` together. An `index` or `pending` entry left behind blocks a new item under that id.
 - **Curated entries** are written only by Felix (console or Admin SDK, which bypass rules). Clients cannot set `curated`.
 
 **Review before search** (Felix, 2026-12-26). What an anonymous user shares appears in search **only after Felix approves it**. What a signed-in user shares appears at once.
@@ -120,6 +122,13 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 - The app shows "Waiting for review" while its own item has no index entry, and drops it from "My shared items" if the item is gone.
 - Until approval the item can be read only by someone who knows its id, which no screen hands out. Phase 2 links must not be offered for unapproved items.
 - Handing shares over at sign-in does not approve them: they stay pending until Felix decides.
+
+**Required before any deploy** (found in the review of S0; not in the rules yet; owner gradingscale2#126). The emulator accepts all of this today:
+
+- `items` (also inside `meta`), `reports`, `rate` and `byOwner` need a `$other` validate whitelist and size limits: unknown fields of any size are stored.
+- A report must be accepted only for an existing item: today any id takes one.
+
+The list for `/accountState` and `/users` is in architecture §6.4 (owner gradingscale2#108).
 
 **Other limits.** A limit per uid stops accidents, not an attacker, because anonymous users can be created at will. It now protects the review queue and storage, not the search results:
 

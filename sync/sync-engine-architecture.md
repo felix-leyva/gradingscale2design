@@ -251,7 +251,7 @@ Student ids from migration 4 contain `/`, so raw ids cannot be keys. Each compon
 - Every other byte of the UTF-8 form becomes `!XX` (hex, upper case). `/` → `!2F`, `~` → `!7E`, `!` → `!21`.
 - An empty component becomes `!`.
 
-This is reversible. The collection prefix (`students~…`) also means that no key is a plain number, which avoids RTDB returning objects with keys `0, 1, 2…` as an array. Raw ids are stored in `v` as well. Encoded keys stay far below the RTDB limit of 768 bytes; the codec refuses longer ones. Golden tests use a database migrated from schema 4.
+This is reversible. The collection prefix (`students~…`) also means that no key is a plain number, which avoids RTDB returning objects with keys `0, 1, 2…` as an array. Raw ids are stored in `v` as well. Encoded keys stay far below the RTDB limit of 768 bytes. That limit is on the whole path, not on one key: the keys along a path add up to 768 bytes at most. On the RTDB emulator (not measured on a real instance), with a 28-character uid, a row key in `/users/{uid}/rows/{key}/updatedAt` was accepted up to 722 characters; a longer field path under `v` leaves less. The codec today refuses only keys over 768, so gradingscale2#110 has to lower its limit. Golden tests use a database migrated from schema 4.
 
 ### 6.3 Full-field writes (B6)
 
@@ -309,6 +309,14 @@ What they enforce:
 - anonymous users have no access to `/users`. The public tree `/shared`, which they can write, has its own rules (`sharing.md` §4).
 
 The rubric unit hides criteria from the rules, so a grade for a removed criterion is accepted by the server and handled in §7.4.
+
+**Required before any deploy** (found in the review of S0; not in the rules yet; owner gradingscale2#108). The emulator accepts all of this today:
+
+- `accountState/{uid}` needs a `$other` validate whitelist and size limits: unknown fields of any size are stored.
+- `p1`–`p3` and `by` must be restricted to the key alphabet (no `/`). The rules use them as paths, so `p1 = "<deleted parent>/c"` passes the parent check, and a `by` with a `/` points below the device's ack.
+- Decide whether a row write requires `meta/epoch`: today a first batch without an epoch is accepted.
+
+The list for `/shared` is in `sharing.md` §4 (owner gradingscale2#126).
 
 ### 6.5 The worker
 
@@ -512,7 +520,7 @@ Run on 2026-12-26 (gradingscale2#94). **Emulator**: RTDB emulator 4.11.2, the ru
 | `~` and `!` in keys; numeric keys come back as an array | ✔ both | emulator, real |
 | Tree deletion only with marker; no re-creation afterwards | ✔ | emulator; real only for another user's tree and marker |
 | 500 rows in one `PATCH` under these rules | ✔ | emulator, real |
-| `/shared` rules from [`sharing.md`](sharing.md) §4 | ✔ | emulator; real for publishing, ownership and writes by others, not for limits, switches and field shapes |
+| `/shared` rules from [`sharing.md`](sharing.md) §4 | ✔ after a rules change (review bypass, `sharing.md` §4) | emulator; real for publishing, ownership and writes by others, under the rules before the change; emulator only for the new clauses, the `bypass` cases (review bypass, rate, ownership), limits, switches and field shapes |
 | 401 body: expired token vs. rules violation | REST: **the same** body. Stream: it differs (§4.3) | real, 1 and 5 minutes after expiry |
 | Token of a deleted account (§13.3) | still reads and writes right after the deletion | real |
 | SSE through Ktor on all four targets, reconnect, `auth_revoked` | ✔ with the settings of §6.5 | desktop, Android, web (Firefox): emulator, a fake server, real. iOS: simulator against emulator and fake server only |
@@ -522,7 +530,7 @@ Run on 2026-12-26 (gradingscale2#94). **Emulator**: RTDB emulator 4.11.2, the ru
 
 **Verdict: go.** Production evaluates a multi-path `PATCH` as the emulator does, so the `rev` and ack scheme stands and `SyncTransport` needs no server function in front of RTDB.
 
-**Not measured:** on iOS the real server (TLS, a long stream and its keep-alive); any physical device; the app in the background; web streams outside Firefox; a signed-in token on the real server; timestamps under load or from several places.
+**Not measured:** on iOS the real server (TLS, a long stream and its keep-alive); any physical device; the app in the background; web streams outside Firefox; a signed-in token on the real server; timestamps under load or from several places; on the real server a stream that stalls silently and a 307 redirect; `cancel` after a redeploy that keeps the read permission; how long a deleted user's token keeps working.
 
 ## 12. Decisions and superseded text
 
