@@ -1,11 +1,28 @@
+diff --git a/build.gradle.kts b/build.gradle.kts
+index b580c38..bf8d687 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -68,3 +68,11 @@ subprojects {
+         }
+     }
+ }
++
++// Spike: the OPFS driver pins sqlite-wasm 3.53.0, whose opfs-sahpool VFS never rolls back a hot journal. Fixed in 3.54; 3.55 is not bundled
++// correctly (its index.mjs imports files that webpack does not copy next to the driver's worker).
++plugins.withType(org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin::class.java) {
++    extensions.configure(org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootExtension::class.java) {
++        resolution("@sqlite.org/sqlite-wasm", "3.54.1-build1")
++    }
++}
 diff --git a/composeApp/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt b/composeApp/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt
-index d62a9d3..37a98bd 100644
+index d62a9d3..87bb06f 100644
 --- a/composeApp/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt
 +++ b/composeApp/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt
-@@ -4,7 +4,11 @@ package de.felixlf.gradingscale2
+@@ -4,7 +4,12 @@ package de.felixlf.gradingscale2
  
  import androidx.compose.ui.ExperimentalComposeUiApi
  import androidx.compose.ui.window.ComposeViewport
++import de.felixlf.gradingscale2.db.acquireDatabaseTabLock
 +import de.felixlf.gradingscale2.migration.migrateLocalStorageToSql
  import kotlinx.browser.document
 +import kotlinx.coroutines.MainScope
@@ -14,13 +31,16 @@ index d62a9d3..37a98bd 100644
  
  /**
   * Main entry point for the WasmJS application
-@@ -14,8 +18,11 @@ import kotlinx.browser.document
+@@ -14,8 +19,14 @@ import kotlinx.browser.document
  fun main() {
      try {
          de.felixlf.gradingscale2.di.koinSetup()
 -        ComposeViewport(document.body!!) {
 -            App()
 +        MainScope().launch {
++            val body = document.body!!
++            acquireDatabaseTabLock { body.textContent = "Grading Scale is open in another tab. Close it to continue here." }
++            body.textContent = ""
 +            println("web storage migration: " + migrateLocalStorageToSql(KoinPlatform.getKoin().get()))
 +            ComposeViewport(document.body!!) {
 +                App()
@@ -41,12 +61,46 @@ index c355018..90dcf52 100644
              }
          }
      }
+diff --git a/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/DatabaseTabLock.kt b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/DatabaseTabLock.kt
+new file mode 100644
+index 0000000..3252c80
+--- /dev/null
++++ b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/DatabaseTabLock.kt
+@@ -0,0 +1,28 @@
++@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
++
++package de.felixlf.gradingscale2.db
++
++import kotlin.coroutines.resume
++import kotlinx.coroutines.suspendCancellableCoroutine
++
++/**
++ * Makes this tab the only one that uses the database, until the tab goes away. A second tab waits here; [onBusy] runs
++ * once if it has to, so that it can say why.
++ */
++suspend fun acquireDatabaseTabLock(onBusy: () -> Unit) {
++    suspendCancellableCoroutine { continuation ->
++        requestTabLock(onBusy) { continuation.resume(Unit) }
++    }
++}
++
++private fun requestTabLock(onBusy: () -> Unit, onAcquired: () -> Unit): Unit =
++    js(
++        """{
++            const hold = () => { onAcquired(); return new Promise(() => {}); };
++            navigator.locks.request('gradingscale-db', { ifAvailable: true }, lock => {
++                if (lock) return hold();
++                onBusy();
++                navigator.locks.request('gradingscale-db', hold);
++            });
++        }""",
++    )
 diff --git a/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/WasmJsDriverFactory.kt b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/WasmJsDriverFactory.kt
 new file mode 100644
-index 0000000..c4abe04
+index 0000000..b008e4f
 --- /dev/null
 +++ b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/WasmJsDriverFactory.kt
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,27 @@
 +package de.felixlf.gradingscale2.db
 +
 +import app.cash.sqldelight.db.SqlDriver
@@ -54,38 +108,25 @@ index 0000000..c4abe04
 +import com.eygraber.sqldelight.androidx.driver.AndroidxSqliteDatabaseType
 +import com.eygraber.sqldelight.androidx.driver.AndroidxSqliteDriver
 +import com.eygraber.sqldelight.androidx.driver.SqliteJournalMode
-+import com.eygraber.sqldelight.androidx.driver.opfs.OpfsLockState
 +import com.eygraber.sqldelight.androidx.driver.opfs.OpfsMultiTabMode
 +import com.eygraber.sqldelight.androidx.driver.opfs.androidxSqliteOpfsDriver
 +import de.felixlf.gradingscale2.Database
 +
-+private val TABLES = arrayOf(
-+    "grade_scale", "grade", "weighted_grade", "rubric", "criterion", "custom_level", "descriptor",
-+    "evaluation", "evaluation_student", "criterion_grade", "school_class", "student", "class_student",
-+)
-+
-+/** SQLite in the Origin Private File System. Foreign keys are off by default in this driver, the DAOs need them on. */
++/**
++ * SQLite in the Origin Private File System. Only [OpfsMultiTabMode.Single] keeps the connection settings: the other modes
++ * reopen the database without them. The app therefore takes [acquireDatabaseTabLock] before it creates the driver. Foreign keys are off by default in this driver, the DAOs need them on. */
 +class WasmJsDriverFactory(
-+    private val multiTabMode: OpfsMultiTabMode = OpfsMultiTabMode.PauseOnHidden,
++    private val multiTabMode: OpfsMultiTabMode = OpfsMultiTabMode.Single,
 +    private val journalMode: SqliteJournalMode = SqliteJournalMode.Delete,
 +    private val fileName: String = "gradingscale.db",
 +) : DriverFactory {
-+    override fun createDriver(): SqlDriver {
-+        lateinit var driver: SqlDriver
-+        var wasPaused = false
-+        driver = AndroidxSqliteDriver(
-+            driver = androidxSqliteOpfsDriver(multiTabMode = multiTabMode) { state ->
-+                println("opfs lock: $state")
-+                // Another tab may have written while this one was paused: make every query Flow run again.
-+                if (state == OpfsLockState.Live && wasPaused) driver.notifyListeners(*TABLES)
-+                wasPaused = state == OpfsLockState.Paused
-+            },
++    override fun createDriver(): SqlDriver =
++        AndroidxSqliteDriver(
++            driver = androidxSqliteOpfsDriver(multiTabMode = multiTabMode),
 +            databaseType = AndroidxSqliteDatabaseType.File(fileName),
 +            schema = Database.Schema,
 +            configuration = AndroidxSqliteConfiguration(isForeignKeyConstraintsEnabled = true, journalMode = journalMode),
 +        )
-+        return driver
-+    }
 +}
 diff --git a/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/dbModule.wasmJs.kt b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/dbModule.wasmJs.kt
 index 8d605e0..de715db 100644
@@ -323,10 +364,10 @@ index 0000000..391bf9b
 +}
 diff --git a/spike/websqlite/src/wasmJsMain/kotlin/Main.kt b/spike/websqlite/src/wasmJsMain/kotlin/Main.kt
 new file mode 100644
-index 0000000..55d5c10
+index 0000000..3aa5adf
 --- /dev/null
 +++ b/spike/websqlite/src/wasmJsMain/kotlin/Main.kt
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,189 @@
 +@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
 +
 +import app.cash.sqldelight.async.coroutines.awaitAsList
@@ -337,6 +378,7 @@ index 0000000..55d5c10
 +import de.felixlf.gradingscale2.Database
 +import de.felixlf.gradingscale2.db.DriverFactory
 +import de.felixlf.gradingscale2.db.WasmJsDriverFactory
++import de.felixlf.gradingscale2.db.acquireDatabaseTabLock
 +import de.felixlf.gradingscale2.dbModule
 +import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 +import de.felixlf.gradingscale2.entities.models.Grade
@@ -492,6 +534,7 @@ index 0000000..55d5c10
 +                        "done"
 +                    }
 +                    "migrate" -> migrateLocalStorageToSql(driver)
++                    "lock" -> { var busy = false; acquireDatabaseTabLock { busy = true; println("tab busy") }; "acquired, waited=$busy" }
 +                    "close" -> { driver.close(); "ok" }
 +                    "stats" -> query("SELECT page_count * page_size FROM pragma_page_count, pragma_page_size")
 +                    "readAll" -> query("SELECT COUNT(*) || ' rows, ' || SUM(length(text)) || ' chars' FROM descriptor")

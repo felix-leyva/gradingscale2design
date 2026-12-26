@@ -9,7 +9,7 @@ const timed = async (n, a, t) => { const s = Date.now(); const o = await call(n,
     await report('UA', navigator.userAgent);
     await report('getDirectory', await (navigator.storage?.getDirectory ? navigator.storage.getDirectory().then(() => 'ok', e => e.name) : Promise.resolve('no navigator.storage')));
   }
-  await call('open', 'PauseOnHidden,Delete');
+  await call('open', 'Single,Delete');
   if (step === 0) {
     await report('sqlite', await timed('query', 'SELECT sqlite_version()', 20000));
     await report('journal', await call('query', 'PRAGMA journal_mode'), 'fk', await call('query', 'PRAGMA foreign_keys'), 'user_version', await call('query', 'PRAGMA user_version'));

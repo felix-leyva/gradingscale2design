@@ -1,13 +1,20 @@
 const { context, tab, call, timed } = require('./lib');
 (async () => {
   const ctx = await context('t1');
-  const page = await tab(ctx, 'Shared');
+  const page = await tab(ctx, 'Single');
   console.log('first query', await timed(page, 'query', 'SELECT sqlite_version()'));
   for (const p of ['journal_mode', 'foreign_keys', 'user_version', 'synchronous', 'recursive_triggers', 'page_size'])
     console.log(p, await call(page, 'query', `PRAGMA ${p}`));
   console.log('tables', await call(page, 'query', "SELECT group_concat(name) FROM sqlite_master WHERE type='table'"));
   console.log('dao', await timed(page, 'dao', 'a'));
   console.log('savepoint', await call(page, 'savepoint', ''));
+  // the app reads through Flows: one must emit again after a write in the same tab
+  await call(page, 'watch');
+  await page.waitForTimeout(500);
+  console.log('flow before write', await call(page, 'watched'));
+  await call(page, 'upsert', 'watched');
+  await page.waitForTimeout(500);
+  console.log('flow after write', await call(page, 'watched'));
   console.log('fk autocommit', await call(page, 'exec', "INSERT INTO grade VALUES ('z','x',0.5,'none')"));
   // change capture by triggers on cascaded deletes (architecture 5.2)
   for (const sql of [
@@ -37,11 +44,11 @@ const { context, tab, call, timed } = require('./lib');
   console.log('rows left', await call(page, 'query', 'SELECT (SELECT COUNT(*) FROM criterion_grade)+(SELECT COUNT(*) FROM criterion)+(SELECT COUNT(*) FROM descriptor)'));
   await page.reload();
   await page.waitForFunction(() => typeof globalThis.spike === 'function');
-  await call(page, 'open', 'Shared,Delete');
+  await call(page, 'open', 'Single,Delete');
   console.log('after reload', await timed(page, 'scales', ''));
   await call(page, 'close', '');
   await page.close();
-  const wal = await tab(ctx, 'Shared', 'WAL');
+  const wal = await tab(ctx, 'Single', 'WAL');
   console.log('asked WAL, got', await call(wal, 'query', 'PRAGMA journal_mode'), await call(wal, 'scales', ''));
   await ctx.close();
 })();

@@ -52,7 +52,7 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
 
 1. **Done (2026-12-26):** `sync-engine-architecture.md` is v0.4, with the review's changes: key encoding, ack/nonce confirmation + UNKNOWN state, never-stuck applier, rubric structure as one unit + reconcile pass, full-field writes, change capture by triggers, no tombstone compaction, auth hardening.
 2. **Spike S0 on the Firebase RTDB emulator:** rule semantics of multi-path PATCH, key encoding, 401 bodies, SSE on all 4 targets. This is the go/no-go for the rev-in-rules scheme. Include the `/shared` rule questions from `sharing.md` §4. A first probe of the rules passed; the architecture §11.2 lists what is still open.
-3. **Done (2026-12-26):** spike web SQLite, results in [`spike-web-sqlite.md`](spike-web-sqlite.md): OPFS driver in `PauseOnHidden` mode; Safari still untested.
+3. **Done (2026-12-26):** spike web SQLite, results in [`spike-web-sqlite.md`](spike-web-sqlite.md): OPFS driver in `Single` mode, one open tab, sqlite-wasm 3.54.1 (3.53.0 corrupts); Safari still untested.
 4. **Local migrations** before any sync: deterministic ids for seeded scales (B2), synced sort keys (M11), `source_share_id`.
 5. Only then: **write tickets** in `features/sync/tickets/`, in the same format as `../grading-rubric/tickets/`. Small, ordered, each with "what" and "done when", the "how" linked to the spec.
 6. Implementation, ticket by ticket. Sharing (SH1–SH9) can ship before full sync because it only needs accounts + REST.

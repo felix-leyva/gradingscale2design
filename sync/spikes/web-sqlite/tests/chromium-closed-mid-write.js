@@ -7,7 +7,7 @@ const waitLog = (logs, re) => new Promise((res, rej) => { const t0 = Date.now();
 const state = async p => `weighted rows=${await call(p, 'query', 'SELECT COUNT(*) FROM weighted_grade', 15000)} integrity=${await call(p, 'query', 'PRAGMA integrity_check', 15000)}`;
 const start = (p, name, arg) => p.evaluate(([n, a]) => { globalThis.pending = globalThis.spike(n, a).then(String, e => 'ERROR ' + e); }, [name, arg]);
 (async () => {
-  for (const mode of ['Shared', 'PauseOnHidden']) {
+  for (const mode of ['Single']) {
     console.log(`\n=== ${mode}`);
     for (const [cmd, marker] of [['slowTx', /slowTx 1000/], ['autocommit', /autocommit 300$/]]) {
       const ctx = await context('t3' + mode + cmd);
@@ -39,28 +39,5 @@ const start = (p, name, arg) => p.evaluate(([n, a]) => { globalThis.pending = gl
       console.log('browser killed during slowTx:', await state(b), 'scales', await call(b, 'scales', ''));
       await ctx.close();
     }
-  }
-  console.log('\n=== Shared, two tabs');
-  // A owns the database (opened first). Close the tab that runs the transaction, or the owner under it.
-  for (const victim of ['writer (follower)', 'owner while follower writes', 'owner while writing']) {
-    const ctx = await context('t3two' + victim.replace(/\W/g, ''));
-    const logsA = [], logsB = [];
-    const a = await tab(ctx, 'Shared', 'Delete', logsA);
-    await call(a, 'upsert', 'seed');
-    const b = await tab(ctx, 'Shared', 'Delete', logsB);
-    await call(b, 'scales', '');
-    const writerIsA = victim === 'owner while writing';
-    const writer = writerIsA ? a : b;
-    await start(writer, 'slowTx', '6000');
-    await waitLog(writerIsA ? logsA : logsB, /slowTx 1000/);
-    if (victim === 'writer (follower)') {
-      await b.close();
-      console.log(victim, '-> owner sees', await state(a));
-    } else {
-      await a.close();
-      if (!writerIsA) console.log(victim, '-> follower transaction ends with', await b.evaluate(() => Promise.race([globalThis.pending, new Promise(r => setTimeout(() => r('still pending after 40 s'), 40000))])));
-      console.log(victim, '-> survivor sees', await state(b));
-    }
-    await ctx.close();
   }
 })().catch(e => { console.log(e.message); process.exit(1); });

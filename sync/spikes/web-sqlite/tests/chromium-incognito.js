@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext(); // off the record, like an incognito window
-  const p = await tab(ctx, 'PauseOnHidden');
+  const p = await tab(ctx, 'Single');
   console.log('Chromium incognito:', await timed(p, 'dao', 'i', 20000), JSON.stringify(await p.evaluate(() => navigator.storage.estimate().then(e => e.quota))));
   await browser.close();
 })();

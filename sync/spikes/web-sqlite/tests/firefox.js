@@ -28,11 +28,14 @@ const setVisible = (p, v) => p.evaluate(v => {
 }, v);
 const waitLog = async (logs, re) => { for (let i = 0; i < 30000; i++) { if (logs.some(l => re.test(l))) return; await sleep(2); } throw new Error('no log ' + re); };
 
+const enter = async p => { const lock = await call(p, 'lock', '', 20000); await call(p, 'open', 'Single,Delete'); return lock; };
+const probeState = async p => `uncommitted rows=${await call(p, 'query', 'SELECT (SELECT COUNT(*) FROM rubric NOT INDEXED) + (SELECT COUNT(*) FROM descriptor NOT INDEXED)')} integrity=${(await call(p, 'query', 'PRAGMA integrity_check')).split('\n')[0]}`;
+const opfsBytes = p => p.evaluate(async () => { let total = 0; async function walk(d) { for await (const [, h] of d.entries()) { if (h.kind === 'directory') await walk(h); else total += Math.max(0, (await h.getFile()).size - 4096); } } await walk(await navigator.storage.getDirectory()); return total; });
+
 (async () => {
   let b = await browser('basic');
   console.log(await b.version());
-  const logs = [];
-  let p = await tab(b, 'PauseOnHidden', logs);
+  let p = await tab(b, 'Single');
   console.log('sqlite', await timed(p, 'query', 'SELECT sqlite_version()'));
   console.log('journal', await call(p, 'query', 'PRAGMA journal_mode'), 'fk', await call(p, 'query', 'PRAGMA foreign_keys'), 'user_version', await call(p, 'query', 'PRAGMA user_version'));
   console.log('dao', await timed(p, 'dao', 'a'));
@@ -42,66 +45,76 @@ const waitLog = async (logs, re) => { for (let i = 0; i < 30000; i++) { if (logs
     "INSERT INTO rubric VALUES ('r','r',NULL,'s','OnePerGrade',0)", "INSERT INTO criterion VALUES ('c','r',NULL,'c',1.0,0)",
     "INSERT INTO criterion VALUES ('c1','r','c','c1',1.0,0)", "DELETE FROM rubric WHERE id='r'"]) await call(p, 'exec', sql);
   console.log('cascade delete trigger rows', await call(p, 'query', 'SELECT group_concat(x) FROM log'));
-  await p.reload(); await p.waitForFunction(() => typeof globalThis.spike === 'function'); await call(p, 'open', 'PauseOnHidden,Delete');
+  await setVisible(p, false); await sleep(500); await setVisible(p, true); await sleep(500);
+  console.log('after hide/show: foreign_keys =', await call(p, 'query', 'PRAGMA foreign_keys'));
+  await p.reload(); await p.waitForFunction(() => typeof globalThis.spike === 'function'); await call(p, 'open', 'Single,Delete');
   console.log('after reload', await timed(p, 'scales'));
   console.log('20 MB write', await timed(p, 'bulk', '20000', 600000));
   console.log('bytes', await call(p, 'stats'), '| all rows', await timed(p, 'readRows', '', 600000));
   await p.close();
-  let t = Date.now(); p = await tab(b, 'PauseOnHidden'); await call(p, 'query', 'SELECT COUNT(*) FROM rubric');
-  console.log('cold page + open on 20 MB', Date.now() - t, 'ms; persisted', await p.evaluate(() => navigator.storage.persisted()));
+  let t = Date.now(); p = await tab(b, 'Single'); await call(p, 'query', 'SELECT COUNT(*) FROM rubric');
+  console.log('new page, open on 20 MB', Date.now() - t, 'ms; persisted', await p.evaluate(() => navigator.storage.persisted()));
   await b.close();
 
-  // tab closed in the middle of a write
+  // tab closed in the middle of a small write
   b = await browser('kill');
   for (const [cmd, marker] of [['slowTx', /slowTx 1000/], ['autocommit', /autocommit 300$/]]) {
     const l = [];
-    const a = await tab(b, 'PauseOnHidden', l);
+    const a = await tab(b, 'Single', l);
     await call(a, 'exec', 'DELETE FROM weighted_grade');
     await start(a, cmd, '20000'); await waitLog(l, marker); await a.close();
-    const c = await tab(b, 'PauseOnHidden');
+    const c = await tab(b, 'Single');
     console.log(`tab closed during ${cmd}: rows=${await call(c, 'query', 'SELECT COUNT(*) FROM weighted_grade')} integrity=${await call(c, 'query', 'PRAGMA integrity_check')} (acknowledged ${l.filter(x => /^autocommit/.test(x)).length})`);
     await c.close();
   }
   await b.close();
 
-  // two tabs
-  for (const mode of ['PauseOnHidden', 'Shared']) {
-    b = await browser('two' + mode);
-    const la = [], lb = [];
-    const a = await tab(b, mode, la);
-    await call(a, 'upsert', 'from-a');
-    const c = await tab(b, null, lb);
-    if (mode === 'PauseOnHidden') await setVisible(a, false);
-    await call(c, 'open', `${mode},Delete`);
-    console.log(`\n${mode}: 2nd tab reads`, await timed(c, 'scales', '', 8000), '| writes', await call(c, 'upsert', 'from-b', 8000));
-    if (mode === 'PauseOnHidden') { await setVisible(c, false); await setVisible(a, true); }
-    console.log(`${mode}: 1st tab reads`, await timed(a, 'scales', '', 8000));
-    if (mode === 'PauseOnHidden') {
-      await start(a, 'slowTx', '4000'); await sleep(500);
-      await setVisible(a, false); await setVisible(c, true);
-      console.log('switch mid-transaction: other tab sees', await timed(c, 'query', 'SELECT COUNT(*) FROM weighted_grade', 60000), '| holder', await a.evaluate(() => globalThis.pending));
-    } else {
-      await start(c, 'slowTx', '6000'); await sleep(1000); await a.close();
-      console.log('owner closed mid-transaction: follower gets', (await c.evaluate(() => globalThis.pending)).slice(0, 90), '| rows', await call(c, 'query', 'SELECT COUNT(*) FROM weighted_grade'), 'of 6000');
-    }
+  // tab closed in the middle of a transaction that already wrote into the database file
+  for (const ms of [5000, 6500]) {
+    b = await browser('big' + ms);
+    const a = await tab(b, 'Single');
+    await call(a, 'upsert', 'userdata');
+    await start(a, 'bulk', '20000'); await sleep(ms); await a.close();
+    const look = await b.newPage(); await look.goto(URL_ + 'probe.html-none'); await sleep(500);
+    const bytes = await opfsBytes(look); await look.close();
+    const c = await tab(b, 'Single');
+    console.log(`large transaction, tab closed after ${ms} ms, ${bytes} bytes on disk before reopen: ${await probeState(c)}`);
     await b.close();
   }
+
+  // one tab holds the database, the next one waits for it
+  b = await browser('onetab');
+  let a = await tab(b, null); await enter(a);
+  const failures = [];
+  for (let i = 0; i < 8; i++) {
+    const c = await tab(b, null);
+    await start(c, 'lock', ''); await sleep(300);
+    if (i % 2) { await start(a, 'slowTx', '4000'); await sleep(600); } else await call(a, 'upsert', 'round' + i);
+    await a.close();
+    const lock = await c.evaluate(() => globalThis.pending);
+    await call(c, 'open', 'Single,Delete');
+    const read = await call(c, 'query', 'SELECT COUNT(*) FROM weighted_grade', 15000);
+    const write = await call(c, 'upsert', 'after' + i, 15000);
+    if (lock !== 'acquired, waited=true' || read !== '0' || write !== 'true') failures.push({ i, lock, read, write });
+    a = c;
+  }
+  console.log('8 hand-overs, failures:', JSON.stringify(failures));
+  await b.close();
 
   // migration from localStorage
   b = await browser('migrate');
   let m = await b.newPage(); await m.goto(URL_);
   await m.evaluate(d => { for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v); }, seed);
   await m.close();
-  m = await tab(b, 'PauseOnHidden');
-  console.log('\nmigration', await timed(m, 'migrate'), '| again', await call(m, 'migrate'));
+  m = await tab(b, 'Single');
+  console.log('migration', await timed(m, 'migrate'), '| again', await call(m, 'migrate'));
   await b.close();
 
   // private window: no OPFS in Firefox
   b = await browser('private', { 'browser.privatebrowsing.autostart': true });
   const l = [];
-  m = await tab(b, 'PauseOnHidden', l);
-  console.log('\nprivate mode: getDirectory ->', await m.evaluate(() => navigator.storage.getDirectory().then(() => 'ok', e => e.name)));
+  m = await tab(b, 'Single', l);
+  console.log('private mode: getDirectory ->', await m.evaluate(() => navigator.storage.getDirectory().then(() => 'ok', e => e.name)));
   console.log('private mode: first query ->', (await timed(m, 'query', 'SELECT 1', 20000)).slice(0, 250));
-  console.log('private mode console:', [...new Set(l)].map(s => s.slice(0, 160)).slice(0, 6));
   await b.close();
 })().catch(e => { console.log('FAILED', e.message); process.exit(1); });
