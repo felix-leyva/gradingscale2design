@@ -69,7 +69,7 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
   - **Q-D** per-row "not synced" badges?
 - From [`spike-web-sqlite.md`](spike-web-sqlite.md):
   - **Web, one tab** (§5): accept that only one tab of the web app works at a time? Recommended: yes.
-  - **Web, no storage** (§6): in a private window or a very old browser, show a message and stop? Recommended: yes.
+  - **Web, no storage** (§6): where the browser cannot store data (for example a Firefox private window), show a message and stop? Recommended: yes.
 - From the review:
   - Provider linking UX (M8).
   - DPIA for minors' data.

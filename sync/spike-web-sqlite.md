@@ -85,7 +85,7 @@ The first tab holds the lock and the database. A second tab or window, even a vi
 
 - Nothing goes stale between tabs, and the lock is the same "one tab syncs" lock of architecture §6.5.
 - It changes a line of [`sync-options.md`](sync-options.md) §9 ("the others update from it"): there are no other working tabs. It also differs from today, where two tabs open side by side.
-- Needs Web Locks (Safari 15.4+).
+- Needs Web Locks, which every browser that can run the app has (§6).
 - Not tested: a phone browser that freezes the background tab. The new tab would keep waiting until the old one is closed.
 - Several working tabs later would need the driver's `Shared` mode fixed, or our own proxy between tabs.
 
@@ -98,10 +98,12 @@ The first tab holds the lock and the database. A second tab or window, even a vi
 | Chromium incognito | works (in memory, gone with the window) |
 | Safari private window | documented as without OPFS; not tested |
 
-So the app needs its own check before it builds the driver (open a sync access handle in a small worker, with a timeout). Today a private window works for the session through `localStorage`. With SQLite it needs a decision (**question for Felix**). It also covers old browsers without sync access handles (for example Safari before 16.4), which may hold grades in `localStorage` today:
+So the app needs its own check before it builds the driver (open a sync access handle in a small worker, with a timeout). Today a private window works for the session through `localStorage`. With SQLite it needs a decision (**question for Felix**):
 
-- **(Recommended)** say that this browser cannot store the data (private window, or too old) and stop. One storage path, nothing typed gets lost by surprise. Old data is not touched and is migrated after a browser update.
+- **(Recommended)** show "This browser cannot store your data here (private window?)" and stop. One storage path, nothing typed gets lost by surprise.
 - or keep the old `localStorage` DAOs as a second path, which keeps the duplicated code and cannot sync.
+
+Old browsers are not a case of their own: the web app is Kotlin/Wasm and already needs [WasmGC](https://kotlinlang.org/docs/wasm-faq.html) (Safari 18.2+, Chrome 119+, Firefox 120+), which is newer than what OPFS and Web Locks need.
 
 **Safari removes data after 7 days of browser use without a visit** ([MDN](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)). This covers script-written storage, so today's `localStorage` has the same exposure: OPFS does not make it worse. Call `navigator.storage.persist()`; WebKit grants it by its own [heuristics](https://webkit.org/blog/14403/updates-to-storage-policy/), for example for a Home Screen web app (`persisted()` was `false` in our runs). The real remedy is an account with sync.
 
@@ -132,6 +134,6 @@ Requirements for #96:
 - Bind it with `single { create(::provideDriverFactory) }`; with the lambda form the Koin compiler plugin reported all DAOs as missing.
 - The driver creates the schema itself; `DatabaseSchemaInitializer` is not needed on web.
 - The sqlite-wasm override goes in the root build file (`WasmYarnRootExtension.resolution`). Delete `build/wasm/package.json`, run `kotlinWasmUpgradeYarnLock` and commit `kotlin-js-store/wasm/yarn.lock`, or the web build fails. CI does not compile wasmJs, so build it by hand.
-- Nothing else guards the override: check that `SELECT sqlite_version()` is 3.54 or later (in a web test or at startup). A lost `resolution` brings 3.53.0 back silently.
+- Nothing else guards the override: check that `SELECT sqlite_version()` is 3.54 or later (in a web test or at startup). Without the `resolution` the build should first fail on the lock file; upgrading and committing the lock then brings 3.53.0 back, and nothing says so.
 - Keep as tests: a large transaction cut off by closing the tab, and `PRAGMA foreign_keys` after a tab switch.
 - The architecture's S0 row "triggers, `SAVEPOINT`, immediate FK errors" is answered for the web driver (Android and iOS stay open).
