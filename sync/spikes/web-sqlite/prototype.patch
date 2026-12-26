@@ -1,0 +1,568 @@
+diff --git a/build.gradle.kts b/build.gradle.kts
+index b580c38..bf8d687 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -68,3 +68,11 @@ subprojects {
+         }
+     }
+ }
++
++// Spike: the OPFS driver pins sqlite-wasm 3.53.0, whose opfs-sahpool VFS never rolls back a hot journal. Fixed in 3.54; 3.55 is not bundled
++// correctly (its index.mjs imports files that webpack does not copy next to the driver's worker).
++plugins.withType(org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin::class.java) {
++    extensions.configure(org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootExtension::class.java) {
++        resolution("@sqlite.org/sqlite-wasm", "3.54.1-build1")
++    }
++}
+diff --git a/composeApp/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt b/composeApp/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt
+index d62a9d3..87bb06f 100644
+--- a/composeApp/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt
++++ b/composeApp/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt
+@@ -4,7 +4,12 @@ package de.felixlf.gradingscale2
+ 
+ import androidx.compose.ui.ExperimentalComposeUiApi
+ import androidx.compose.ui.window.ComposeViewport
++import de.felixlf.gradingscale2.db.acquireDatabaseTabLock
++import de.felixlf.gradingscale2.migration.migrateLocalStorageToSql
+ import kotlinx.browser.document
++import kotlinx.coroutines.MainScope
++import kotlinx.coroutines.launch
++import org.koin.mp.KoinPlatform
+ 
+ /**
+  * Main entry point for the WasmJS application
+@@ -14,8 +19,14 @@ import kotlinx.browser.document
+ fun main() {
+     try {
+         de.felixlf.gradingscale2.di.koinSetup()
+-        ComposeViewport(document.body!!) {
+-            App()
++        MainScope().launch {
++            val body = document.body!!
++            acquireDatabaseTabLock { body.textContent = "Grading Scale is open in another tab. Close it to continue here." }
++            body.textContent = ""
++            println("web storage migration: " + migrateLocalStorageToSql(KoinPlatform.getKoin().get()))
++            ComposeViewport(document.body!!) {
++                App()
++            }
+         }
+     } catch (e: Throwable) {
+         println("=== ERROR in main ===")
+diff --git a/data/persistance/db/build.gradle.kts b/data/persistance/db/build.gradle.kts
+index c355018..90dcf52 100644
+--- a/data/persistance/db/build.gradle.kts
++++ b/data/persistance/db/build.gradle.kts
+@@ -47,6 +47,8 @@ kotlin {
+                 // Use basic kstore without storage dependency for WasmJS
+                 implementation(libs2.kstore)
+                 implementation(project(":data:persistance:wasmjs-storage"))
++                api("com.eygraber:sqldelight-androidx-driver:0.5.0-alpha.11")
++                api("com.eygraber:sqldelight-androidx-driver-opfs:0.5.0-alpha.11")
+             }
+         }
+     }
+diff --git a/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/DatabaseTabLock.kt b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/DatabaseTabLock.kt
+new file mode 100644
+index 0000000..3252c80
+--- /dev/null
++++ b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/DatabaseTabLock.kt
+@@ -0,0 +1,28 @@
++@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
++
++package de.felixlf.gradingscale2.db
++
++import kotlin.coroutines.resume
++import kotlinx.coroutines.suspendCancellableCoroutine
++
++/**
++ * Makes this tab the only one that uses the database, until the tab goes away. A second tab waits here; [onBusy] runs
++ * once if it has to, so that it can say why.
++ */
++suspend fun acquireDatabaseTabLock(onBusy: () -> Unit) {
++    suspendCancellableCoroutine { continuation ->
++        requestTabLock(onBusy) { continuation.resume(Unit) }
++    }
++}
++
++private fun requestTabLock(onBusy: () -> Unit, onAcquired: () -> Unit): Unit =
++    js(
++        """{
++            const hold = () => { onAcquired(); return new Promise(() => {}); };
++            navigator.locks.request('gradingscale-db', { ifAvailable: true }, lock => {
++                if (lock) return hold();
++                onBusy();
++                navigator.locks.request('gradingscale-db', hold);
++            });
++        }""",
++    )
+diff --git a/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/WasmJsDriverFactory.kt b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/WasmJsDriverFactory.kt
+new file mode 100644
+index 0000000..b008e4f
+--- /dev/null
++++ b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/db/WasmJsDriverFactory.kt
+@@ -0,0 +1,27 @@
++package de.felixlf.gradingscale2.db
++
++import app.cash.sqldelight.db.SqlDriver
++import com.eygraber.sqldelight.androidx.driver.AndroidxSqliteConfiguration
++import com.eygraber.sqldelight.androidx.driver.AndroidxSqliteDatabaseType
++import com.eygraber.sqldelight.androidx.driver.AndroidxSqliteDriver
++import com.eygraber.sqldelight.androidx.driver.SqliteJournalMode
++import com.eygraber.sqldelight.androidx.driver.opfs.OpfsMultiTabMode
++import com.eygraber.sqldelight.androidx.driver.opfs.androidxSqliteOpfsDriver
++import de.felixlf.gradingscale2.Database
++
++/**
++ * SQLite in the Origin Private File System. Only [OpfsMultiTabMode.Single] keeps the connection settings: the other modes
++ * reopen the database without them. The app therefore takes [acquireDatabaseTabLock] before it creates the driver. Foreign keys are off by default in this driver, the DAOs need them on. */
++class WasmJsDriverFactory(
++    private val multiTabMode: OpfsMultiTabMode = OpfsMultiTabMode.Single,
++    private val journalMode: SqliteJournalMode = SqliteJournalMode.Delete,
++    private val fileName: String = "gradingscale.db",
++) : DriverFactory {
++    override fun createDriver(): SqlDriver =
++        AndroidxSqliteDriver(
++            driver = androidxSqliteOpfsDriver(multiTabMode = multiTabMode),
++            databaseType = AndroidxSqliteDatabaseType.File(fileName),
++            schema = Database.Schema,
++            configuration = AndroidxSqliteConfiguration(isForeignKeyConstraintsEnabled = true, journalMode = journalMode),
++        )
++}
+diff --git a/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/dbModule.wasmJs.kt b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/dbModule.wasmJs.kt
+index 8d605e0..de715db 100644
+--- a/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/dbModule.wasmJs.kt
++++ b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/dbModule.wasmJs.kt
+@@ -2,89 +2,16 @@
+ 
+ package de.felixlf.gradingscale2
+ 
+-import de.felixlf.gradingscale2.daosimpl.CriterionGradeDaoStoreImpl
+-import de.felixlf.gradingscale2.daosimpl.EvaluationDaoStoreImpl
+-import de.felixlf.gradingscale2.daosimpl.GradeScaleDaoStoreImpl
+-import de.felixlf.gradingscale2.daosimpl.GradesDaoStoreImpl
+-import de.felixlf.gradingscale2.daosimpl.RubricDaoStoreImpl
+-import de.felixlf.gradingscale2.daosimpl.SchoolClassDaoStoreImpl
+-import de.felixlf.gradingscale2.daosimpl.StudentDaoStoreImpl
+-import de.felixlf.gradingscale2.daosimpl.WeightedGradeDaoStoreImpl
+-import de.felixlf.gradingscale2.entities.daos.CriterionGradeDao
+-import de.felixlf.gradingscale2.entities.daos.EvaluationDao
+-import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
+-import de.felixlf.gradingscale2.entities.daos.GradesDao
+-import de.felixlf.gradingscale2.entities.daos.RubricDao
+-import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
+-import de.felixlf.gradingscale2.entities.daos.StudentDao
+-import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
+-import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+-import de.felixlf.gradingscale2.storage.PersistentStoreFactory
+-import de.felixlf.gradingscale2.storage.StorageUtils
+-import de.felixlf.gradingscale2.store.GradeScaleStoreProvider
+-import de.felixlf.gradingscale2.store.GradeScalesStoreData
+-import de.felixlf.gradingscale2.store.RubricStore
+-import de.felixlf.gradingscale2.store.RubricStoreData
+-import de.felixlf.gradingscale2.store.RubricStoreProvider
+-import de.felixlf.gradingscale2.store.WeightedGradesStore
+-import de.felixlf.gradingscale2.store.WeightedGradesStoreData
+-import de.felixlf.gradingscale2.store.WeightedGradesStoreProvider
+-import kotlinx.collections.immutable.persistentListOf
++import de.felixlf.gradingscale2.db.DriverFactory
++import de.felixlf.gradingscale2.db.WasmJsDriverFactory
+ import org.koin.core.module.Module
+-import org.koin.dsl.bind
+ import org.koin.dsl.module
+ import org.koin.plugin.module.dsl.create
+-import org.koin.plugin.module.dsl.single
+ 
+-private fun provideGradeScaleStoreProvider(dispatcherProvider: DispatcherProvider): GradeScaleStoreProvider {
+-    val gradeScalesStore = PersistentStoreFactory.create(
+-        default = GradeScalesStoreData(persistentListOf()),
+-        serializer = GradeScalesStoreData.serializer(),
+-        storageKey = StorageUtils.Keys.GRADE_SCALES,
+-    )
+-    return GradeScaleStoreProvider(
+-        gradeScalesStore = gradeScalesStore,
+-        dispatcherProvider = dispatcherProvider,
+-    )
+-}
+-
+-private fun provideWeightedGradesStore(dispatcherProvider: DispatcherProvider): WeightedGradesStore {
+-    val weightedGradesStore = PersistentStoreFactory.create(
+-        default = WeightedGradesStoreData(persistentListOf()),
+-        serializer = WeightedGradesStoreData.serializer(),
+-        storageKey = StorageUtils.Keys.WEIGHTED_GRADES,
+-    )
+-    return WeightedGradesStoreProvider(
+-        weightedGradesStore = weightedGradesStore,
+-        dispatcherProvider = dispatcherProvider,
+-    )
+-}
+-
+-private fun provideRubricStore(dispatcherProvider: DispatcherProvider): RubricStore {
+-    val rubricStore = PersistentStoreFactory.create(
+-        default = RubricStoreData(),
+-        serializer = RubricStoreData.serializer(),
+-        storageKey = StorageUtils.Keys.RUBRICS,
+-    )
+-    return RubricStoreProvider(
+-        store = rubricStore,
+-        dispatcherProvider = dispatcherProvider,
+-    )
+-}
++private fun provideDriverFactory(): DriverFactory = WasmJsDriverFactory()
+ 
+ internal actual fun getDbPlatformModule(): Module =
+     module {
+-        single { create(::provideGradeScaleStoreProvider) }
+-        single { create(::provideWeightedGradesStore) }
+-        single { create(::provideRubricStore) }
+-
+-        // DAO implementations
+-        single<GradeScaleDaoStoreImpl>() bind GradeScaleDao::class
+-        single<GradesDaoStoreImpl>() bind GradesDao::class
+-        single<WeightedGradeDaoStoreImpl>() bind WeightedGradeDao::class
+-        single<RubricDaoStoreImpl>() bind RubricDao::class
+-        single<EvaluationDaoStoreImpl>() bind EvaluationDao::class
+-        single<CriterionGradeDaoStoreImpl>() bind CriterionGradeDao::class
+-        single<StudentDaoStoreImpl>() bind StudentDao::class
+-        single<SchoolClassDaoStoreImpl>() bind SchoolClassDao::class
++        single { create(::provideDriverFactory) }
++        includes(sqlDaoModule)
+     }
+diff --git a/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/migration/LocalStorageToSqlMigration.kt b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/migration/LocalStorageToSqlMigration.kt
+new file mode 100644
+index 0000000..6c15e36
+--- /dev/null
++++ b/data/persistance/db/src/wasmJsMain/kotlin/de/felixlf/gradingscale2/migration/LocalStorageToSqlMigration.kt
+@@ -0,0 +1,84 @@
++package de.felixlf.gradingscale2.migration
++
++import app.cash.sqldelight.db.QueryResult
++import app.cash.sqldelight.db.SqlDriver
++import de.felixlf.gradingscale2.Database
++import de.felixlf.gradingscale2.entities.daos.rubric.RubricCriteriaSync
++import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
++import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
++import de.felixlf.gradingscale2.storage.PersistentStoreFactory
++import de.felixlf.gradingscale2.storage.StorageUtils
++import de.felixlf.gradingscale2.store.GradeScalesStoreData
++import de.felixlf.gradingscale2.store.RubricStoreData
++import de.felixlf.gradingscale2.store.RubricStoreMigration
++import de.felixlf.gradingscale2.store.WeightedGradesStoreData
++import kotlinx.collections.immutable.persistentListOf
++
++/**
++ * Spike prototype. Copies the three localStorage stores into SQLite in one transaction, once.
++ * The marker table is created inside that transaction: a tab closed in the middle leaves nothing behind.
++ * localStorage is only read, never deleted.
++ */
++suspend fun migrateLocalStorageToSql(driver: SqlDriver): String {
++    val database = Database(driver)
++    val scales = PersistentStoreFactory.create(
++        GradeScalesStoreData(persistentListOf()), GradeScalesStoreData.serializer(), StorageUtils.Keys.GRADE_SCALES,
++    ).get()
++    val weighted = PersistentStoreFactory.create(
++        WeightedGradesStoreData(persistentListOf()), WeightedGradesStoreData.serializer(), StorageUtils.Keys.WEIGHTED_GRADES,
++    ).get()
++    val rubrics = RubricStoreMigration.migrate(
++        PersistentStoreFactory.create(RubricStoreData(), RubricStoreData.serializer(), StorageUtils.Keys.RUBRICS).get()
++            ?: RubricStoreData(),
++    )
++    val rubricExecutor = RubricSyncExecutor(database.rubricQueries, RubricDbMapper(), RubricCriteriaSync(database.rubricQueries))
++
++    return database.gradeScaleQueries.transactionWithResult {
++        driver.execute(null, "CREATE TABLE IF NOT EXISTS web_storage_migration (done INTEGER NOT NULL)", 0).await()
++        if (driver.count("web_storage_migration") > 0L) return@transactionWithResult "already migrated"
++        scales?.gradeScales?.forEach { scale ->
++            database.gradeScaleQueries.insertGradeScale(scale.id, scale.gradeScaleName, scale.totalPoints)
++            scale.grades.forEach { database.gradeScaleQueries.upsertGrade(it.uuid, it.namedGrade, it.percentage, scale.id) }
++        }
++        weighted?.weightedGrades?.forEach { database.weightedGradeQueries.upsertWeightedGrade(it.uuid, it.percentage, it.weight) }
++        rubrics.students.forEach { database.classesQueries.insertStudent(it.id, it.name) }
++        rubrics.classes.forEach { schoolClass ->
++            database.classesQueries.insertClass(schoolClass.id, schoolClass.name, if (schoolClass.archived) 1L else 0L)
++            schoolClass.studentIds.forEachIndexed { index, studentId ->
++                database.classesQueries.insertClassStudent(schoolClass.id, studentId, index.toLong())
++            }
++        }
++        rubrics.rubrics.forEach { rubricExecutor.upsertRubric(it) }
++        rubrics.evaluations.forEach { evaluation ->
++            database.rubricQueries.insertEvaluation(evaluation.id, evaluation.rubricId, evaluation.name, evaluation.classId)
++            evaluation.roster.forEachIndexed { index, entry ->
++                driver.execute(null, "INSERT INTO evaluation_student VALUES (?, ?, ?, ?)", 4) {
++                    bindString(0, evaluation.id)
++                    bindString(1, entry.studentId)
++                    bindLong(2, index.toLong())
++                    bindLong(3, if (entry.leftClass) 1L else 0L)
++                }.await()
++            }
++        }
++        rubrics.criterionGrades.forEach {
++            database.rubricQueries.upsertCriterionGrade(it.evaluationId, it.studentId, it.criterionId, it.levelKey, it.exactPercent)
++        }
++        driver.execute(null, "INSERT INTO web_storage_migration VALUES (1)", 0).await()
++        "migrated scales=${scales?.gradeScales?.size ?: 0} weighted=${weighted?.weightedGrades?.size ?: 0} " +
++            "rubrics=${rubrics.rubrics.size} classes=${rubrics.classes.size} students=${rubrics.students.size} " +
++            "evaluations=${rubrics.evaluations.size} grades=${rubrics.criterionGrades.size}"
++    }
++}
++
++private suspend fun SqlDriver.count(table: String): Long =
++    executeQuery(
++        null,
++        "SELECT COUNT(*) FROM $table",
++        { cursor ->
++            QueryResult.AsyncValue {
++                cursor.next().await()
++                cursor.getLong(0) ?: 0L
++            }
++        },
++        0,
++    ).await()
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index 319ccb5..1dba240 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -70,3 +70,4 @@ include(":data:persistance:db")
+ include(":data:persistance:wasmjs-storage")
+ include(":data:diagnostics")
+ include(":tools:preview-renderer")
++include(":spike:websqlite")
+diff --git a/spike/websqlite/build.gradle.kts b/spike/websqlite/build.gradle.kts
+new file mode 100644
+index 0000000..391bf9b
+--- /dev/null
++++ b/spike/websqlite/build.gradle.kts
+@@ -0,0 +1,30 @@
++@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
++
++plugins {
++    id("org.jetbrains.kotlin.multiplatform")
++}
++
++kotlin {
++    wasmJs {
++        outputModuleName = "spike"
++        browser {
++            commonWebpackConfig { outputFileName = "spike.js" }
++        }
++        binaries.executable()
++    }
++    sourceSets {
++        val wasmJsMain by getting {
++            dependencies {
++                implementation(project(":core:domain"))
++                implementation(project(":data:persistance:db"))
++                implementation("app.cash.sqldelight:runtime:2.4.1")
++                implementation("app.cash.sqldelight:coroutines-extensions:2.4.1")
++                implementation("app.cash.sqldelight:async-extensions:2.4.1")
++                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
++                implementation("org.jetbrains.kotlinx:kotlinx-collections-immutable:0.5.2")
++                implementation("io.insert-koin:koin-core:4.2.2")
++                implementation("io.arrow-kt:arrow-core:2.3.0")
++            }
++        }
++    }
++}
+diff --git a/spike/websqlite/src/wasmJsMain/kotlin/Main.kt b/spike/websqlite/src/wasmJsMain/kotlin/Main.kt
+new file mode 100644
+index 0000000..3aa5adf
+--- /dev/null
++++ b/spike/websqlite/src/wasmJsMain/kotlin/Main.kt
+@@ -0,0 +1,189 @@
++@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
++
++import app.cash.sqldelight.async.coroutines.awaitAsList
++import app.cash.sqldelight.db.QueryResult
++import app.cash.sqldelight.db.SqlDriver
++import com.eygraber.sqldelight.androidx.driver.SqliteJournalMode
++import com.eygraber.sqldelight.androidx.driver.opfs.OpfsMultiTabMode
++import de.felixlf.gradingscale2.Database
++import de.felixlf.gradingscale2.db.DriverFactory
++import de.felixlf.gradingscale2.db.WasmJsDriverFactory
++import de.felixlf.gradingscale2.db.acquireDatabaseTabLock
++import de.felixlf.gradingscale2.dbModule
++import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
++import de.felixlf.gradingscale2.entities.models.Grade
++import de.felixlf.gradingscale2.entities.models.GradeScale
++import de.felixlf.gradingscale2.entities.util.DispatcherProvider
++import de.felixlf.gradingscale2.migration.migrateLocalStorageToSql
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.MainScope
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.launch
++import org.koin.core.Koin
++import org.koin.core.context.startKoin
++import org.koin.dsl.module
++
++private val scope = MainScope()
++private lateinit var koin: Koin
++private var watchedCount = -1
++private var emissions = 0
++
++private val dispatchers = object : DispatcherProvider {
++    override val main = Dispatchers.Main
++    override val immediate = Dispatchers.Main
++    override val io = Dispatchers.Default
++}
++
++private val driver: SqlDriver get() = koin.get()
++private val database: Database get() = koin.get()
++private val dao: GradeScaleDao get() = koin.get()
++
++private fun open(mode: String, journal: String) {
++    koin = startKoin {
++        modules(
++            dbModule,
++            module {
++                single<DispatcherProvider> { dispatchers }
++                single<DriverFactory> {
++                    WasmJsDriverFactory(OpfsMultiTabMode.valueOf(mode), SqliteJournalMode.valueOf(journal))
++                }
++            },
++        )
++    }.koin
++}
++
++private suspend fun query(sql: String): String =
++    driver.executeQuery(
++        null,
++        sql,
++        { cursor ->
++            QueryResult.AsyncValue {
++                buildList {
++                    while (cursor.next().await()) {
++                        add(generateSequence(0) { it + 1 }.take(columns(sql)).joinToString("|") { cursor.getString(it) ?: "NULL" })
++                    }
++                }.joinToString("\n")
++            }
++        },
++        0,
++    ).await()
++
++// Callers prefix a query with "<n>:" when it has more than one column.
++private fun columns(sql: String): Int = Regex("/\\*cols=(\\d+)\\*/").find(sql)?.groupValues?.get(1)?.toInt() ?: 1
++
++private suspend fun exec(sql: String): Long = driver.execute(null, sql, 0).await()
++
++private suspend fun transaction(statements: List<String>) {
++    database.gradeScaleQueries.transaction { statements.forEach { exec(it) } }
++}
++
++private suspend fun savepointProbe(): String {
++    val out = mutableListOf<String>()
++    database.gradeScaleQueries.transaction {
++        exec("INSERT INTO grade_scale VALUES ('sp-before', 'before', 10)")
++        exec("SAVEPOINT row1")
++        try {
++            exec("INSERT INTO grade_scale VALUES ('sp-inside', 'inside', 10)")
++            exec("INSERT INTO grade VALUES ('g-bad', 'x', 0.5, 'no-such-scale')")
++            out += "fk=NOT RAISED"
++        } catch (e: Throwable) {
++            out += "fk raised at the statement: ${e.message}"
++            exec("ROLLBACK TO row1")
++        }
++        exec("RELEASE row1")
++        exec("INSERT INTO grade_scale VALUES ('sp-after', 'after', 10)")
++    }
++    out += "rows=" + query("SELECT group_concat(id) FROM grade_scale WHERE id LIKE 'sp-%'")
++    exec("DELETE FROM grade_scale WHERE id LIKE 'sp-%'")
++    return out.joinToString("\n")
++}
++
++private fun scale(id: String, grades: Int) = GradeScale(
++    id = id,
++    gradeScaleName = "Scale $id",
++    totalPoints = 20.0,
++    grades = persistentListOf<Grade>().addAll(
++        List(grades) { Grade("g$it", it / 10.0, id, "Scale $id", "$id-$it") },
++    ),
++)
++
++private suspend fun daoProbe(id: String): String {
++    val first = dao.upsertGradeScale(scale(id, 3)).isSome()
++    // A second, new scale after earlier writes: "changes()" must report 0 for its UPDATE, or it is never inserted.
++    val second = dao.upsertGradeScale(scale("$id-b", 2)).isSome()
++    val edited = dao.upsertGradeScale(scale(id, 2)).isSome()
++    val scales = dao.getGradeScales().first().filter { it.id.startsWith(id) }.map { "${it.id}:${it.grades.size}" }
++    val deleted = dao.deleteGradeScale("$id-b").isSome()
++    val deletedMissing = dao.deleteGradeScale("missing").isSome()
++    return "upsert=$first,$second,$edited scales=$scales delete=$deleted deleteMissing=$deletedMissing"
++}
++
++/** About 1 KB of text per row, written in one transaction. */
++private suspend fun bulk(rows: Int) {
++    val text = "Descriptor text of a rubric cell. ".repeat(30)
++    database.gradeScaleQueries.transaction {
++        exec("INSERT OR IGNORE INTO rubric VALUES ('bulk', 'bulk', NULL, 's', 'OnePerGrade', 0)")
++        exec("INSERT OR IGNORE INTO criterion VALUES ('bulk-c', 'bulk', NULL, 'c', 1.0, 0)")
++        repeat(rows) { database.rubricQueries.upsertDescriptor("bulk", "bulk-c", "level-$it", text) }
++    }
++}
++
++private fun command(name: String, arg: String, done: (String) -> Unit, failed: (String) -> Unit) {
++    scope.launch {
++        try {
++            done(
++                when (name) {
++                    "open" -> arg.split(",").let { open(it[0], it[1]); "ok" }
++                    "exec" -> exec(arg).toString()
++                    "query" -> query(arg)
++                    "tx" -> { transaction(arg.split(";;")); "ok" }
++                    "savepoint" -> savepointProbe()
++                    "dao" -> daoProbe(arg)
++                    "upsert" -> dao.upsertGradeScale(scale(arg, 2)).isSome().toString()
++                    "scales" -> dao.getGradeScales().first().joinToString { "${it.id}:${it.grades.size}" }
++                    "watch" -> { scope.launch { dao.getGradeScales().collect { watchedCount = it.size; emissions++ } }; "ok" }
++                    "watched" -> "$watchedCount (emissions=$emissions)"
++                    "bulk" -> { bulk(arg.toInt()); "ok" }
++                    "slowTx" -> {
++                        database.gradeScaleQueries.transaction {
++                            repeat(arg.toInt()) {
++                                exec("INSERT INTO weighted_grade VALUES ('slow-$it', 0.5, 1.0)")
++                                if (it % 20 == 0) { println("slowTx $it"); delay(5) }
++                            }
++                        }
++                        "committed"
++                    }
++                    "autocommit" -> {
++                        repeat(arg.toInt()) {
++                            exec("INSERT INTO weighted_grade VALUES ('auto-$it', 0.5, 1.0)")
++                            println("autocommit $it")
++                        }
++                        "done"
++                    }
++                    "migrate" -> migrateLocalStorageToSql(driver)
++                    "lock" -> { var busy = false; acquireDatabaseTabLock { busy = true; println("tab busy") }; "acquired, waited=$busy" }
++                    "close" -> { driver.close(); "ok" }
++                    "stats" -> query("SELECT page_count * page_size FROM pragma_page_count, pragma_page_size")
++                    "readAll" -> query("SELECT COUNT(*) || ' rows, ' || SUM(length(text)) || ' chars' FROM descriptor")
++                    "readRows" -> database.rubricQueries.selectAllDescriptors().awaitAsList().size.toString()
++                    else -> "unknown command"
++                },
++            )
++        } catch (e: Throwable) {
++            failed("${e::class.simpleName}: ${e.message}")
++        }
++    }
++}
++
++private fun register(handler: (String, String, (String) -> Unit, (String) -> Unit) -> Unit): Unit =
++    js(
++        """{
++            globalThis.spike = (name, arg) => new Promise((resolve, reject) => handler(name, arg || '', resolve, reject));
++            document.getElementById('log').textContent = 'ready';
++        }""",
++    )
++
++fun main() = register(::command)
+diff --git a/spike/websqlite/src/wasmJsMain/resources/index.html b/spike/websqlite/src/wasmJsMain/resources/index.html
+new file mode 100644
+index 0000000..87b9dd7
+--- /dev/null
++++ b/spike/websqlite/src/wasmJsMain/resources/index.html
+@@ -0,0 +1,3 @@
++<!doctype html>
++<html><head><meta charset="utf-8"><title>web sqlite spike</title></head>
++<body><h3>Web SQLite spike (#95)</h3><pre id="log">loading…</pre><script src="spike.js"></script></body></html>
