@@ -316,7 +316,7 @@ The rubric unit hides criteria from the rules, so a grade for a removed criterio
 - `p1`–`p3` and `by` must be restricted to the key alphabet (no `/`). The rules use them as paths, so `p1 = "<deleted parent>/c"` passes the parent check, and a `by` with a `/` points below the device's ack.
 - Decide whether a row write requires `meta/epoch`: today a first batch without an epoch is accepted.
 
-The list for `/shared` is in `sharing.md` §4 (owner gradingscale2#126).
+The points for `/shared` are closed (gradingscale2#126); what is left before its first deploy is in `sharing.md` §4.
 
 ### 6.5 The worker
 

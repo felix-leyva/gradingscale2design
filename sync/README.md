@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-26 with the results of spike S0 (gradingscale2#94).
+> Last updated 2026-12-26 with the completed rules for shared items (gradingscale2#126).
 
 ## What this is about
 
