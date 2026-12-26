@@ -209,12 +209,12 @@ If the queue is flooded: publish through a Cloud Function (Blaze) that limits by
 
 ## 10. Open questions
 
-- **Q-S1** Author on shared items: none by default + optional free-text "shared by"? (proposal: yes)
+- **Q-S1** Decided (Felix, 2026-12-26): no author by default; it is shown only if the teacher fills in "Shared by".
 - **Q-S2** Link-only shares (not in search) in phase 2? (proposal: yes)
 - **Q-S3** Domain for links (e.g. `gradingscale.app`), or the existing web-app domain?
 - **Q-S4** Moderation at the start = "Report" + deleting in the Firebase console?
 - **Q-S5** Curated catalogue: mirror it into `/shared` (proposal) or keep separate?
-- **Q-S6** Should a shared rubric's *descriptors* be optional to include (some teachers write class-specific notes there)?
+- **Q-S6** Decided (Felix, 2026-12-26): descriptors are included by default, and the teacher can leave them out.
 
 ## Sources
 

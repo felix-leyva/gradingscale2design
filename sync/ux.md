@@ -58,7 +58,7 @@ None of this is in the app's code yet.
 | 01 | [phone sign in corrected texts](screens/v2/01-phone-sign-in-corrected-texts.png) | v1 02 with corrected texts | options §9 |
 | 02 | [phone continue with email](screens/v2/02-phone-continue-with-email.png) | Sign in with email and password | options §11 |
 | 03 | [phone create an account](screens/v2/03-phone-create-an-account.png) | New email account | options §11 |
-| 04 | [phone check your inbox](screens/v2/04-phone-check-your-inbox.png) | Sync starts after the address is confirmed (question 1) | new |
+| 04 | [phone check your inbox](screens/v2/04-phone-check-your-inbox.png) | Sync starts after the address is confirmed (decided, section 8) | new |
 | 05 | [phone this email already has an account](screens/v2/05-phone-this-email-already-has-an-account.png) | Same person, second provider: link instead of a second account | architecture §13.5 |
 | 06 | [phone account and sync](screens/v2/06-phone-account-and-sync.png) | v1 sheet plus shared items, ways to sign in, delete account | architecture §13 |
 | 07 | [phone ways to sign in](screens/v2/07-phone-ways-to-sign-in.png) | Add a provider; the last one cannot be removed | architecture §13.5 |
@@ -139,17 +139,17 @@ The screens and the architecture disagree here. The architecture is not edited b
   Notices find the device through the row's `by` field, which already holds the device id. If the name is missing, the text falls back to "on another device".
 - **A list of notices** that survives a restart and has a "seen" mark. `DISCARDED` syncables and `sync_parked` cover part of it; "class is back" and "rubric combined" have no row today.
 - **Account deletion also stops the teacher's shares** (architecture §13.3 and `sharing.md` must both say so).
-- **Confirmed email** as a condition to start sync, if question 1 is answered yes.
+- **Confirmed email** as a condition to start sync (decided, section 8).
 - **Counts for the delete and first-sync screens**, from the local tables.
 
-## 8. Questions for Felix
+## 8. Decided (Felix, 2026-12-26)
 
-The screens show the proposed answer.
+1. **The email address is confirmed before sync starts.** A typing mistake would otherwise put pupil data in an account that the teacher cannot recover.
+2. **"Grade Importer" becomes "Import"**, because it now holds rubrics too.
+3. **Descriptors can be left out when sharing** (Q-S6). They are included unless the teacher turns them off.
+4. **The author is shown only if the teacher fills in "Shared by"** (Q-S1).
 
-1. **Confirm the email address before sync starts?** Proposed: yes. A typing mistake would otherwise put pupil data in an account that the teacher cannot recover.
-2. **Rename "Grade Importer" to "Import"?** Proposed: yes, because it now holds rubrics too.
-3. **Descriptors optional when sharing?** (Q-S6) Proposed: yes, included unless turned off.
-4. **Show the author?** (Q-S1) Proposed: only if the teacher fills in "Shared by".
+Still open: the review of the v2 screens themselves, and the two differences in section 6.
 
 ## 9. Checked and not checked
 

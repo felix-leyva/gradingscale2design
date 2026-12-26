@@ -39,7 +39,11 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 - **Delete against edit** (Felix, 2026-12-26): delete wins, with a notice. Exception: a class that has an evaluation on another device comes back (architecture §7.2).
 - **Same rubric edited offline on two devices** (Felix, 2026-12-26): merged by part. If both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (architecture §7.3).
 - **OS backups** (Felix, 2026-12-26): app data is excluded from Android and iOS backups now, before sync ships. Until accounts exist, a new phone starts empty. Ticket [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91).
-- **UI "Sync · v1"** (Felix, 2026-12-26): approved without changes. Text corrections and additions are proposed in [`ux.md`](ux.md) and not decided yet.
+- **UI "Sync · v1"** (Felix, 2026-12-26): approved without changes. Text corrections and additions are proposed in [`ux.md`](ux.md) and not decided yet, except the four points below.
+- **Email accounts** (Felix, 2026-12-26): the address is confirmed before sync starts.
+- **"Grade Importer" is renamed "Import"** (Felix, 2026-12-26), because it also holds shared rubrics.
+- **Sharing, descriptors (Q-S6)** (Felix, 2026-12-26): included by default; the teacher can leave them out.
+- **Sharing, author (Q-S1)** (Felix, 2026-12-26): shown only if the teacher fills in "Shared by".
 
 ## Current state and the next steps (in this order)
 
@@ -66,12 +70,11 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
   - Provider linking UX (M8).
   - DPIA for minors' data.
 - From `sharing.md` §10:
-  - **Q-S1** author shown?
   - **Q-S2** link-only shares?
   - **Q-S3** link domain?
   - **Q-S4** moderation?
   - **Q-S5** mirror the curated catalogue?
-  - **Q-S6** descriptors optional when sharing?
+  - (Q-S1 and Q-S6 are decided above.)
 
 ## Rules for sessions and agents working here
 
