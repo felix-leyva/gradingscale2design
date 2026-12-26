@@ -1,6 +1,6 @@
 # Sync engine: architecture (draft v0.4)
 
-> Status: draft v0.4, 2026-12-26. Incorporates the independent review [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) (B1–B6, M1–M12); §17 says where each finding went. Three rules marked **(proposed)** wait for Felix (§16).
+> Status: draft v0.4, 2026-12-26. Incorporates the independent review [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) (B1–B6, M1–M12); §17 says where each finding went. Rules marked **(proposed)** wait for Felix (§16).
 > Builds on [`sync-options.md`](sync-options.md). Where the two differ on engine mechanics, this document wins (list in §12).
 > The diagram artifact (https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt) still shows v0.3. The Mermaid diagrams at the end of this file are current.
 > Goal: agree on the **mechanism** before any ticket is written. Spike S0 (§11.2) is the go/no-go.
@@ -342,7 +342,7 @@ No batch is in flight at this point (§4.1), so a row is either clean or dirty. 
 | clean | upsert | apply (UPDATE, else INSERT) |
 | clean | tombstone | delete locally, children first |
 | dirty, exists | upsert | keep the local content, store the new `rev`; the next push wins. `rubrics`: merge (§7.3) |
-| dirty, exists | tombstone | **delete wins** (proposed, Q-E): delete locally, syncable → `DISCARDED`, notice |
+| dirty, exists | tombstone | **delete wins** (Q-E, §12): delete locally, syncable → `DISCARDED`, notice |
 | dirty, deleted | upsert | stays deleted; store the new `rev`; the tombstone is pushed |
 | dirty, deleted | tombstone | nothing to do; drop the syncable |
 
@@ -364,7 +364,7 @@ When a tombstone deletes a parent, its dirty children are lost too: their syncab
 
 **References without a cascade** need an explicit decision:
 
-- **`evaluation.class_id`.** The app refuses to delete a class that has evaluations. Two devices can still produce that: A deletes class C, which has no evaluations, while B, offline, creates an evaluation in it. **(proposed, Q-E)** The class **comes back**: a device that has a living evaluation and receives the class tombstone keeps the class and pushes it again, together with its members and the evaluation. A device that receives the evaluation without having the class restores the class from the server (its tombstone keeps the name) and rebuilds the members from the evaluation's roster. Deleting the class would otherwise delete an evaluation with grades that nobody chose to delete.
+- **`evaluation.class_id`.** The app refuses to delete a class that has evaluations. Two devices can still produce that: A deletes class C, which has no evaluations, while B, offline, creates an evaluation in it. Decided (Q-E, §12): the class **comes back**: a device that has a living evaluation and receives the class tombstone keeps the class and pushes it again, together with its members and the evaluation. A device that receives the evaluation without having the class restores the class from the server (its tombstone keeps the name) and rebuilds the members from the evaluation's roster. Deleting the class would otherwise delete an evaluation with grades that nobody chose to delete.
 - **`rubric.grade_scale_id`** has no foreign key, and deleting a scale in use is allowed: `DeleteGradeScaleUseCaseImpl` first copies its levels into the rubrics. The applier must do the same **before** it applies a scale tombstone, because B may have created a rubric on that scale that A did not know. The copy is recorded as a change.
 - **`criterion_grade.level_key`** has no foreign key. A grade whose level no longer exists is kept and shown as "level no longer exists"; it is not deleted.
 
@@ -517,7 +517,9 @@ A first probe ran on 2026-12-26 with the RTDB emulator 4.11.2 over REST. It is *
 
 ## 12. Decisions and superseded text
 
-Decided by Felix (2026-12-25/26): see "Decided" in the [`README`](README.md). This document does not reopen any of them.
+Decided by Felix (2026-12-25/26): see "Decided" in the [`README`](README.md). This document does not reopen any of them. Decided on this draft:
+
+- **Q-E** (Felix, 2026-12-26): **delete wins over edit, except that a class with evaluations comes back** (§7.1, §7.2).
 
 Parts of [`sync-options.md`](sync-options.md) replaced by this document:
 
@@ -625,7 +627,6 @@ The third layer of v0.3, versioned syncable payloads with upcasters, is **gone**
 
 **Blocking.** The text above follows the proposal; each needs Felix's answer before tickets:
 
-- **Q-E: delete against edit.** Proposal: delete wins, except that a class with evaluations comes back (§7.1, §7.2). Alternatives: delete always wins, including the evaluation and its grades; or the later action wins, which depends on device clocks.
 - **Q-R: the same rubric edited offline on two devices** (new in v0.4). Proposal: merge by part; if both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (§7.3, §7.4). Alternatives: the later sync replaces the whole rubric; or keep both versions as two rubrics.
 - **Q-B1: OS backups.** Proposal: exclude the database from Android and iOS backups now (§13.2). The cost: without an account, a new phone starts empty. [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91) records this as the owner's decision of 2026-12-26; it moves to "Decided" once Felix confirms it here.
 
@@ -739,7 +740,7 @@ sequenceDiagram
   R-->>L: doorbell, pull, shows 3
 ```
 
-### Class deleted while another device uses it (proposed)
+### Class deleted while another device uses it
 
 ```mermaid
 sequenceDiagram
