@@ -212,7 +212,7 @@ Structural edits (weights of sibling criteria, criterion order `position`) are r
   - **Merge (recommended):** union by id. Ids are random, so nothing is overwritten; content duplicates are possible (e.g. the same catalogue scale imported on both devices → two "Germany 1–6"). Imported catalogue scales with identical name and grades are de-duplicated automatically; everything else is kept (Q5).
   - **Use only the account's data:** this device's data is removed (with a count of what will be lost).
   - **Cancel:** stay signed out.
-- **Sign-out:** pending changes are pushed first if online. Then the user chooses **Remove data from this device** (default; recommended on shared/school computers and on web) or **Keep a copy on this device** (it stops syncing; signing in again later triggers the "both have data" case unless it is the same account, in which case it simply resumes). If there are unsynced changes and no connection, warn with the count.
+- **Sign-out:** pending changes are pushed first if online. Then the user chooses **Keep a copy on this device** (preselected, Felix 2026-12-26; it stops syncing; signing in again later triggers the "both have data" case unless it is the same account, in which case it simply resumes) or **Remove data from this device** (recommended on shared/school computers and on web). If there are unsynced changes and no connection, warn with the count.
 - **Account deletion** (required by Apple for apps with account creation, and by GDPR): recent sign-in required (re-authenticate if the token is old) → delete `/users/{uid}` → `accounts:delete` on Identity Toolkit → ask keep/remove local data → back to anonymous mode. Other signed-in devices get `auth_revoked`/401 and land in "signed out — account deleted".
 - **Tombstones** are compacted after 90 days by the device that sees them; a device whose cursor is older than 90 days does a full resync (download all, reconcile by id, keep its pending outbox).
 
@@ -322,7 +322,7 @@ There is **no conflict-resolution dialog**: concurrent edits of the same cell re
 
 **First sign-in:** first device → silent upload; new device → download; both have data → the decision sheet above. Signing in never deletes data without that explicit choice. Duplicates can appear after a merge (except identical catalogue scales, which are merged).
 
-**Sign-out:** pushes pending changes first if online; then asks **Remove data from this device** (default) vs **Keep a copy (stops syncing)**; warns with the count if unsynced changes would be lost.
+**Sign-out:** pushes pending changes first if online; then asks **Keep a copy (stops syncing)** (preselected) vs **Remove data from this device**; warns with the count if unsynced changes would be lost.
 
 **Other screen-relevant facts**
 
