@@ -127,9 +127,9 @@ None of this is in the app's code yet.
 
 ## 6. Differences with the other documents
 
-Felix approved the screens on 2026-12-26, so these two choices hold and architecture §9 has to follow them.
+Felix approved the screens on 2026-12-26, so these two choices hold. Architecture §9 was updated to match them (PR 1, merged).
 
-| Topic | Architecture v0.4 §9 | Approved |
+| Topic | Earlier draft of architecture §9 | Approved |
 |---|---|---|
 | Sign out: preselected choice | remove the data | **keep** it (v1 10) |
 | Device with another account's data | remove it by default | **Go back** is the default (v2 08), so that changes that were never synced are not lost |
