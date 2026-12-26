@@ -55,7 +55,7 @@ None of this is in the app's code yet.
 
 | # | Screen | What it settles | Source |
 |---|---|---|---|
-| 01 | [phone sign in corrected texts](screens/v2/01-phone-sign-in-corrected-texts.png) | v1 02 with corrected texts | options §9 |
+| 01 | [phone sign in corrected texts](screens/v2/01-phone-sign-in-corrected-texts.png) | v1 02 with corrected texts, plus “My shared items” for teachers who are not signed in | options §9 |
 | 02 | [phone continue with email](screens/v2/02-phone-continue-with-email.png) | Sign in with email and password | options §11 |
 | 03 | [phone create an account](screens/v2/03-phone-create-an-account.png) | New email account | options §11 |
 | 04 | [phone check your inbox](screens/v2/04-phone-check-your-inbox.png) | Sync starts after the address is confirmed (decided, section 8) | new |
@@ -87,7 +87,7 @@ None of this is in the app's code yet.
 | 20 | [phone rubrics with a way to shared ones](screens/v2/20-phone-rubrics-with-a-way-to-shared-ones.png) | Way to shared rubrics from the list | sharing §8 |
 | 21 | [phone share a grade scale menu](screens/v2/21-phone-share-a-grade-scale-menu.png) | “Share a copy…” in the scale menu | sharing §8 |
 | 22 | [phone share a rubric form](screens/v2/22-phone-share-a-rubric-form.png) | Country required, the rest optional | sharing §8 |
-| 23 | [phone share not signed in](screens/v2/23-phone-share-not-signed-in.png) | Sharing needs an account | sharing §8 |
+| 23 | [phone share not signed in](screens/v2/23-phone-share-not-signed-in.png) | Sharing works without an account (Felix, 2026-12-26); the screen says who can stop it later | sharing §8 |
 | 24 | [phone share offline](screens/v2/24-phone-share-offline.png) | Never queued | sharing §8 |
 | 25 | [phone shared](screens/v2/25-phone-shared.png) | Where others find it | sharing §8 |
 | 26 | [phone import grade scales](screens/v2/26-phone-import-grade-scales.png) | Curated and shared scales | sharing §7, §8 |
@@ -148,6 +148,15 @@ The screens and the architecture disagree here. The architecture is not edited b
 2. **"Grade Importer" becomes "Import"**, because it now holds rubrics too.
 3. **Descriptors can be left out when sharing** (Q-S6). They are included unless the teacher turns them off.
 4. **The author is shown only if the teacher fills in "Shared by"** (Q-S1).
+
+5. **Sharing does not need an account** (Felix, 2026-12-26). This replaces "Share needs an account". Syncing still needs one.
+
+What follows from 5 and must be settled in `sharing.md`:
+
+- The share is written with an anonymous identity. Only that installation can stop it; it is lost when the app is deleted.
+- "My shared items" must be reachable without signing in.
+- Signing in later must keep the shares. Linking the anonymous identity to a new account keeps it; signing in to an existing account does not, so ownership needs a rule.
+- Spam protection is weaker, because a new anonymous identity gets round the 30-second limit.
 
 Still open: the review of the v2 screens themselves, and the two differences in section 6.
 
