@@ -116,7 +116,7 @@ These rules passed a probe on the RTDB emulator 4.11.2 (24 checks, 2026-12-26).
 **Review before search** (Felix, 2026-12-26). What an anonymous user shares appears in search **only after Felix approves it**. What a signed-in user shares appears at once.
 
 - Anonymous publish writes `pending/{shareId}` (the future search entry plus `type`) instead of `index/…`, with `listed: false`. The rules refuse an index entry or `listed: true` from an anonymous session.
-- Clients cannot read `pending`. Felix reviews with a small Admin SDK script on his computer. **Approve:** write `index/{type}/{id}`, set `items/{id}/listed: true`, delete `pending/{id}`. **Reject:** delete `items`, `owners`, `byOwner` and `pending`. An in-app moderator view (custom claim) is a later option.
+- Clients cannot read `pending`. Felix reviews with a small Admin SDK script on his computer. **Approve:** write `index/{type}/{id}`, set `items/{id}/listed: true`, delete `pending/{id}`. **Reject:** delete `items`, `owners`, `byOwner` and `pending`. A script is enough; no moderator view in the app (Felix, 2026-12-26).
 - The app shows "Waiting for review" while its own item has no index entry, and drops it from "My shared items" if the item is gone.
 - Until approval the item can be read only by someone who knows its id, which no screen hands out. Phase 2 links must not be offered for unapproved items.
 - Handing shares over at sign-in does not approve them: they stay pending until Felix decides.
