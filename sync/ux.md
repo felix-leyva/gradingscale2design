@@ -1,0 +1,158 @@
+# UX of accounts, sync and sharing
+
+> Status: draft v0.1, 2026-12-26. "Sync · v1" is approved; everything under "v2" is a proposal waiting for Felix's review.
+> Written against architecture v0.4. No tickets yet: they come after this review.
+
+## 1. Where the designs are
+
+| Canvas | Holds | Status |
+|---|---|---|
+| [Grading Rubric – Phone & Desktop, page "Sync · v1"](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) | 18 screens: sign-in, first sync, status, offline, expired sign-in, sign-out | **Approved without changes** (Felix, 2026-12-26) |
+| [GradingScale – Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) | 42 screens: what v1 does not cover, and new versions of v1 screens 02, 06 and 13 | Proposal |
+
+Pictures of every screen are in [`screens/`](screens/), so tickets can link to one. If a picture and its canvas differ, the canvas is newer. **Where a v2 screen replaces a v1 screen, v2 counts once it is approved.**
+
+None of this is in the app's code yet.
+
+## 2. Rules for all screens
+
+1. **Local work is never blocked.** No sync state stops grading or editing.
+2. **Sync never asks in the middle of work.** A question appears only when the teacher starts something: signing in, signing out, deleting the account. The one exception is "Your account was deleted" (v2 10).
+3. **One notice, two places.** A snackbar if the affected thing is on screen, and an entry under *Account › What sync changed*. The entry stays until the teacher presses OK.
+4. **Badge on the account button:** green is synced, a crossed-out cloud is offline, amber is "something to look at", red is "needs you" (update the app, account deleted).
+5. **Name the thing and the device:** "Deleted on Felix's laptop", not "conflict" or "error". Never use engine words such as syncable, revision or parked.
+6. **No promise that is not true** (see section 5).
+7. **Same behaviour, other container:** sheet on the phone, dialog or side panel on desktop and web.
+8. **The teal header stays reserved for editing**, as in the current app.
+9. Notices contain pupil names, so they stay on the device: not in logs, analytics, crash reports or "Send report".
+
+## 3. Sync · v1 (approved)
+
+| # | Screen | What it settles | Source |
+|---|---|---|---|
+| 01 | [phone signed out evaluations](screens/v1/01-phone-signed-out-evaluations.png) | Entry point: the account button in the title bar. No nagging | options §9 |
+| 02 | [phone sign in sheet](screens/v1/02-phone-sign-in-sheet.png) | Google, Apple, email. **Texts replaced by v2 01** | options §9, §11 |
+| 03 | [phone first sync account already has data](screens/v1/03-phone-first-sync-account-already-has-data.png) | Merge / use the account’s data / cancel, with counts per side | architecture §9 |
+| 04 | [phone first sync setting up](screens/v1/04-phone-first-sync-setting-up.png) | Progress of the first sync | options §9 |
+| 05 | [phone synced](screens/v1/05-phone-synced.png) | Badge on the account button | options §9 |
+| 06 | [phone account and sync offline sheet](screens/v1/06-phone-account-and-sync-offline-sheet.png) | Pending changes. The account sheet itself is replaced by v2 06 | options §9 |
+| 07 | [phone grading while offline](screens/v1/07-phone-grading-while-offline.png) | Grading is never blocked | options §9 |
+| 08 | [phone editing change from another device](screens/v1/08-phone-editing-change-from-another-device.png) | Quiet note while a rubric is open; v2 17 covers a real merge | architecture §7.3 |
+| 09 | [phone sign in expired](screens/v1/09-phone-sign-in-expired.png) | Work continues, sign in again to sync | architecture §9, §13.1 |
+| 10 | [phone sign out sheet](screens/v1/10-phone-sign-out-sheet.png) | Keep (preselected) or remove the data; see “Differences” below | architecture §9 |
+| 11 | [desktop account panel synced](screens/v1/11-desktop-account-panel-synced.png) | Panel next to the navigation rail | options §9 |
+| 12 | [desktop sign in dialog](screens/v1/12-desktop-sign-in-dialog.png) | Same choices as 02 | options §9 |
+| 13 | [desktop finish signing in in the browser](screens/v1/13-desktop-finish-signing-in-in-the-browser.png) | **Replaced by v2 34**: the code was missing | architecture §13.4 |
+| 14 | [desktop first sync account already has data](screens/v1/14-desktop-first-sync-account-already-has-data.png) | Same as 03 | architecture §9 |
+| 15 | [desktop grading while offline](screens/v1/15-desktop-grading-while-offline.png) | Same as 07 | options §9 |
+| 16 | [dark phone account and sync offline](screens/v1/16-dark-phone-account-and-sync-offline.png) | Dark version of 06 |  |
+| 17 | [dark phone editing change from another device](screens/v1/17-dark-phone-editing-change-from-another-device.png) | Dark version of 08 |  |
+| 18 | [dark desktop account panel](screens/v1/18-dark-desktop-account-panel.png) | Dark version of 11 |  |
+
+## 4. v2 (proposal)
+
+### Accounts
+
+| # | Screen | What it settles | Source |
+|---|---|---|---|
+| 01 | [phone sign in corrected texts](screens/v2/01-phone-sign-in-corrected-texts.png) | v1 02 with corrected texts | options §9 |
+| 02 | [phone continue with email](screens/v2/02-phone-continue-with-email.png) | Sign in with email and password | options §11 |
+| 03 | [phone create an account](screens/v2/03-phone-create-an-account.png) | New email account | options §11 |
+| 04 | [phone check your inbox](screens/v2/04-phone-check-your-inbox.png) | Sync starts after the address is confirmed (question 1) | new |
+| 05 | [phone this email already has an account](screens/v2/05-phone-this-email-already-has-an-account.png) | Same person, second provider: link instead of a second account | architecture §13.5 |
+| 06 | [phone account and sync](screens/v2/06-phone-account-and-sync.png) | v1 sheet plus shared items, ways to sign in, delete account | architecture §13 |
+| 07 | [phone ways to sign in](screens/v2/07-phone-ways-to-sign-in.png) | Add a provider; the last one cannot be removed | architecture §13.5 |
+| 08 | [phone data of another account](screens/v2/08-phone-data-of-another-account.png) | Device holds the data of another uid; never merged | architecture §9 |
+| 09 | [phone delete the account](screens/v2/09-phone-delete-the-account.png) | Counts, effect on shares, sign in again to confirm | architecture §13.3 |
+| 10 | [phone account deleted on another device](screens/v2/10-phone-account-deleted-on-another-device.png) | Another device found the deletion marker | architecture §13.3 |
+
+### Sync notices
+
+| # | Screen | What it settles | Source |
+|---|---|---|---|
+| 11 | [phone new phone nothing here yet](screens/v2/11-phone-new-phone-nothing-here-yet.png) | OS backups are off, so a new phone starts empty | architecture §13.2, §15 |
+| 12 | [phone new phone getting your data](screens/v2/12-phone-new-phone-getting-your-data.png) | Skeletons and progress | options §9 |
+| 13 | [phone account with something to look at](screens/v2/13-phone-account-with-something-to-look-at.png) | Amber badge and one “Look” entry | architecture §7 |
+| 14 | [phone what sync changed](screens/v2/14-phone-what-sync-changed.png) | List of `DISCARDED`, set aside, returned and `FAILED` items | architecture §4.3, §7 |
+| 15 | [phone grades set aside](screens/v2/15-phone-grades-set-aside.png) | Grades whose criterion was lost (`sync_parked`, `LOST_CRITERION`) | architecture §7.3, §7.4 |
+| 16 | [phone class comes back](screens/v2/16-phone-class-comes-back.png) | Class in use comes back | architecture §7.2 |
+| 17 | [phone rubric combined while open](screens/v2/17-phone-rubric-combined-while-open.png) | Merge arrives while the rubric is open | architecture §5.3, §7.3 |
+| 18 | [phone a level no longer exists](screens/v2/18-phone-a-level-no-longer-exists.png) | Grade points to a level that was removed; not counted until chosen again | architecture §7.2 |
+| 19 | [phone update the app to keep syncing](screens/v2/19-phone-update-the-app-to-keep-syncing.png) | `minWriteSchema` / `minReadSchema`; local work continues | architecture §14 |
+
+### Sharing and import
+
+| # | Screen | What it settles | Source |
+|---|---|---|---|
+| 20 | [phone rubrics with a way to shared ones](screens/v2/20-phone-rubrics-with-a-way-to-shared-ones.png) | Way to shared rubrics from the list | sharing §8 |
+| 21 | [phone share a grade scale menu](screens/v2/21-phone-share-a-grade-scale-menu.png) | “Share a copy…” in the scale menu | sharing §8 |
+| 22 | [phone share a rubric form](screens/v2/22-phone-share-a-rubric-form.png) | Country required, the rest optional | sharing §8 |
+| 23 | [phone share not signed in](screens/v2/23-phone-share-not-signed-in.png) | Sharing needs an account | sharing §8 |
+| 24 | [phone share offline](screens/v2/24-phone-share-offline.png) | Never queued | sharing §8 |
+| 25 | [phone shared](screens/v2/25-phone-shared.png) | Where others find it | sharing §8 |
+| 26 | [phone import grade scales](screens/v2/26-phone-import-grade-scales.png) | Curated and shared scales | sharing §7, §8 |
+| 27 | [phone import rubrics](screens/v2/27-phone-import-rubrics.png) | Country first, then text | sharing §8 |
+| 28 | [phone preview of a shared rubric](screens/v2/28-phone-preview-of-a-shared-rubric.png) | Read-only preview; says if the scale is already there | sharing §5, §8 |
+| 29 | [phone imported your own copy](screens/v2/29-phone-imported-your-own-copy.png) | Own copy, with where it came from | sharing §5, §8 |
+| 30 | [phone you already have this](screens/v2/30-phone-you-already-have-this.png) | Open mine, or import again | sharing §8 |
+| 31 | [phone report a shared item](screens/v2/31-phone-report-a-shared-item.png) | Three reasons; personal data first | sharing §8 |
+| 32 | [phone my shared items](screens/v2/32-phone-my-shared-items.png) | List with “Stop” | sharing §8 |
+| 33 | [phone stop sharing](screens/v2/33-phone-stop-sharing.png) | Imported copies stay | sharing §8 |
+
+### Desktop, web and dark
+
+| # | Screen | What it settles | Source |
+|---|---|---|---|
+| 34 | [desktop finish in the browser with a code](screens/v2/34-desktop-finish-in-the-browser-with-a-code.png) | Replaces v1 13: code in the app | architecture §13.4 |
+| 35 | [browser sign in page for the computer app](screens/v2/35-browser-sign-in-page-for-the-computer-app.png) | Same code in the browser, explicit yes | architecture §13.4 |
+| 36 | [desktop what sync changed panel](screens/v2/36-desktop-what-sync-changed-panel.png) | Desktop version of 14 | architecture §7 |
+| 37 | [desktop share a rubric dialog](screens/v2/37-desktop-share-a-rubric-dialog.png) | Desktop version of 22 | sharing §8 |
+| 38 | [desktop import with preview](screens/v2/38-desktop-import-with-preview.png) | List and preview side by side | sharing §8 |
+| 39 | [dark phone what sync changed](screens/v2/39-dark-phone-what-sync-changed.png) | Dark version of 14 |  |
+| 40 | [dark phone share a rubric](screens/v2/40-dark-phone-share-a-rubric.png) | Dark version of 22 |  |
+| 41 | [dark phone preview](screens/v2/41-dark-phone-preview.png) | Dark version of 28 |  |
+| 42 | [dark desktop import with preview](screens/v2/42-dark-desktop-import-with-preview.png) | Dark version of 38 |  |
+
+"options" is [`sync-options.md`](sync-options.md), "architecture" is [`sync-engine-architecture.md`](sync-engine-architecture.md), "sharing" is [`sharing.md`](sharing.md).
+
+## 5. Texts of v1 that must change
+
+| v1 says | Why it is wrong | v2 |
+|---|---|---|
+| Sync continues also when you close the app | The engine runs only while the app is open | "within seconds while the app is open" |
+| Only you can see them | Data is not encrypted for the teacher alone | removed |
+| (nothing about where the sign-in is stored) | Firebase Auth may store name and email in the US | said on the sign-in screen |
+| (desktop sign-in without a code) | The hand-off needs a code to compare (review M7) | v2 34 and 35 |
+
+## 6. Differences with the other documents
+
+The screens and the architecture disagree here. The architecture is not edited by this document.
+
+| Topic | Architecture v0.4 | Screens | Proposal |
+|---|---|---|---|
+| Sign out: preselected choice | §9: remove the data | v1 10: **keep** it | Align §9 with v1, because v1 is approved |
+| Device with another account's data | §9: default is to remove it | v2 08: default is **Go back** | Go back, because removing can lose changes that were never synced |
+
+## 7. What the machinery must add
+
+- **Name and kind per device** (for example `meta/devices/{deviceId}`), with the time it was last seen. The layout in architecture §6.1 has only `acks/{deviceId}`. Needed by v1 11, v2 06 and every notice that names a device.
+  Notices find the device through the row's `by` field, which already holds the device id. If the name is missing, the text falls back to "on another device".
+- **A list of notices** that survives a restart and has a "seen" mark. `DISCARDED` syncables and `sync_parked` cover part of it; "class is back" and "rubric combined" have no row today.
+- **Account deletion also stops the teacher's shares** (architecture §13.3 and `sharing.md` must both say so).
+- **Confirmed email** as a condition to start sync, if question 1 is answered yes.
+- **Counts for the delete and first-sync screens**, from the local tables.
+
+## 8. Questions for Felix
+
+The screens show the proposed answer.
+
+1. **Confirm the email address before sync starts?** Proposed: yes. A typing mistake would otherwise put pupil data in an account that the teacher cannot recover.
+2. **Rename "Grade Importer" to "Import"?** Proposed: yes, because it now holds rubrics too.
+3. **Descriptors optional when sharing?** (Q-S6) Proposed: yes, included unless turned off.
+4. **Show the author?** (Q-S1) Proposed: only if the teacher fills in "Shared by".
+
+## 9. Checked and not checked
+
+- Checked: all 42 v2 screens rendered in a browser at their drawn size, with no cut or overflowing content.
+- Not checked: 320 dp width, 200 % text size, measured contrast, screen readers, translated texts (German and Spanish are longer). These belong in the "done when" of the UI tickets.
+- Not drawn: "Forgot password" steps, share errors (too many shares, item no longer shared, app too old for an item), offline state of Import, dark versions of the remaining screens.
