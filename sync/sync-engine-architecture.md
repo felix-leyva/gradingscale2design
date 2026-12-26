@@ -520,6 +520,7 @@ A first probe ran on 2026-12-26 with the RTDB emulator 4.11.2 over REST. It is *
 Decided by Felix (2026-12-25/26): see "Decided" in the [`README`](README.md). This document does not reopen any of them. Decided on this draft:
 
 - **Q-E** (Felix, 2026-12-26): **delete wins over edit, except that a class with evaluations comes back** (§7.1, §7.2).
+- **Fallback polling** (Felix, 2026-12-26): kept. A timer every 10 min, and every 30 s in the foreground only where SSE does not work (§6.5).
 - **Q-R** (Felix, 2026-12-26): the same rubric edited offline on two devices is **merged by part**. If both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (§7.3, §7.4).
 - **Q-B1** (Felix, 2026-12-26): the database is **excluded from OS backups now**. Until accounts exist, a new phone starts empty (§13.2).
 

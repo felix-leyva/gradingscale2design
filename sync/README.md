@@ -30,7 +30,7 @@ UX of sync (sign-in, status in the bars, offline states) is designed in a separa
 - **EU:** user data, and the public catalogue, in a new RTDB instance in **`europe-west1`** in the same Firebase project. The old US instance is retired once the catalogue has been copied, but stays readable for a while for installed apps.
 - **Auth data in the US is acceptable**. It holds only the teacher account; pupil data never goes there. An EU-only stack, client-side encryption or a paid tier only if the app grows or schools require it.
 - **Providers:** Google, Apple, email. On desktop, Google and Apple go through the web app's sign-in page (`sync-options.md` §11, hardening in review M7).
-- **Engine:** Felix's "syncables" model with **merge on write** (variant B). The UI keeps reading the local tables reactively (SQLDelight `Flow`s). There is no polling anywhere: the server nudges via an SSE stream, the engine fetches the changes, and the DB notifies the UI.
+- **Engine:** Felix's "syncables" model with **merge on write** (variant B). The UI keeps reading the local tables reactively (SQLDelight `Flow`s). The server nudges via an SSE stream, the engine fetches the changes, and the DB notifies the UI. Polling is only a fallback (Felix, 2026-12-26): every 10 minutes as a safety net, and every 30 seconds in the foreground only where the stream does not work.
 - **Web storage** moves from `localStorage` to **persistent SQLite** (OPFS), the same SQLDelight code as the other platforms.
 - **Anonymous users are not a sync identity.** They read the public catalogue and can share publicly (Felix, 2026-12-26). Local data is adopted by the account that signs in.
 - **On merge, deduplicate only exact copies**: identical grade scales, and items imported from the same share.

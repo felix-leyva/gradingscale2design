@@ -131,7 +131,7 @@ These rules passed a probe on the RTDB emulator 4.11.2 (24 checks, 2026-12-26).
 
 If the queue is flooded: publish through a Cloud Function (Blaze) that limits by address, and Firebase App Check (not yet checked whether it covers RTDB **REST** and the desktop app).
 
-**Store requirements.** Apple's guideline 1.2 requires apps with user-generated content to filter objectionable material, offer reporting with timely reaction, be able to block abusive users, and publish contact information. This applies to sharing with or without sign-in. Needed before release: a basic word filter at publish, "Report", a `banned/{uid}` list in the rules (of little use against anonymous users), and a contact address in the app.
+**Store requirements.** Apple's guideline 1.2 requires apps with user-generated content to filter objectionable material, offer reporting with timely reaction, be able to block abusive users, and publish contact information. This applies to sharing with or without sign-in. Needed before release: a basic word filter at publish, "Report", a `banned/{uid}` list in the rules (of little use against anonymous users), and a contact address in the app: **`<CONTACT_EMAIL, to be provided by Felix>`** (he thinks he already has one and will look it up; needed before sharing is released).
 
 **Personal data.** A share holds no email; the owner uid is private. City, "Shared by" and descriptor texts are free text and can name people: the share form says that everything is public, and an anonymous user who lost the install needs the contact address to have an item removed.
 
