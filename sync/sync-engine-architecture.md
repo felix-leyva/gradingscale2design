@@ -1,7 +1,18 @@
-# Sync engine — architecture (draft v0.1)
+# Sync engine: architecture (draft v0.4)
 
-> Status: draft v0.3, 2026-12-25. Visual version with all diagrams: artifact "GradingScale sync architecture" (https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt). Earlier: v0.2 — variant B (merge on write) chosen by Felix; §14 migrations and §15 backups added. Builds on [`sync-options.md`](sync-options.md) (decision: Firebase Realtime Database via REST + own engine, everything in the EU).
-> Goal of this document: agree on the **mechanism** — syncables, their lifecycle, the worker, the merged data source, deletes, and local-only mode — before any ticket is written.
+> Status: draft v0.4, 2026-12-26. Incorporates the independent review [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) (B1–B6, M1–M12); §17 says where each finding went. The three blocking questions are decided (§12); what is left open does not block (§16).
+> Builds on [`sync-options.md`](sync-options.md). Where the two differ on engine mechanics, this document wins (list in §12).
+> The diagram artifact (https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt) still shows v0.3. The Mermaid diagrams at the end of this file are current.
+> Goal: agree on the **mechanism** before any ticket is written. Spike S0 (§11.2) is the go/no-go.
+
+**What changed from v0.3, in short**
+
+- A push is confirmed by an **ack written in the same atomic request**, no longer by comparing revs. A lost response leads to a new state, `UNKNOWN`, which is resolved before anything is sent again (§4).
+- Changes are captured by **SQLite triggers** that only mark *which* row changed. The content is read when it is sent (§5.2).
+- A **rubric's structure is one synced unit**, and a **reconcile pass** repairs rosters and grades after each pull (§7.3, §7.4).
+- The **applier cannot get stuck**: a row that cannot be applied is parked, and the round goes on (§7.2).
+- All rows of a user live in **one indexed node**, so a pull is one consistent query instead of twelve (§6.1).
+- Keys are **encoded**, every write sends **all fields**, tombstones are **never compacted**, and an **epoch** forces a full resync after a restore.
 
 ## 1. Felix's model (the requirements, in his words)
 
@@ -14,45 +25,34 @@
 7. **Deleting must never glitch the UI** (no row that disappears and reappears).
 8. **Not signed in** → data lives only in the local database; the engine must tell these modes apart cleanly.
 
-Everything below keeps these eight points. The one real design choice is **where the merge of point 6 happens** (§3).
+Everything below keeps these eight points. Where v0.4 changes the *how* of a point, it says so: point 3 in §4.2, point 4 in §4.1.
 
 ## 2. Vocabulary
 
 | Term | Meaning |
 |---|---|
-| **Entity** | A domain row type that syncs: `GradeScale`, `Grade`, `Rubric`, `Criterion`, `CustomLevel`, `Descriptor`, `SchoolClass`, `Student`, `ClassMember`, `Evaluation`, `RosterRow`, `CriterionGrade`. |
-| **Collection** | The sync descriptor of one entity type: name, serializer, key function, parent collections. |
-| **Key** | Stable string id of a row inside its collection (`id`, or `evalId~studentId~criterionId` for composite keys). |
-| **Syncable** | One pending change of one row: `UPSERT(value)` or `DELETE`, plus status and bookkeeping. |
-| **Batch** | The syncables produced by one user action (e.g. "delete student" = student + memberships + roster rows + grades). A batch is sent atomically. |
-| **Server row** | The row in RTDB: entity fields + `rev`, `updatedAt` (server time), `deletedAt` (tombstone), `by` (device id). |
-| **Confirmed** | The server is known to hold our change (or a later one). |
+| **Collection** | One synced type. The list is in §5.1. Most are one table row per synced row; `rubrics` is a unit of four tables. |
+| **Row key** | `collection~component~component…`, each component encoded (§6.2). Unique per user. |
+| **Syncable** | One local change the server is not known to have: which row, plus status. At most one *unsent* syncable exists per row key. |
+| **Batch** | The syncables sent in one atomic `PATCH`. A device has at most **one batch in flight**. |
+| **Server row** | Envelope (`c`, `s`, `rev`, `updatedAt`, `deletedAt`, `by`, parent keys) + content `v` (§6.1). |
+| **Ack** | `/users/{uid}/meta/acks/{deviceId}`: the last batch of this device that the server committed. Written in the same `PATCH` as the rows. |
+| **Confirmed** | The ack on the server names our batch. Nothing else counts as proof. |
+| **Dirty** | A row with an unsent syncable. |
+| **Parked** | A server row we have but cannot apply yet (§7.2). |
+| **Epoch** | A counter per user. When it changes, every device downloads everything again (§15). |
 
-## 3. The design choice: merge on read vs. merge on write
+## 3. The design choice: merge on write
 
-Both variants have the same syncables, statuses, worker and verification. They differ only in what the local entity tables contain.
-
-### Variant A — Overlay (merge on read) — the pattern from Felix's work
-
-- Entity tables hold **only server-confirmed data**.
-- Syncables hold pending changes.
-- A `MergedDataSource<T>` combines both on every read: `confirmed rows` ⊕ `pending syncables` → what the UI sees.
-- On confirmation, the confirmed row is written and the syncable deleted.
-
-### Variant B — Write-through (merge on write) — recommended
-
-- One local write does two things **in the same transaction**: it changes the entity table **and** inserts the syncable.
-- The entity tables therefore already *are* the merged view ("confirmed ⊕ pending" materialized); the UI reads them directly.
-- Syncables are the queue + the status + the memory of "this row has a local change the server does not know yet".
-- On pull, a server row is applied to the table **only if no live syncable exists for that key**; otherwise the merge rule decides (§7). This is the merge of requirement 6, done once per incoming row instead of on every read.
+Decided: **variant B, merge on write** (Felix, 2026-12-25). One local write changes the entity table and marks the row as changed **in the same transaction**. The entity tables are therefore already "confirmed ⊕ pending", and the UI reads them directly. Variant A (overlay, merge on read) keeps only confirmed data in the tables and combines both on every read.
 
 ### Why B for this app
 
 | Concern | A · Overlay | B · Write-through |
 |---|---|---|
 | Existing SQL (joins, counts, `leafCriterionExistsInRubric`, `countEvaluationsForClass`, roster-sync `INSERT … SELECT`) | Every query must also see pending syncables → rewrite each query in Kotlin over merged lists, or duplicate it | Unchanged: the tables already contain the user's changes |
-| Business rules inside DAO transactions (roster sync, delete-student snapshot, Undo) | Must be re-implemented on merged data, producing syncables instead of rows | Unchanged; the DAO additionally records syncables for the rows it touched |
-| Delete without UI glitch (req. 7) | Needs care: "write confirmed delete" and "drop syncable" must be one transaction, and every list must filter pending deletes | Natural: the row is gone from the table at once; a pull cannot bring it back while the DELETE syncable lives (§7) |
+| Business rules inside DAO transactions (roster sync, delete-student snapshot, Undo) | Must be re-implemented on merged data, producing syncables instead of rows | Unchanged; SQLite triggers record the touched rows (§5.2) |
+| Delete without UI glitch (req. 7) | Needs care: "write confirmed delete" and "drop syncable" must be one transaction, and every list must filter pending deletes | Natural: the row is gone from the table at once; a pull cannot bring it back while its syncable is unsent (§7) |
 | Local-only mode (req. 8) | Where do local writes go? Into the "confirmed" tables (then they are not confirmed) or into syncables forever (merged on every read) | Same writes as always; simply **no syncable is created** (§9) |
 | Roll back a change the server rejects permanently | Trivial: drop the syncable | Re-fetch that server row and apply it, then drop the syncable (we are online at that moment anyway) |
 | Reactive UI (SQLDelight `Flow`s) | `combine(tableFlow, syncableFlow)` per screen | Existing table flows; one write → one emission |
@@ -60,322 +60,619 @@ Both variants have the same syncables, statuses, worker and verification. They d
 
 **What B keeps from A:** syncables with statuses, a generic engine, a worker, verification on pull, deletion only after confirmation, and a central data source. The difference is that this source is the entity tables themselves, kept merged at write time.
 
-If Felix still prefers A, it works best when **all reads go through Kotlin repositories over full collections** (feasible: one teacher's data is thousands of rows, not millions) and DAO SQL is reduced to plain CRUD. That is a large refactor of the existing DAOs and their tests — the main reason for recommending B.
-
 ## 4. The syncable
 
 ```kotlin
-enum class SyncOp { UPSERT, DELETE }
-
 enum class SyncableStatus {
-    PENDING,      // stored, waiting for the worker          ("stored")
-    SENDING,      // request in flight                        ("being sent")
-    SENT,         // server answered 2xx, waiting for verification on pull ("sent")
-    RETRY,        // transient error (network, 5xx, 401 before refresh); nextAttemptAt set ("sync error", automatic)
-    FAILED,       // permanent error (rules/validation rejected after rebase, payload invalid) ("sync error", needs attention)
-    CONFIRMED,    // seen on the server by a pull; kept until purge (e.g. 24 h) for diagnostics, then deleted
-    DISCARDED,    // lost against a delete from another device; kept until the user saw the notice, then deleted
+    PENDING,    // changed locally, not sent
+    SENDING,    // part of the batch in flight; content frozen
+    SENT,       // server answered 2xx; the ack has not been read back yet
+    UNKNOWN,    // we do not know whether the server committed: timeout, 5xx, crash, app start with SENDING rows
+    CONFIRMED,  // the ack names our batch; purged (Q-C)
+    FAILED,     // the server refuses this row for good; needs attention
+    DISCARDED,  // lost against a delete on another device; kept until the user has seen the notice
 }
-
-data class Syncable(
-    val id: Long,                 // local autoincrement, defines order
-    val batchId: String,          // one user action
-    val collection: String,
-    val key: String,
-    val op: SyncOp,
-    val payload: String?,         // JSON of the full row (state-based, not a diff); null for DELETE
-    val baseRev: Long?,           // server rev this change was made on (null = row new to the server)
-    val sentRev: Long?,           // rev we wrote (baseRev + 1) once sent
-    val status: SyncableStatus,
-    val attempts: Int,
-    val nextAttemptAt: Instant?,
-    val lastError: String?,
-    val createdAt: Instant,
-    val updatedAt: Instant,
-)
 ```
 
-State-based payloads (the whole row) make every send idempotent and let the server reject nothing but stale revs. Rows are small (a grade cell is ~100 bytes).
+| Felix's status (point 4) | Here |
+|---|---|
+| stored | `PENDING` |
+| being sent | `SENDING`, `UNKNOWN` |
+| sent | `SENT`, then `CONFIRMED` |
+| sync error | `UNKNOWN` with backoff (automatic), `FAILED` (needs attention) |
+
+**A `PENDING` syncable holds no content.** It says "row X changed". When the worker builds a batch it reads the row as it is at that moment:
+
+| Row in the local tables | `sync_row` (server state we know) | Result |
+|---|---|---|
+| exists, hash differs from the last synced hash | any | upsert |
+| exists, same hash | present | nothing to send, drop the syncable |
+| missing | present, not deleted | tombstone |
+| missing | absent or already deleted | nothing to send, drop the syncable |
+
+This has four useful effects:
+
+- Ten quick taps are one write.
+- A rubric or class save that rewrites identical rows sends nothing, although today's DAOs rewrite all of them (M10).
+- Create-then-delete offline sends nothing.
+- Pending changes need no conversion after an app update (§14).
+
+Dropping no-ops needs no network, so the pending count is correct offline too.
 
 ### 4.1 Lifecycle
 
+- **Freeze.** `PENDING → SENDING` writes the exact request body into `sync_batch`, in one transaction. From then on the batch never changes; a resend is byte for byte the same.
+- **An edit during sending** creates a second syncable for that key, `PENDING`. So a key has at most one frozen and one unsent syncable. The unsent one waits until the batch is resolved.
+- **Resolve before anything else.** While a batch is `SENDING`, `SENT` or `UNKNOWN`, the worker neither pulls nor sends another batch. This removes the "chains" of v0.3: the applier only ever meets dirty or clean rows.
+- **At app start**, every `SENDING` or `SENT` batch becomes `UNKNOWN`.
+
+### 4.2 Confirmation by ack (point 3, B3)
+
+Every `PATCH` contains, besides the rows:
+
 ```
-          local write
-              │
-              ▼
-          PENDING ──(worker picks batch)──▶ SENDING ──2xx──▶ SENT ──pull sees rev ≥ sentRev──▶ CONFIRMED ──purge──▶ (deleted)
-              ▲                               │                │
-              │                               │ timeout /      │ pull: server row has other content and
-              │                               │ network        │ rev < sentRev (write lost) → PENDING
-              │                               ▼                │
-              └──────────(backoff elapsed)── RETRY             │
-                                              │ rules reject → pull row → rebase (§7) → PENDING
-                                              │ rejected again after rebase, or invalid → FAILED
-                                              ▼
-                                           FAILED ──user "Retry" / "Discard"──▶ PENDING / (row re-fetched, deleted)
-
-  pull: server tombstone for a key with a live UPSERT → apply delete, syncable → DISCARDED
+meta/lastWrite              server timestamp (the doorbell)
+meta/acks/{deviceId}/seq    counter of this device, strictly increasing (enforced by rules)
+meta/acks/{deviceId}/batch  id of this batch
+meta/acks/{deviceId}/at     server timestamp
+meta/acks/{deviceId}/epoch  must equal meta/epoch (enforced by rules)
 ```
 
-### 4.2 Verification on pull (requirement 3)
+The request is atomic, so `ack.batch == ours` proves that **all** rows of the batch arrived, and nothing else does. A higher `rev` on a row proves nothing: it may be someone else's write.
 
-Every server row carries `rev` and `by` (device id). A syncable in `SENT` (or in `SENDING` whose response was lost, e.g. a timeout after the server committed) is **confirmed** when a pull returns its key with:
+After a 2xx the worker reads `meta` back and only then confirms. That is Felix's point 3, "verify that it really arrived", at the cost of one small GET per batch.
 
-- `rev == sentRev && by == thisDevice` → our write is there; or
-- `rev > sentRev` → our write was there and someone (maybe us) changed it later.
+| Situation | What the worker does |
+|---|---|
+| 2xx | `SENT` → GET `meta` → ack names the batch → `CONFIRMED` |
+| timeout, connection lost, 5xx, crash | `UNKNOWN` → GET `meta`, with backoff until it answers |
+| `UNKNOWN`, ack names the batch | `CONFIRMED` |
+| `UNKNOWN`, ack does not name it | resend the **same** batch with the same `seq`. If the first copy arrives late, one of the two is refused, and the ack tells |
+| batch must change (rebase, split) after it was ever `UNKNOWN` | first **burn** the number: a `PATCH` with only a higher `seq`, leaving `ack.batch` alone. A late copy can then never land. Read `meta` once more, then unfreeze |
 
-If the pull shows `rev < sentRev`, the write did not land → back to `PENDING`. This also solves the classic "did my request commit?" problem after a timeout: we never guess, the pull tells us. Re-sending the same `sentRev` after it already landed is rejected by the rules (rev must be old + 1) and resolved by the next pull as "confirmed".
+On `CONFIRMED`, one local transaction sets `sync_row.rev` and `sync_row.hash` to what was sent and finishes the syncables. The entity tables are not touched, so the UI does not flicker.
 
-### 4.3 Coalescing
+### 4.3 When the server refuses a batch (M2)
 
-- New change for a key whose latest syncable is still `PENDING` or `RETRY` → **replace** its payload/op (one network write instead of ten for rapid taps).
-- Latest syncable is `SENDING` or `SENT` → insert a **new** syncable with `baseRev = sentRev` (a chain). The worker sends a key's chain strictly in order.
+RTDB answers **401** for a rules violation and, according to the review, also for an expired token. The body does not say which row or which rule. The worker therefore finds out step by step:
 
-## 5. Generic engine (requirement 5)
+1. GET `meta` with the same token. Refused → refresh the token once and repeat. Still refused → read `accountState` (§13.3); the result is "sign-in expired" or "account deleted". Nothing is lost locally.
+2. The ack names the batch → it did land. Confirm.
+3. Read `/config/sync`: writing paused, or this app is too old → stop pushing and show the state (§9).
+4. `meta/epoch` changed → full resync (§15).
+5. Otherwise unfreeze the batch, pull (which updates revs and merges, §7) and build a new batch.
+6. Refused again although nothing new came in → **split in half**, in parent-first order, until one row is left. That row becomes `FAILED`; the rest goes through. Rows whose parent is `FAILED` wait, and are not counted as errors of their own.
+
+A new edit of a `FAILED` row sets it back to `PENDING`.
+
+## 5. Generic engine (point 5)
+
+### 5.1 Collections
+
+| Collection | Local tables | Key components | Parent keys checked by the rules |
+|---|---|---|---|
+| `gradeScales` | `grade_scale` | id | – |
+| `grades` | `grade` | uuid | scale |
+| `rubrics` (**unit**) | `rubric`, `criterion`, `custom_level`, `descriptor` | rubric id | – |
+| `classes` | `school_class` | id | – |
+| `students` | `student` | id | – |
+| `classMembers` | `class_student` | class, student | class, student |
+| `evaluations` | `evaluation` | id | rubric, class |
+| `rosterRows` | `evaluation_student` | evaluation, student | evaluation, student |
+| `criterionGrades` | `criterion_grade` | evaluation, student, criterion | roster row, evaluation, student |
+
+The order of the table is the parent-first order. `weighted_grade` is not synced for now (Q8); adding it later is an additive change.
 
 ```kotlin
-/** Registered once per entity type; the engine itself knows no entity. */
-interface SyncCollection<T : Any> {
-    val name: String                       // "criterionGrades"
-    val serializer: KSerializer<T>
-    val parents: Set<String>               // for apply order: ["evaluations", "rosterRows", "criteria"]
-    fun keyOf(value: T): String
-    /** Applies a server row to the local tables WITHOUT recording a syncable (called inside the applier's transaction). */
-    fun applyUpsert(tx: SyncTransaction, value: T)
-    fun applyDelete(tx: SyncTransaction, key: String)
-    /** Reads the current local row, used for the initial upload and for rebase. */
-    suspend fun readAll(): Flow<T>
+/** Registered once per collection. The engine itself knows no entity. */
+interface SyncCollection {
+    val name: String
+    val schema: Int                                             // `s` this app writes
+    /** Current content in wire form, or null when the row does not exist. */
+    suspend fun read(key: RawKey): WireRow?
+    fun decode(row: ServerRow): Either<DecodeProblem, WireRow>
+    /** Called in the applier's transaction with capture off. UPDATE, else INSERT; never INSERT OR REPLACE. */
+    suspend fun applyUpsert(row: WireRow): ApplyResult          // Applied | MissingParent | Refused(reason)
+    suspend fun applyDelete(key: RawKey): ApplyResult
+    /** Only `rubrics` implements this; the default keeps the local content (§7.1). */
+    fun merge(base: WireRow?, local: WireRow, server: WireRow): WireRow = local
 }
 
-/** Called by DAOs inside their own transaction (variant B). No-op in local-only mode. */
-interface SyncRecorder {
-    fun <T : Any> upsert(collection: SyncCollection<T>, value: T, batch: BatchId)
-    fun delete(collection: SyncCollection<*>, key: String, batch: BatchId)
-}
-
-interface SyncableStore {          // SQLDelight table `syncable` (+ the web backend)
-    fun observeSummary(): Flow<SyncSummary>             // counts per status → UI
-    fun observeKeys(collection: String): Flow<Map<String, SyncableStatus>> // optional per-row badges
-    suspend fun nextBatch(limit: Int): List<Syncable>
-    suspend fun mark(ids: List<Long>, status: SyncableStatus, …)
-    suspend fun liveFor(collection: String, key: String): Syncable?
-}
-
-interface SyncTransport {          // RtdbRestTransport today; Supabase / own server later
-    suspend fun push(batch: List<OutgoingRow>): PushResult        // atomic multi-path PATCH
-    suspend fun pull(collection: String, since: Long): List<ServerRow>
-    fun doorbell(): Flow<Unit>                                    // SSE on /users/{uid}/meta/lastWrite
-}
-
-class SyncEngine(
-    registry: List<SyncCollection<*>>,
-    store: SyncableStore,
-    transport: SyncTransport,
-    mode: StateFlow<SyncMode>,
-    clock: Clock,
-    connectivity: Flow<Boolean>,
-) {
-    val status: StateFlow<SyncStatus>   // what the bars and settings show
-    fun requestSync()                    // "Sync now"
+interface SyncTransport {       // RtdbRestTransport today; Supabase / own server later
+    suspend fun push(batch: FrozenBatch): PushOutcome           // Committed | Refused | Unclear
+    suspend fun meta(): MetaOutcome                             // epoch, lastWrite, own ack
+    suspend fun pull(since: Long, until: Long): PullOutcome
+    fun doorbell(): Flow<Unit>                                  // SSE on meta/lastWrite
 }
 ```
 
-Storage is type-erased (collection name + JSON payload), typing happens at the edges through `SyncCollection<T>`. A new entity type = one `SyncCollection` implementation + recorder calls in its DAO; no engine change.
+All storage calls are `suspend`; the code base already generates async queries (`generateAsync = true`). A new entity type = one `SyncCollection`, its triggers and its rules. The engine does not change.
 
-## 6. The worker
+### 5.2 Change capture by triggers (M10)
 
-One `SyncWorker` coroutine per signed-in account (scoped to the app process; on Android/iOS it runs while the app is in the foreground, plus one final push when going to the background).
+DAOs do not call the engine. Each synced table has three triggers (insert, update, delete) that mark the row's key as changed. This works for set-based statements (`INSERT … SELECT` for rosters, pruning, cascades) without listing the touched rows in Kotlin, and no future DAO method can forget it.
+
+```sql
+CREATE TRIGGER sync_criterion_grade_insert AFTER INSERT ON criterion_grade
+WHEN (SELECT capture FROM sync_state) = 1
+BEGIN
+  UPDATE syncable SET status = 'PENDING'
+   WHERE collection = 'criterionGrades' AND k1 = new.evaluation_id AND k2 = new.student_id AND k3 = new.criterion_id
+     AND status = 'FAILED';
+  INSERT INTO syncable (collection, k1, k2, k3, status, created_at)
+  SELECT 'criterionGrades', new.evaluation_id, new.student_id, new.criterion_id, 'PENDING',
+         CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
+   WHERE NOT EXISTS (SELECT 1 FROM syncable
+      WHERE collection = 'criterionGrades' AND k1 = new.evaluation_id AND k2 = new.student_id AND k3 = new.criterion_id
+        AND status = 'PENDING');
+END;
+```
+
+Points that are easy to get wrong:
+
+- **`capture`** is a flag in the one-row table `sync_state`. It is 0 in local-only mode. The applier sets it to 0 and back to 1 inside its own transaction, so no other writer can ever see it off.
+- **Do not write `INSERT OR IGNORE` in a trigger.** When the outer statement is `INSERT OR REPLACE` (grades, descriptors), SQLite applies *its* conflict policy inside the trigger. Hence `WHERE NOT EXISTS`.
+- **`REPLACE` fires no delete trigger** unless `recursive_triggers` is on. That is harmless here, because the insert trigger marks the same key. It holds only for tables without children, which is the existing rule in the code.
+- **Cascaded deletes do fire triggers**, checked with SQLite 3.55 on the desktop. S0 repeats this on Android API 26, iOS and the web driver.
+- Triggers on `criterion`, `custom_level` and `descriptor` mark the **rubric**, not themselves.
+- **SQLDelight observers:** cascades notify only the tables a statement names. The applier deletes children explicitly, child first, as `StudentDaoImpl.deleteStudent` does, and the engine notifies `syncable` itself after a commit.
+- Trigger syntax must stay within SQLite 3.18.
+
+Triggers need SQLite on every target. **Persistent SQLite on the web is therefore a prerequisite of sync**, not a later improvement.
+
+### 5.3 Editors with a draft
+
+The rubric editor saves a whole draft, which would silently undo a change that arrived while it was open. On save, the editor merges three ways: the rubric when it was opened, the draft, and the rubric now, with the same `merge` as §7.3. The class screen sends commands (add, remove, move) instead of a complete list.
+
+## 6. Server layout and worker
+
+### 6.1 Layout
 
 ```
-loop:
-  wait for: new syncable (debounced 1.5 s) | doorbell | timer (10 min) | connectivity back | requestSync()
-  if offline → status = Offline(pending) ; continue
-  PUSH: while batches with PENDING (or RETRY whose time has come):
-          mark SENDING → transport.push(batch) → SENT | RETRY(backoff) | rules-rejected → rebase
-  PULL: for each collection in parent-first order: rows changed since cursor (− 10 s overlap)
-          applier transaction: apply / rebase / confirm / discard (§7), advance cursor
-  PURGE: delete CONFIRMED older than 24 h and DISCARDED already shown
+/config/sync                      { pushEnabled, minWriteSchema, minReadSchema }
+/accountState/{uid}               { deleting: <server ts> }          (§13.3)
+/users/{uid}/
+  meta/
+    epoch                         1, written with the first push; raised only by admin scripts
+    lastWrite                     doorbell
+    acks/{deviceId}               { seq, batch, at, epoch }
+  rows/{rowKey}                   { c, s, rev, updatedAt, deletedAt?, by, p1?, p2?, p3?, v: { … } }
 ```
 
-Push always runs before pull, so a pull rarely finds a key with an unsent change.
+`c` = collection, `s` = schema of this row, `by` = device id, `p1..p3` = row keys of the parents.
 
-## 7. Merge rules when a server row arrives (the applier)
+**Why one `rows` node.** With one node per collection, a pull is about twelve GETs, and a batch that commits in between delivers children without their parents (M3). One node gives one query and one cursor, and the index needs no wildcard path. The price is that field validation for all collections sits in one rule, switched on `c`; the rules file is generated. If S0 shows a problem, the fallback is one node per collection with every GET capped by `endAt = lastWrite`. The rest of this document stays valid in that case.
 
-For each incoming server row (`rev`, `deletedAt`, `by`), in one transaction per pull round, parent collections first:
+### 6.2 Key encoding (B1)
 
-| Live syncable for this key? | Server row | Action |
+Student ids from migration 4 contain `/`, so raw ids cannot be keys. Each component is encoded on its own and then joined with `~`:
+
+- `A–Z a–z 0–9 - _` stay as they are.
+- Every other byte of the UTF-8 form becomes `!XX` (hex, upper case). `/` → `!2F`, `~` → `!7E`, `!` → `!21`.
+- An empty component becomes `!`.
+
+This is reversible. The collection prefix (`students~…`) also means that no key is a plain number, which avoids RTDB returning objects with keys `0, 1, 2…` as an array. Raw ids are stored in `v` as well. Encoded keys stay far below the RTDB limit of 768 bytes; the codec refuses longer ones. Golden tests use a database migrated from schema 4.
+
+### 6.3 Full-field writes (B6)
+
+- An upsert writes **every field the app knows**, with nulls and defaults written out (`encodeDefaults`, explicit nulls), and always `deletedAt: null`. Otherwise an old value or an old tombstone survives on the server.
+- It writes field paths (`rows/K/v/name`), not the whole node, so fields that only a newer app knows survive.
+- A tombstone replaces the whole node with the envelope. Pupil names and grades are gone from the live database at once. Only `classes` tombstones keep `v`, because a class may have to be restored (§7.2); it holds the class name and no pupil data.
+- The rubric content is **one JSON string** in `v/body`. RTDB drops empty lists and nulls and turns numeric keys into arrays; a string avoids all three, and rules can limit its length.
+
+### 6.4 Rules sketch
+
+These rules ran on the RTDB emulator (§11.2). Field validation per collection (types, lengths, ranges) still has to be added.
+
+```json
+{
+  "rules": {
+    "config": { "sync": { ".read": "auth != null" } },
+    "accountState": { "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.child('deleting').val() === now"
+    } },
+    "users": { "$uid": {
+      ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+      ".write": "auth != null && auth.uid === $uid && !newData.exists() && root.child('accountState/' + $uid + '/deleting').exists()",
+      "meta": {
+        "epoch": { ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1" },
+        "lastWrite": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('accountState/' + $uid).exists()",
+          ".validate": "newData.val() === now"
+        },
+        "acks": { "$device": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('accountState/' + $uid).exists()",
+          ".validate": "newData.child('at').val() === now && newData.child('seq').isNumber() && (!data.exists() || newData.child('seq').val() > data.child('seq').val()) && newData.child('epoch').val() === newData.parent().parent().child('epoch').val()"
+        } }
+      },
+      "rows": {
+        ".indexOn": ["updatedAt"],
+        "$key": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists() && root.child('config/sync/pushEnabled').val() !== false",
+          ".validate": "newData.hasChildren(['c', 's', 'rev', 'updatedAt', 'by']) && newData.child('updatedAt').val() === now && newData.child('rev').val() === (data.exists() ? data.child('rev').val() : 0) + 1 && newData.child('s').isNumber() && (!data.exists() || newData.child('s').val() >= data.child('s').val()) && (!root.child('config/sync/minWriteSchema').exists() || newData.child('s').val() >= root.child('config/sync/minWriteSchema').val()) && newData.parent().parent().child('meta/lastWrite').val() === now && newData.parent().parent().child('meta/acks/' + newData.child('by').val() + '/at').val() === now && (newData.child('deletedAt').val() === now || (!newData.child('deletedAt').exists() && (!newData.child('p1').exists() || (newData.parent().child(newData.child('p1').val()).exists() && !newData.parent().child(newData.child('p1').val() + '/deletedAt').exists())) && (!newData.child('p2').exists() || (newData.parent().child(newData.child('p2').val()).exists() && !newData.parent().child(newData.child('p2').val() + '/deletedAt').exists())) && (!newData.child('p3').exists() || (newData.parent().child(newData.child('p3').val()).exists() && !newData.parent().child(newData.child('p3').val() + '/deletedAt').exists()))))"
+        }
+      }
+    } }
+  }
+}
+```
+
+What they enforce:
+
+- a row write is always accompanied by the ack and the doorbell;
+- `rev` goes up by exactly one, so a write based on an old state is refused;
+- an app cannot overwrite a row of a newer schema;
+- a child needs living parents, so grades of a deleted student cannot appear (M1);
+- a client cannot hard-delete a row, only write a tombstone; the whole tree can go only after the deletion marker;
+- anonymous users have no access to `/users`. The public tree `/shared`, which they can write, has its own rules (`sharing.md` §4).
+
+The rubric unit hides criteria from the rules, so a grade for a removed criterion is accepted by the server and handled in §7.4.
+
+### 6.5 The worker
+
+One worker per signed-in account. On Android and iOS it runs while the app is in the foreground, plus one final push on the way to the background (`beginBackgroundTask` / expedited work). On the web, one tab holds a Web Lock and syncs.
+
+```
+wake on: local change (debounce 1.5 s) | doorbell | connectivity back | "Sync now" | timer (10 min)
+
+1. RESOLVE  a batch in flight? settle it first (§4.2). Not reachable → backoff, stop here.
+2. META     GET meta + /config/sync → epoch, schema gates, pushEnabled, T = lastWrite
+3. PULL     GET rows, orderBy updatedAt, startAt cursor − 10 s, endAt T → apply (§7)
+4. PUSH     drop no-ops, freeze up to 500 rows / 1 MB, PATCH, GET meta → confirm; repeat until nothing is pending
+```
+
+- **Pull now runs before push** (v0.3 had it the other way round). Merging then happens before sending, refusals become rare, and a local delete sees what other devices added first (§7.2).
+- **Cursor:** the largest `updatedAt` received. The 10 s overlap covers timestamps out of commit order; rows whose `rev` is already known are skipped. A parked row does not hold the cursor back, because its content is stored locally.
+- **First download** is paged (2,000 rows). A page boundary may separate a child from its parent; parking covers that.
+- **Batch order:** if everything pending fits in one `PATCH`, it goes as one. Otherwise upserts go parent-first and tombstones child-first, so every prefix is valid on its own.
+- **Backoff:** 2 s doubling to 5 min, reset by connectivity or "Sync now".
+- **SSE** has its own Ktor client without cache and request timeout. Without SSE on a target: pull every 30 s in the foreground.
+
+## 7. Applying server rows
+
+One local transaction per pull: `capture = 0` → apply rows → `capture = 1` → reconcile (§7.4) → advance the cursor.
+
+### 7.1 Merge rules
+
+No batch is in flight at this point (§4.1), so a row is either clean or dirty. Rows with `rev ≤ sync_row.rev` are skipped.
+
+| Local row | Server row | Action |
 |---|---|---|
-| none | upsert | apply to table (UPDATE, else INSERT — never `INSERT OR REPLACE`, it would cascade) |
-| none | tombstone | delete locally (local cascades remove children) |
-| `SENT`/`SENDING` | `rev ≥ sentRev` (and same content/`by` when equal) | **confirm** the syncable; if `rev > sentRev`, apply the server row (someone changed it after us) |
-| `SENT`/`SENDING` | `rev < sentRev` | write did not land → syncable back to `PENDING` |
-| `PENDING`/`RETRY` UPSERT | upsert | keep local value; set `baseRev = rev` (rebase); the next push wins → "last change to reach the server wins" |
-| `PENDING`/`RETRY` UPSERT | tombstone | **delete wins**: apply delete locally, syncable → `DISCARDED`, user notice |
-| `PENDING`/`RETRY` DELETE | upsert | keep it deleted locally; `baseRev = rev`; the delete is pushed |
-| `PENDING`/`RETRY` DELETE | tombstone | confirm (already deleted) |
+| clean | upsert | apply (UPDATE, else INSERT) |
+| clean | tombstone | delete locally, children first |
+| dirty, exists | upsert | keep the local content, store the new `rev`; the next push wins. `rubrics`: merge (§7.3) |
+| dirty, exists | tombstone | **delete wins** (Q-E, §12): delete locally, syncable → `DISCARDED`, notice |
+| dirty, deleted | upsert | stays deleted; store the new `rev`; the tombstone is pushed |
+| dirty, deleted | tombstone | nothing to do; drop the syncable |
 
-A row whose parent does not exist locally is parked until the end of the round and dropped if the parent is tombstoned. Foreign keys are deferred during the applier transaction.
+When a tombstone deletes a parent, its dirty children are lost too: their syncables become `DISCARDED` and are counted in the same notice ("3 grades not applied, Lena was deleted on another device"). Children that exist on the server without a living parent get tombstones, so no pupil data is left behind.
 
-**Example — the same criterion grade changed on two devices:** the phone (offline) sets *Lena · Grammar = 3* (syncable PENDING, baseRev 3). The laptop sets *= 2* and syncs (server rev 4). The phone comes online: its push with rev 4 is rejected (server already has 4), it pulls rev 4, the rule "PENDING UPSERT vs upsert" keeps 3 and rebases to baseRev 4, the push writes rev 5 = 3, the laptop gets 3 through the doorbell. Both show **3** within seconds, no dialog.
+**Example, the same grade on two devices:** the phone (offline) sets *Lena · Grammar = 3*. The laptop sets *2* and syncs (rev 4). The phone comes online and pulls rev 4. Its row is dirty, so it keeps 3 and remembers rev 4. It pushes rev 5 = 3, and the laptop receives 3. Both show **3**, no dialog.
 
-## 8. Deletes without UI glitches (requirement 7)
+### 7.2 The applier never gets stuck (B4)
 
-- The local delete removes the row (and its cascade) **in the same transaction** that inserts the DELETE syncables (the DAOs already read the cascade snapshot for Undo, so they know which children to record).
-- A pull cannot resurrect the row: any server upsert for that key meets a live DELETE syncable → stays deleted (table §7).
-- Confirmation only changes the syncable; the table is untouched → no emission, no flicker.
-- Undo = a new UPSERT batch with the snapshot; it chains after the DELETE if that was already sent.
-- A delete from **another** device arrives as a tombstone → one transaction deletes row + cascade → one emission.
+- **Foreign keys stay immediate, not deferred.** With deferred keys one bad row makes the final COMMIT fail, and with it the whole round. Checked in SQLite: the error then appears only at COMMIT, and releasing a savepoint does not reveal it.
+- Each row is checked before writing (decodes, parent exists). If SQLite still refuses it, only that statement fails. The rubric unit needs several statements, so it runs inside a `SAVEPOINT`.
+- A row that cannot be applied goes to **`sync_parked`** with its full content and a reason. The round continues.
 
-(In variant A the same guarantee needs: lists filter pending deletes, and "write confirmed delete + drop syncable" in one transaction — otherwise the row flashes back for one frame between the two writes. That is the glitch Felix described.)
+| Reason | Tried again |
+|---|---|
+| `MISSING_PARENT` | every round; dropped when the parent is deleted |
+| `UNDECODABLE` (value or collection from a newer app) | after an app update; until then a local edit of the same row is kept but not pushed |
+| `REFUSED` (constraint) | when a newer version of the row arrives; reported in diagnostics without content |
 
-## 9. Modes: local-only vs. signed in (requirement 8)
+**References without a cascade** need an explicit decision:
+
+- **`evaluation.class_id`.** The app refuses to delete a class that has evaluations. Two devices can still produce that: A deletes class C, which has no evaluations, while B, offline, creates an evaluation in it. Decided (Q-E, §12): the class **comes back**: a device that has a living evaluation and receives the class tombstone keeps the class and pushes it again, together with its members and the evaluation. A device that receives the evaluation without having the class restores the class from the server (its tombstone keeps the name) and rebuilds the members from the evaluation's roster. Deleting the class would otherwise delete an evaluation with grades that nobody chose to delete.
+- **`rubric.grade_scale_id`** has no foreign key, and deleting a scale in use is allowed: `DeleteGradeScaleUseCaseImpl` first copies its levels into the rubrics. The applier must do the same **before** it applies a scale tombstone, because B may have created a rubric on that scale that A did not know. The copy is recorded as a change.
+- **`criterion_grade.level_key`** has no foreign key. A grade whose level no longer exists is kept and shown as "level no longer exists"; it is not deleted.
+
+### 7.3 The rubric as one unit (B5)
+
+Sibling weights must sum to 1, and `Rubric.init` throws otherwise. If criteria were separate rows, two devices editing weights would produce a sum ≠ 1 and crash every device on reading. So rubric, criteria, levels and descriptors travel together in one row with one `rev`.
+
+The price is that two devices editing the same rubric offline now conflict as a whole. Decided (Q-R, §12): the second device to sync merges by part, using the last synced version (`sync_row.body`) as base:
+
+| Part | Changed on one side | Changed on both |
+|---|---|---|
+| name, subject, scale + level mode + levels, draft flag | take the change | the later sync wins, per part |
+| criteria tree including weights and order | take the change | the later sync wins **for the whole tree** |
+| each descriptor | take the change | the later sync wins, per descriptor |
+
+The tree is never mixed, so the weights always come from one device and are valid. Scale, level mode and levels form one part, since they only make sense together. Descriptors of criteria or levels that no longer exist are dropped. The result is validated before it is written; if it is invalid, the local version is kept.
+
+**Reading must not throw.** Even so, a wrong row can exist (a bug, an old version). The mapper validates before it builds a `Rubric` and returns the rubric as damaged instead of failing the whole list. Today `RubricDbMapper` handles an unknown level mode this way, but not wrong weights. The same goes for `GradeScale` (`totalPoints > 0`).
+
+### 7.4 Reconcile pass (B5)
+
+Some rules span several rows, and each device applied them without knowing the other's change. After applying, and in the same transaction, with capture **on** so that repairs are synced:
+
+1. **Rosters**, for each class whose members or evaluations changed: roster = class members ∪ graded leavers, the rule `RosterSyncSql` already implements. Missing members are added, ungraded leavers removed, graded leavers marked `left_class`.
+2. **Grades**, for each changed rubric: a grade on a criterion that is gone or no longer a leaf.
+   - The local user removed the criterion in the editor: deleted, as today.
+   - The criterion was lost in a merge (§7.3), or a pull removed it while this device had **unsent** grades on it: the device that notices sets the grades aside in `sync_parked` (`LOST_CRITERION`) and shows a notice. They are not deleted silently.
+3. **Orphans:** children of a deleted parent get tombstones.
+
+The pass must be idempotent (a second run changes nothing) and give the same result on every device. Additions are therefore made in a fixed order (student `sort_key`, then id). Two devices that add the same roster row write the same key, so they converge.
+
+## 8. Deletes without UI glitches (point 7)
+
+- A local delete removes the row and its children in one transaction, and the triggers mark them in the same transaction.
+- A pull cannot bring the row back while its syncable is unsent (§7.1).
+- Confirmation does not touch the entity tables, so nothing flickers.
+- **Undo** is a normal write that restores the rows. If the delete was not sent yet, the content equals the last synced hash and nothing is sent. If it was, the upsert revives the row, because it writes `deletedAt: null`.
+- A delete from another device arrives as tombstones and is applied in one transaction.
+
+## 9. Modes (point 8)
 
 ```kotlin
 sealed interface SyncMode {
-    data object LocalOnly : SyncMode                          // never signed in, or signed out keeping data
-    data class Account(val uid: String, val deviceId: String) : SyncMode
+    data object LocalOnly : SyncMode                             // never signed in: capture = 0
+    data class Account(val uid: String) : SyncMode               // capture = 1, worker runs
+    data class Detached(val uid: String) : SyncMode              // signed out, "keep a copy": capture = 1, worker stopped
 }
 ```
 
-- Stored in a `sync_account` table **in the same database** as the data, so "whose data is this?" can never get out of step with the data.
-- `SyncRecorder` reads the mode inside the transaction: `LocalOnly` → records nothing; `Account` → records syncables. DAOs and use cases are identical in both modes.
-- **Sign-in (LocalOnly → Account):** adopt local data: one transaction writes `sync_account` and creates UPSERT syncables (`baseRev = null`) for every local row, batched per collection (§4.7 of sync-options.md for the "both sides have data" decision). Pull then brings the account's rows.
-- **Sign-out:** push what is pending if online, then either *remove data* (wipe tables, syncables, cursors, `sync_account`) or *keep a copy* (delete syncables, cursors and `sync_row` metadata; mode → `LocalOnly`). Unsynced syncables at that point are counted and shown before confirming.
-- **Different account on the same device:** `sync_account.uid` differs → treated as "both sides have data".
-- Anonymous Firebase users remain only for reading the public catalogue; they are **not** a sync identity. That removes anonymous-account linking and its `credential-already-in-use` edge case: the device data is adopted by whatever account signs in.
+The mode is stored in the same database as the data, so "whose data is this?" cannot get out of step. While in `Account`, the worker can be paused for one of these reasons, and local work always continues: sign-in expired, app too old, writing paused by us, account deleted.
 
-## 10. Local tables (variant B)
+**Signing in (M5)**
+
+| Device state | Account | What happens |
+|---|---|---|
+| `LocalOnly`, no own data | any | download |
+| `LocalOnly`, own data | empty | upload everything |
+| `LocalOnly`, own data | has data | ask: merge / use the account's data / cancel |
+| `Detached`, same uid | any | **resume**: revs and dirty marks are still there, so this is a normal sync. Not a new adoption |
+| `Detached`, **other** uid | any | the device's data belongs to someone else. Default (preselected): **go back**, so unsynced changes are not lost. The other choice removes it and uses the new account's data. Never merged |
+
+- **"Own data"** means rows the user created or changed. Untouched seeded scales do not count, and neither do tombstones on the server.
+- **Merging** marks every local row as dirty. If a key exists on both sides without a known rev:
+  - same content → nothing to do;
+  - local is an untouched seed → the server's version is taken;
+  - server is the untouched seed → the local version is pushed;
+  - both changed → the server keeps the key, and the local version is saved as a copy with a new id.
+- **Deduplication** follows the decided list: only identical grade scales and items with the same `source_share_id`. References in rubrics are moved to the scale that stays.
+
+**Signing out:** push what is pending if online, show the count of unsent changes, then *keep a copy* (preselected, → `Detached`) or *remove data from this device*.
+
+Anonymous Firebase users read the public catalogue and can **share** (Felix, 2026-12-26, [`sharing.md`](sharing.md)); they are still not a sync identity and have no access to `/users`. Before signing in replaces the anonymous session, the app hands its shares over to the account (`sharing.md` §3).
+
+## 10. Local tables
 
 ```sql
 CREATE TABLE syncable (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  batch_id TEXT NOT NULL,
   collection TEXT NOT NULL,
-  row_key TEXT NOT NULL,
-  op TEXT NOT NULL,                 -- UPSERT | DELETE
-  payload TEXT,
-  base_rev INTEGER,
-  sent_rev INTEGER,
-  status TEXT NOT NULL,             -- PENDING | SENDING | SENT | RETRY | FAILED | CONFIRMED | DISCARDED
-  attempts INTEGER NOT NULL DEFAULT 0,
-  next_attempt_at INTEGER,
+  k1 TEXT NOT NULL, k2 TEXT NOT NULL DEFAULT '', k3 TEXT NOT NULL DEFAULT '',  -- raw ids; encoded in Kotlin
+  status TEXT NOT NULL,
+  batch_id TEXT,                    -- set while frozen
+  sent_rev INTEGER, sent_hash TEXT, -- set while frozen; copied to sync_row on CONFIRMED
   last_error TEXT,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL       -- device clock; display only
 );
-CREATE INDEX idx_syncable_key ON syncable(collection, row_key);
-CREATE INDEX idx_syncable_status ON syncable(status, next_attempt_at);
+CREATE INDEX idx_syncable_key ON syncable(collection, k1, k2, k3);
+CREATE INDEX idx_syncable_status ON syncable(status);
 
-CREATE TABLE sync_row (             -- server rev per row, for baseRev of the next local change
-  collection TEXT NOT NULL, row_key TEXT NOT NULL, rev INTEGER NOT NULL, server_updated_at INTEGER NOT NULL,
-  PRIMARY KEY (collection, row_key)
+CREATE TABLE sync_batch (           -- at most one row: the batch in flight
+  id TEXT PRIMARY KEY NOT NULL, seq INTEGER NOT NULL, body TEXT NOT NULL,
+  ever_unknown INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER
 );
-CREATE TABLE sync_cursor (collection TEXT PRIMARY KEY NOT NULL, cursor INTEGER NOT NULL, last_full_sync INTEGER);
-CREATE TABLE sync_account (uid TEXT PRIMARY KEY NOT NULL, device_id TEXT NOT NULL, adopted_at INTEGER NOT NULL);
+CREATE TABLE sync_row (             -- what we know about the server's version
+  collection TEXT NOT NULL, k1 TEXT NOT NULL, k2 TEXT NOT NULL DEFAULT '', k3 TEXT NOT NULL DEFAULT '',
+  rev INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
+  hash TEXT,                        -- of the canonical wire content
+  body TEXT,                        -- rubrics only: base for the three-way merge
+  PRIMARY KEY (collection, k1, k2, k3)
+);
+CREATE TABLE sync_parked (
+  row_key TEXT PRIMARY KEY NOT NULL, rev INTEGER NOT NULL, body TEXT NOT NULL, reason TEXT NOT NULL, app_version TEXT NOT NULL
+);
+CREATE TABLE sync_state (           -- exactly one row
+  only_row INTEGER PRIMARY KEY NOT NULL CHECK (only_row = 1),
+  capture INTEGER NOT NULL DEFAULT 0,
+  mode TEXT NOT NULL DEFAULT 'LOCAL_ONLY', uid TEXT, device_id TEXT,
+  next_seq INTEGER NOT NULL DEFAULT 1, epoch INTEGER, cursor INTEGER NOT NULL DEFAULT 0, last_synced_at INTEGER
+);
 ```
 
-Entity tables stay as they are. On web these live in the same SQLite database once the web target moves to SQLite (§12).
+**Changes to the entity tables, shipped before sync:**
 
-## 11. Testing (all in `commonTest`)
+- **Sort key (M11).** Lists are ordered by `rowid`, which differs per device; two students with the same name could swap places. New column `sort_key INTEGER NOT NULL DEFAULT 0` on `grade_scale`, `grade`, `rubric`, `school_class`, `student` and `evaluation`, filled from `rowid`; new rows use the creation time in ms. Order: `sort_key, id`. It is a synced field.
+- **Deterministic ids for seeded scales (B2).** Today the ten seeded scales have ids `"0".."9"` and random grade ids. A migration maps them to fixed ids for scale and grades and rewrites `rubric.grade_scale_id`, `criterion_grade.level_key`, `descriptor.level_key` and `custom_level.id`. The generator uses the same ids. Seeding happens **once per install**, never because the table is empty, and never in `Account` mode.
+- **`source_share_id`** on `grade_scale` and `rubric` (see [`sharing.md`](sharing.md) §5).
 
-- `FakeTransport` = an in-memory RTDB with the same rules (rev check, atomic batches, server clock) shared by two or three `SyncEngine` instances, each on its own in-memory SQLDelight database → "multi-device" tests without network.
-- Fault injection: drop responses after commit, reorder doorbells, reject batches, expire tokens.
-- Property test: random interleavings of edits/deletes/offline periods on N devices must converge to the same tables and leave no live syncables.
-- `RtdbRestTransport` against Ktor `MockEngine` (request shapes, SSE parsing) and, in CI, the Firebase emulator (rules).
+## 11. Testing
 
-## 12. Decisions taken so far (2026-12-25)
+### 11.1 Test levels
 
-- Firebase Realtime Database via REST + own engine; Firebase Authentication.
-- **EU from the start:** new RTDB instance in `europe-west1` in the existing project (Blaze plan) for user data **and** the public catalogue; the legacy US instance (`*.firebaseio.com`) is retired after the catalogue is copied.
-- Providers: Google, Apple, email.
-- EU region + Google's data-processing terms now; client-side encryption later, possibly as a paid tier.
-- Web storage moves from `localStorage` to persistent SQLite in the browser (OPFS, IndexedDB as fallback) so web uses the same SQLDelight code as the other targets (spike, see sync-options.md §12).
+- **`commonTest`:** engine logic against `FakeTransport`, an in-memory server with the same rules. It must model bare 401 refusals, responses lost after the commit, late duplicates, paging, and numeric keys as arrays.
+- **`jvmTest`:** everything that needs SQL: triggers per DAO method, applier, migrations, and two or three engines on their own databases.
+- **Emulator (CI):** the *same* transport contract tests run against `FakeTransport` and the RTDB emulator, so the fake cannot drift. Plus the rules tests.
+- **Property test:** random edits, deletes, crashes and offline periods on N devices. At the end all devices have the same tables, nothing is dirty, every rubric loads, and every roster equals members ∪ graded leavers. It must include the cases of B4 and B5: weights edited twice, student added while an evaluation is created, class deleted while used, criterion split while graded, scale deleted while used.
+
+### 11.2 Spike S0: what has to be proven
+
+A first probe ran on 2026-12-26 with the RTDB emulator 4.11.2 over REST. It is **not** a substitute for S0: production may differ, and Ktor and SSE were not involved.
+
+| Assumption | Probe |
+|---|---|
+| Rules see all paths of one `PATCH` merged, and one `now` for all | ✔ |
+| One refused row refuses the whole `PATCH` | ✔ |
+| Child and parent created (or revived) in the same `PATCH` | ✔ |
+| Stale `rev`, repeated `seq`, wrong epoch, missing ack → refused | ✔ |
+| After a burn, a late batch is refused and `ack.batch` keeps its value | ✔ |
+| Upsert without `deletedAt: null` keeps the tombstone (B6) | ✔ it does; the final rules refuse such a write |
+| Overlapping paths in one `PATCH` | ✔ 400 |
+| `~` and `!` in keys; numeric keys come back as an array | ✔ both |
+| Tree deletion only with marker; no re-creation afterwards | ✔ |
+| 500 rows in one `PATCH` under these rules | ✔ |
+| **401 body: expired token vs. rules violation** | **open**: the emulator accepts expired tokens. Test against a real instance |
+| **SSE through Ktor on all four targets**, reconnect, `auth_revoked` | open |
+| **Order of timestamps vs. commits** in production; is 10 s overlap enough? | open |
+| Triggers on cascades, `SAVEPOINT`, immediate FK errors on Android API 26, iOS, web driver | open |
+| `/shared` rules from [`sharing.md`](sharing.md) §4 | open |
+
+**No-go:** if production does not evaluate a multi-path `PATCH` as the emulator does, the rev and ack scheme falls, and `SyncTransport` needs a small server function in front of RTDB.
+
+## 12. Decisions and superseded text
+
+Decided by Felix (2026-12-25/26): see "Decided" in the [`README`](README.md). This document does not reopen any of them. Decided on this draft:
+
+- **Q-E** (Felix, 2026-12-26): **delete wins over edit, except that a class with evaluations comes back** (§7.1, §7.2).
+- **Fallback polling** (Felix, 2026-12-26): kept. A timer every 10 min, and every 30 s in the foreground only where SSE does not work (§6.5).
+- **Q-R** (Felix, 2026-12-26): the same rubric edited offline on two devices is **merged by part**. If both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (§7.3, §7.4).
+- **Q-B1** (Felix, 2026-12-26): the database is **excluded from OS backups now**. Until accounts exist, a new phone starts empty (§13.2).
+
+Parts of [`sync-options.md`](sync-options.md) replaced by this document:
+
+- §4.2, §4.3: per-collection nodes, `sync_outbox`, recorder calls in DAOs, `sync_account`.
+- §4.4, §4.5: `PATCH` on `v1.json`, push before pull, deferred foreign keys, parking only within a round.
+- §4.7, §6: linking anonymous users, desktop Google loopback; compaction of tombstones after 90 days.
+- §5: the rules sketch.
+- §7: tickets S2, S8, S11, S12.
+- §1: "all ids are UUIDs" is not true (§6.2).
+
+## 13. Accounts and devices: what the engine relies on
+
+Sign-in per platform is described in `sync-options.md` §6 and §11. The engine needs the following on top.
+
+### 13.1 Tokens (M2)
+
+- Sync uses its **own HTTP client**, without `FirebaseAuthPlugin`. That plugin repeats every request after a 401 and may fall back to an **anonymous** sign-in.
+- The token source is bound to the uid in `sync_state`. A token for another uid, or an anonymous one, is an error and is never sent.
+
+### 13.2 Device id and OS backups (M9)
+
+- The device id is stored **outside** OS backups (`noBackupFilesDir`, Keychain `ThisDeviceOnly`) and, as a copy, in `sync_state`. If the two differ, the database was restored or cloned.
+- A restored database is an **old copy**. The device takes a new id, drops the batch in flight and downloads everything. A dirty row is kept only if the server still has the rev it was based on; otherwise the server wins, because the original phone probably sent that change long ago.
+- **Today** the Android manifest does not set `allowBackup`, whose default is on. So the database with pupil names may already be in the user's Google backup. Decided (Q-B1, §12): the database is excluded from Android and iOS backups and phone-to-phone transfers now, before sync ships. Ticket: [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91).
+
+### 13.3 Deleting the account (M6)
+
+Tokens stay valid for up to an hour after the account is gone, and another device could recreate the data. Order:
+
+1. Fresh sign-in. For Apple users, obtain what is needed to revoke the Apple token.
+2. Write `/accountState/{uid}/deleting`. From here on the rules refuse every write of every device.
+3. Ask whether to stop sharing the account's shared items (preselected: yes; they are public copies and can stay); if so, remove them. Then delete `/users/{uid}`. Items that stay can no longer be withdrawn in the app.
+4. Revoke the Apple token, then delete the Firebase account.
+5. Ask whether to keep or remove the local data.
+
+If it stops halfway, the marker stays; the next sign-in finds it and offers to finish. Other devices read the marker and show "account deleted". The marker holds only the uid and a time; an admin script clears old ones. Backups keep the data for up to 30 more days, which the privacy policy must say.
+
+### 13.4 Desktop hand-off (M7)
+
+The page `/desktop-signin` gets these changes; S0 checks how browsers treat navigation to `http://127.0.0.1`.
+
+- It uses a separate Firebase app instance that keeps the session **in memory** and signs out after the hand-off.
+- The user must click to confirm. The page shows the account and a short code that the app shows too.
+- The token is encrypted with a one-time public key from the app, and `history.replaceState` clears the URL at once.
+- The app listens on 127.0.0.1 only, for one request, with a timeout, a `Host` check and a constant-time comparison of `state`. The page accepts only a numeric port.
+- nginx uses `location ^~ /__/auth/`, otherwise its regex rules catch the scripts first.
+
+### 13.5 More than one provider (M8)
+
+Apple on the iPhone and Google on Android give two accounts and split the data without warning. Needed: handle `account-exists-with-different-credential` (sign in with the existing provider, then link), offer "Link another sign-in method" in settings, and always show the account's e-mail next to the sync status. How this looks is open (UX session).
 
 ## 14. Schema evolution and migrations
 
-Three schemas evolve independently and must never be confused:
-
 | Layer | Where | Versioned by | Migrated by |
 |---|---|---|---|
-| Local schema | SQLite tables (SQLDelight `.sqm`, already 4 migrations) | SQLDelight schema version | the app at start-up, per device |
-| Wire schema `S` | JSON of each collection in RTDB | integer `S`, written into every row as `s` and into `/users/{uid}/meta/schema` | expand/contract releases + (rarely) a migration script (below) |
-| Syncable payloads | `syncable.payload` | column `payload_schema` | **upcasters** in the codec registry, at send time |
+| Local schema | SQLite tables (`.sqm`) | SQLDelight schema version | the app at start-up |
+| Wire schema | content of each row | `s` in the row, per collection | expand/contract releases, rarely an admin script |
 
-Codecs translate local rows ↔ the wire DTO of the current `S`. A local refactoring (new index, split table) that keeps the wire format needs **no** server change.
+The third layer of v0.3, versioned syncable payloads with upcasters, is **gone**: pending syncables hold no content. Only a frozen batch does. After an app update it is resolved first (§4.2): landed → confirmed; not landed → burn, unfreeze, read the rows again in the new format.
 
-### 14.1 Rules that make most changes safe by default
+### 14.1 Rules that make most changes safe
 
-1. **Never overwrite a whole node on update.** Push writes field paths (`…/criterionGrades/{key}/levelKey`, `…/rev`, `…/updatedAt`, `…/s`) in the multi-path PATCH, so fields an older app does not know survive its writes. (Tombstones are the exception: a delete replaces the node with `{rev, deletedAt, updatedAt, by, s}`.)
-2. **Every new field has a default**; decoding uses `ignoreUnknownKeys` and defaults, so old rows read fine in new apps and new rows in old apps.
-3. **Unknown collections are ignored** by old apps (they only pull registered collections); new apps cascade children of a parent tombstone locally.
-4. **Ids created by a migration are deterministic** (e.g. UUIDv5 of the source ids). Example: ticket 18 created classes from evaluation group names during a local migration; with sync, two devices running the same migration would otherwise create the "same" class twice with different random ids. Deterministic ids make both devices produce identical rows → idempotent on the server.
-5. **A local migration that changes an entity's shape ships an upcaster** for pending syncable payloads of the old shape (a device may update the app with unsent changes).
+1. Updates write field paths, so unknown fields survive (§6.3).
+2. Every new field has a default; decoding ignores unknown fields.
+3. Unknown collections are parked, not dropped, and applied after the app is updated.
+4. Ids created by a migration are **deterministic**, so two devices running it produce the same rows.
+5. A row can only be overwritten by an app that knows its schema: the rules require `s` to stay equal or go up.
+6. **Exception, the rubric unit:** its content is one string, so an old app would drop new fields. Any change to it raises its `s`. An old app can then still show the rubric, but its edits stay on the device until it is updated.
+7. Sync triggers must be off while a local migration rewrites rows, unless the change is meant to be uploaded. Every migration states which.
 
 ### 14.2 Classes of change
 
 | Change | Example | Procedure |
 |---|---|---|
-| Additive | new optional field `Student.note`, new collection `attendance` | Release; nothing else. Covered by rules 1–3. |
-| Tightening | `weight` must now be ≤ 1 (validation) | Release clients first, then tighten security rules. |
-| Breaking | rename/type change, split/merge entities, change of meaning (weight 0..1 → 0..100) | **Expand → gate → migrate → contract** (below). Never in place. |
+| Additive | new optional field, new collection | release |
+| Tightening | `weight` ≤ 1 | clients first, then rules |
+| Breaking | rename, split, new meaning | expand → gate → migrate → contract |
 
-**Expand → gate → migrate → contract**
-
-1. **Expand (release N+1):** the app reads both shapes and writes both (old field + new field, or old + new collection).
-2. **Gate:** once N+1 is widespread, raise `minWriteSchema` in the public node `/config/sync`. Security rules reject rows whose `s` is lower (`newData.child('s').val() >= root.child('config/sync/minWriteSchema').val()`). An outdated app keeps working **locally**, keeps its syncables, and shows "Update the app to keep syncing" (new UX state, §9 of sync-options); after updating, upcasters convert its pending payloads.
-3. **Migrate server data:** a small admin script (Admin SDK, run by Felix from his machine) — after a **manual backup** — transforms every user's rows to the new shape, sets `rev + 1`, `updatedAt = now`, `s = S+1`, and `meta/schema`. Deterministic and resumable (keys unchanged, idempotent transform). Devices simply pull the rewritten rows. (Alternative without script: the first new client of each user migrates that user's data under a lock on `meta/schema` taken with an ETag compare-and-swap. More code on every client; only if a script is not acceptable.)
-4. **Contract (release N+2):** drop reading/writing of the old shape; a later rules release forbids the old fields.
+1. **Expand:** the app reads both shapes and writes both.
+2. **Gate:** raise `minWriteSchema`, enforced by rules, **and** `minReadSchema`, checked by the app in step 2 of the worker. Without the read gate, an old app would store new-shape rows with defaults and never fetch them again (M12). An app below either value pauses sync, keeps working locally and shows "Update the app to keep syncing".
+3. **Migrate:** backup → `pushEnabled: false` → admin script → raise each user's `epoch` → `pushEnabled: true`. The script bypasses the rules, so no client may write meanwhile. It sets `rev + 1` and server timestamps and can be repeated safely.
+4. **Contract:** drop the old shape in the next release.
 
 ### 14.3 Testing migrations
 
-- Golden JSON fixtures per wire schema version and per payload version (decode → encode round-trips; upcaster chains `1→2→3`).
-- Two-device tests with **one old codec and one new codec** sharing the fake RTDB: no data loss in either direction (rule 1).
-- Emulator tests for the gate (old `s` rejected after the bump) and for the migration script on a copied backup.
-- SQLDelight migration tests (existing practice) extended with "pending syncables survive the migration".
+- Golden JSON files per collection and schema version.
+- Two devices, old and new app, on one fake server: no data loss in either direction.
+- Emulator tests for the gates, and for the script on a copy of a backup.
+- SQL migration tests extended with dirty rows and with a frozen batch.
 
-## 15. Backups and data safety
+## 15. Backups, restore and epoch
 
-**What Firebase offers:** on the Blaze plan, Realtime Database has **automated daily backups** into a Cloud Storage bucket of the project: gzip-compressed JSON of the whole database plus a file with the security rules; no extra fee beyond Storage costs; an optional 30-day lifecycle deletes old files. Manual backups can be started from the console at any time. There is **no point-in-time recovery**, and the documented restore is a **full import** (console "Import JSON" or a `PUT` on the root), which replaces the database.
+**What Firebase offers** (Blaze): daily automated backups as compressed JSON in a Cloud Storage bucket, manual backups at any time, no point-in-time recovery. The documented restore replaces the whole database.
 
-**Proposed layers:**
+1. **Daily backups**, kept 30 days, in an **EU bucket**, plus a manual one before every rules change, script or engine release. S0 checks that this works for a non-default instance.
+2. **Every signed-in device holds a full copy** and can upload it again.
+3. **Tombstones stay forever.** v0.3 compacted them after 90 days. That restarts the row at rev 1, and devices that remember rev 7 would ignore it (M4). A tombstone is around 100 bytes and holds no names.
+4. **Restoring one user** (script, with `pushEnabled: false`): for each row `rev = max(current, backup) + 1`, server timestamps; rows that are not in the backup get tombstones; then raise `epoch`.
+5. **In-app export** (JSON and CSV): the teacher's own backup, and data portability.
+6. **Kill switch:** `pushEnabled: false` stops all writes within seconds.
 
-1. **Daily automated backups** (Blaze), kept 30 days via the lifecycle policy; plus a **manual backup before every rules change, migration script or engine release**.
-2. **Every signed-in device holds a full copy** of the user's data; a device can re-upload everything (the "adopt local data" path) if the server copy were lost.
-3. **Per-user restore runbook/script** instead of whole-database restores: take `users/{uid}` from a backup file, rewrite every row with `rev + 1`, `updatedAt = now` (otherwise devices whose cursors are newer would never pull the restored rows), write it with the Admin SDK. Devices with pending syncables rebase on top as usual.
-4. **Tombstones are kept 90 days**, which is also a server-side undelete window for support cases.
-5. **In-app export** (JSON for re-import, CSV for people) — the teacher's own backup and GDPR data portability.
-6. **Prevention** (most data loss comes from client bugs, not from Google): field-level validation in rules, rev check, schema gate, atomic batches, never overwriting whole nodes, and the multi-device property tests (§11). Also a kill switch in `/config/sync` (`pushEnabled: false`) to stop all writes within seconds if a release misbehaves.
+**Epoch.** If `meta/epoch` differs from the local value, the device drops its cursor and `sync_row`, downloads everything and compares. Clean local rows that the server does not have are removed; dirty rows are pushed on top. A device that has not noticed the new epoch cannot write, because the rules compare it with the ack.
 
-## 16. Open questions on this draft
+## 16. Open questions
 
-- ~~Q-A~~ → **europe-west1 now**, same project, catalogue moves too (Felix, 2026-12-25).
-- ~~Q-B Variant B vs. A~~ → **B** (Felix, 2026-12-25). Note: the overlay variant fits his work project because its persistence is one large JSON file without queries or transactions; with SQLite, write-through is simpler.
-- **Q-C** Keep `CONFIRMED` syncables 24 h (diagnostics, "recently synced" list) or delete at once?
-- **Q-D** Per-row badges ("not synced yet" dot on a student or grade) wanted, or only the global status?
-- **Q-E** Should "delete wins over edit" stay, or should the later action win in both directions?
+None of these blocks the spike or the first tickets:
+
+- **Q-C** Keep `CONFIRMED` syncables for 24 h or delete at once? Assumed: delete at once and keep only `last_synced_at`.
+- **Q-D** "Not synced" mark per row? `syncable` can provide it either way.
+- **Q3, Q4, Q8** of `sync-options.md`; provider linking UX (M8); DPIA (before public release).
+
+## 17. Where the review findings went
+
+| Finding | Section | | Finding | Section |
+|---|---|---|---|---|
+| B1 key encoding | §6.2 | | M4 compaction | §15 |
+| B2 seeded ids | §10, §9 | | M5 re-sign-in | §9 |
+| B3 confirmation | §4.1, §4.2 | | M6 account deletion | §13.3, §6.4 |
+| B4 stuck applier | §7.2 | | M7 desktop hand-off | §13.4 |
+| B5 cross-row rules | §7.3, §7.4 | | M8 provider linking | §13.5 (UX open) |
+| B6 full fields | §6.3 | | M9 OS backups | §13.2 |
+| M1 orphans, observers | §6.4, §7.1, §5.2 | | M10 change capture | §5.2, §5.3 |
+| M2 401 | §4.3, §13.1 | | M11 sort order | §10 |
+| M3 snapshot | §6.1, §6.5 | | M12 migrate, restore | §14.2, §15 |
+
+Minor findings: `PATCH` root, rules and `.write` depth §6.4; SSE client §6.5; test levels §11.1; web tab lock §6.5; EU bucket §15. Left for tickets: Blaze budget alerts, keeping the US catalogue readable, Safari's 7-day storage eviction, wording for the privacy policy.
+
+**Order of work:** S0 → web SQLite → local migrations (seed ids, sort keys, `source_share_id`) → engine. Expected size: 3–4k lines plus a large test suite (review estimate).
 
 ## Appendix: diagrams (Mermaid)
-
-The same diagrams as in the artifact; GitHub and the Android Studio Markdown preview render them. The component diagram is hand-drawn in the artifact (see §5 for the parts).
 
 ### Syncable lifecycle
 
 ```mermaid
 stateDiagram-v2
-  [*] --> PENDING: local write
-  PENDING --> PENDING: coalesce same key
-  PENDING --> SENDING: worker picks batch
+  [*] --> PENDING: trigger marks the row
+  PENDING --> [*]: nothing to send (same hash)
+  PENDING --> SENDING: batch frozen
   SENDING --> SENT: 2xx
-  SENDING --> RETRY: offline, 5xx, timeout
-  RETRY --> SENDING: backoff elapsed
-  SENDING --> PENDING: rev rejected, pull + rebase
-  SENDING --> FAILED: rejected again or invalid
-  FAILED --> PENDING: user taps Retry
-  SENT --> CONFIRMED: pull sees rev ≥ sentRev
-  SENT --> PENDING: pull shows write missing
-  PENDING --> DISCARDED: tombstone from other device
-  CONFIRMED --> [*]: purged after 24 h
-  DISCARDED --> [*]: after notice shown
+  SENDING --> UNKNOWN: timeout, 5xx, crash
+  SENT --> UNKNOWN: app restart
+  SENT --> CONFIRMED: ack names the batch
+  UNKNOWN --> CONFIRMED: ack names the batch
+  UNKNOWN --> SENDING: ack does not, resend the same batch
+  SENDING --> PENDING: refused, pull and merge
+  SENDING --> FAILED: single row refused again
+  FAILED --> PENDING: edited again or Retry
+  PENDING --> DISCARDED: deleted on another device
+  CONFIRMED --> [*]
+  DISCARDED --> [*]: notice shown
 ```
 
 ### Edit, push, confirm
@@ -384,33 +681,46 @@ stateDiagram-v2
 sequenceDiagram
   autonumber
   actor T as Teacher
-  participant UI as Grading screen
-  participant DAO as DAO + SyncRecorder
   participant DB as Local SQLite
   participant W as SyncWorker
   participant R as RTDB (EU)
   participant L as Laptop
-  T->>UI: sets Grammar = 3
-  UI->>DAO: setCriterionGrade()
-  DAO->>DB: BEGIN, upsert criterion_grade
-  DAO->>DB: insert syncable PENDING, baseRev 3
-  DAO->>DB: COMMIT
-  DB-->>UI: Flow emits, cell shows 3 at once
-  Note over W: debounce 1.5 s
-  W->>DB: take batch, mark SENDING
-  W->>R: PATCH fields of row, rev 4, updatedAt server time, by phone, plus meta/lastWrite
+  T->>DB: Grammar = 3 (DAO), trigger marks the row PENDING
+  DB-->>T: Flow emits, cell shows 3 at once
+  Note over W: debounce 1.5 s, then pull
+  W->>DB: read the row, freeze batch 12
+  W->>R: PATCH row rev 4 + ack batch 12 + lastWrite
   R-->>W: 200
-  W->>DB: syncable SENT, sentRev 4
-  R-->>L: doorbell event (SSE)
-  L->>R: GET criterionGrades changed since cursor
-  R-->>L: row rev 4
-  Note right of L: no live syncable for key, apply, UI shows 3
-  W->>R: pull after push
-  R-->>W: row rev 4 by phone
-  W->>DB: syncable CONFIRMED
+  R-->>L: doorbell (SSE)
+  W->>R: GET meta
+  R-->>W: ack names batch 12
+  W->>DB: CONFIRMED, sync_row rev 4
+  L->>R: GET rows since cursor
+  R-->>L: row rev 4, apply, UI shows 3
 ```
 
-### Same criterion grade on two devices
+### Lost response
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Phone
+  participant R as RTDB (EU)
+  P->>R: PATCH batch 12 (seq 12)
+  Note over R: committed
+  R--xP: response lost
+  Note right of P: UNKNOWN, nothing else is sent
+  P->>R: GET meta
+  alt ack names batch 12
+    R-->>P: CONFIRMED, no resend
+  else ack is still batch 11
+    P->>R: PATCH the same batch 12 (seq 12)
+    Note over R: if the first copy lands late, one of the two is refused
+    P->>R: GET meta, confirmed
+  end
+```
+
+### Same grade on two devices
 
 ```mermaid
 sequenceDiagram
@@ -418,24 +728,17 @@ sequenceDiagram
   participant P as Phone (offline)
   participant R as RTDB (EU)
   participant L as Laptop
-  Note right of P: Grammar = 3, syncable PENDING, baseRev 3
+  Note right of P: Grammar = 3, dirty, based on rev 3
   L->>R: PATCH Grammar = 2, rev 4
-  R-->>L: 200
   Note over P: connection returns
-  P->>R: PATCH Grammar = 3, rev 4
-  R-->>P: rejected by rules, rev must be 5
-  P->>R: pull this row
-  R-->>P: rev 4, value 2, by laptop
-  Note right of P: live PENDING upsert, keep 3, rebase to baseRev 4
+  P->>R: GET rows since cursor
+  R-->>P: rev 4, value 2
+  Note right of P: dirty, keep 3, remember rev 4
   P->>R: PATCH Grammar = 3, rev 5
-  R-->>P: 200
-  R-->>L: doorbell
-  L->>R: pull
-  R-->>L: rev 5, value 3
-  Note over P,L: both show 3, the change that synced last wins
+  R-->>L: doorbell, pull, shows 3
 ```
 
-### Delete wins over an offline edit
+### Class deleted while another device uses it
 
 ```mermaid
 sequenceDiagram
@@ -443,17 +746,14 @@ sequenceDiagram
   participant A as Laptop
   participant R as RTDB (EU)
   participant B as Phone (offline)
-  Note right of B: grades Lena, syncables PENDING
-  Note right of A: delete Lena, rows and cascade gone, DELETE syncables
-  A->>R: PATCH tombstones for student, memberships, roster rows, grades
-  R-->>A: 200
+  Note right of B: new evaluation in class 7b, dirty
+  A->>R: tombstone class 7b and its members
   Note over B: back online
-  B->>R: PATCH grade
-  R-->>B: rejected, row is a newer tombstone
   B->>R: pull
-  R-->>B: tombstones
-  Note right of B: delete wins, remove Lena locally, syncable DISCARDED
-  Note right of B: notice, 1 change not applied, Lena was deleted on another device
+  R-->>B: tombstone 7b
+  Note right of B: living evaluation uses 7b, keep the class
+  B->>R: PATCH class 7b, members, evaluation, roster
+  R-->>A: doorbell, pull, class 7b is back with its evaluation
 ```
 
 ### First sign-in
@@ -468,17 +768,17 @@ sequenceDiagram
   T->>App: Sign in with Google, Apple or email
   App->>FA: provider flow
   FA-->>App: uid and tokens
-  App->>R: shallow GET /users/uid, any data?
+  App->>R: GET meta and rows
   alt account empty
-    Note right of App: adopt, write sync_account, UPSERT syncables for every local row
+    Note right of App: mark every local row dirty
     App->>R: push in batches, Uploading N items
-  else device empty
-    App->>R: pull every collection, Downloading your data
+  else device has no own data (untouched seeds do not count)
+    App->>R: pull, Downloading your data
   else both have data
     App->>T: sheet with counts, Merge or Use account data or Cancel
     T->>App: Merge
-    Note right of App: adopt local rows, ids are unique so it is a union
-    App->>R: push, then pull
+    Note right of App: mark local rows dirty, resolve equal keys (§9)
+    App->>R: pull, then push
   end
   Note right of App: mode Account(uid), doorbell on
 ```
@@ -493,39 +793,23 @@ sequenceDiagram
   participant B as System browser
   participant W as Web app, desktop sign-in page
   participant FA as Firebase Auth with Apple or Google
-  Note right of D: start loopback listener on 127.0.0.1, random port and state
-  D->>B: open app domain /desktop-signin with port and state
+  Note right of D: start loopback listener on 127.0.0.1, random port, state and one-time key
+  D->>B: open app domain /desktop-signin with port, state and public key
   B->>W: load page with Firebase JS SDK
-  T->>W: Sign in with Apple
+  T->>W: Sign in with Apple, check code and account, confirm
   W->>FA: signInWithPopup through the /__/auth proxy
   FA-->>W: Firebase user and refresh token
-  W->>B: navigate to 127.0.0.1 callback, state and token in the fragment
+  W->>B: navigate to 127.0.0.1 callback, state and encrypted token in the fragment
   B->>D: loopback page posts the fragment to the app
-  Note right of D: check state, store refresh token in the OS keychain
+  Note right of D: check state, decrypt, store refresh token in the OS keychain
   D->>FA: refresh, get ID token
   D-->>T: signed in, window comes to the front
 ```
 
-### Schema gate for an outdated app
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant O as Old app, s = 1
-  participant R as RTDB (EU)
-  Note over R: config/sync minWriteSchema raised to 2
-  O->>R: PATCH rows with s = 1
-  R-->>O: rejected by rules
-  O->>R: GET /config/sync
-  Note right of O: status Update required, keep syncables, keep working locally
-  Note over O: user updates the app
-  Note right of O: upcast pending payloads 1 to 2
-  O->>R: PATCH rows with s = 2
-  R-->>O: 200
-```
-
 ## Sources
 
+- Code: `felix-leyva/gradingscale2@1b28937` (the DAO, schema and seed files checked for v0.4 are unchanged since the reviewed `a4bf955`)
+- [SQLite: CREATE TRIGGER](https://www.sqlite.org/lang_createtrigger.html) (conflict policy inside triggers)
 - [Firebase: Realtime Database automated backups](https://firebase.google.com/docs/database/backups)
 - [Firebase: Realtime Database locations](https://firebase.google.com/docs/database/locations)
 - [Firebase blog: conditional REST requests (ETag)](https://firebase.blog/posts/2017/07/introducing-conditional-rest-requests)

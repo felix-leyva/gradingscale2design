@@ -17,7 +17,7 @@ Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: thi
 | # | Document | What it holds | Status |
 |---|---|---|---|
 | 1 | [`sync-options.md`](sync-options.md) | Options compared, **decisions (§0.1)**, recommended architecture, auth per platform, rules sketch, risks, **§9 Facts the UX design needs**, research on desktop sign-in (§11) and web SQLite (§12) | canonical, 2026-12-25 |
-| 2 | [`sync-engine-architecture.md`](sync-engine-architecture.md) | The engine mechanism: syncables, lifecycle, worker, applier, deletes, local-only mode, migrations (§14), backups (§15). Diagrams: artifact https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt | draft v0.3, **must become v0.4** (see review) |
+| 2 | [`sync-engine-architecture.md`](sync-engine-architecture.md) | The engine mechanism: syncables, lifecycle, worker, applier, deletes, local-only mode, migrations (§14), backups (§15), where each review finding went (§17). Current diagrams are at its end; the artifact https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt still shows v0.3 | draft v0.4, 2026-12-26: review incorporated, blocking questions decided (§12) |
 | 3 | [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) | Independent review: 6 blockers, 12 major findings, what to test in the spike, the proposed changes for v0.4 | **binding**: its blockers come before any ticket |
 | 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.1, 2026-12-26 |
 | – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
@@ -30,18 +30,21 @@ UX of sync (sign-in, status in the bars, offline states) is designed in a separa
 - **EU:** user data, and the public catalogue, in a new RTDB instance in **`europe-west1`** in the same Firebase project. The old US instance is retired once the catalogue has been copied, but stays readable for a while for installed apps.
 - **Auth data in the US is acceptable**. It holds only the teacher account; pupil data never goes there. An EU-only stack, client-side encryption or a paid tier only if the app grows or schools require it.
 - **Providers:** Google, Apple, email. On desktop, Google and Apple go through the web app's sign-in page (`sync-options.md` §11, hardening in review M7).
-- **Engine:** Felix's "syncables" model with **merge on write** (variant B). The UI keeps reading the local tables reactively (SQLDelight `Flow`s). There is no polling anywhere: the server nudges via an SSE stream, the engine fetches the changes, and the DB notifies the UI.
+- **Engine:** Felix's "syncables" model with **merge on write** (variant B). The UI keeps reading the local tables reactively (SQLDelight `Flow`s). The server nudges via an SSE stream, the engine fetches the changes, and the DB notifies the UI. Polling is only a fallback (Felix, 2026-12-26): every 10 minutes as a safety net, and every 30 seconds in the foreground only where the stream does not work.
 - **Web storage** moves from `localStorage` to **persistent SQLite** (OPFS), the same SQLDelight code as the other platforms.
-- **Anonymous users are not a sync identity.** They only read the public catalogue. Local data is adopted by the account that signs in.
+- **Anonymous users are not a sync identity.** They read the public catalogue and can share publicly (Felix, 2026-12-26). Local data is adopted by the account that signs in.
 - **On merge, deduplicate only exact copies**: identical grade scales, and items imported from the same share.
-- **Sharing:** grade scales and rubrics only, as **immutable copies**. Country required, city optional. Share needs an account; search and import don't. Every share has a UUID from day one, so links can come in phase 2.
+- **Sharing:** grade scales and rubrics only, as **immutable copies**. Country required, city optional. Sharing, search and import work without signing in (Felix, 2026-12-26; replaces "share needs an account"). What is shared without an account appears in search only after Felix approves it. Every share has a UUID from day one, so links can come in phase 2.
+- **Delete against edit** (Felix, 2026-12-26): delete wins, with a notice. Exception: a class that has an evaluation on another device comes back (architecture §7.2).
+- **Same rubric edited offline on two devices** (Felix, 2026-12-26): merged by part. If both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (architecture §7.3).
+- **OS backups** (Felix, 2026-12-26): app data is excluded from Android and iOS backups now, before sync ships. Until accounts exist, a new phone starts empty. Ticket [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91).
 
 ## Current state and the next steps (in this order)
 
 The design is **not ready for implementation tickets yet** (review verdict). Order of work:
 
-1. **Update `sync-engine-architecture.md` to v0.4** with the review's changes: key encoding, ack/nonce confirmation + UNKNOWN state, never-stuck applier, rubric structure as one unit + reconcile pass, full-field writes, change capture by triggers, no tombstone compaction, auth hardening.
-2. **Spike S0 on the Firebase RTDB emulator:** rule semantics of multi-path PATCH, key encoding, 401 bodies, SSE on all 4 targets. This is the go/no-go for the rev-in-rules scheme. Include the `/shared` rule questions from `sharing.md` §4.
+1. **Done (2026-12-26):** `sync-engine-architecture.md` is v0.4, with the review's changes: key encoding, ack/nonce confirmation + UNKNOWN state, never-stuck applier, rubric structure as one unit + reconcile pass, full-field writes, change capture by triggers, no tombstone compaction, auth hardening.
+2. **Spike S0 on the Firebase RTDB emulator:** rule semantics of multi-path PATCH, key encoding, 401 bodies, SSE on all 4 targets. This is the go/no-go for the rev-in-rules scheme. Include the `/shared` rule questions from `sharing.md` §4. A first probe of the rules passed; the architecture §11.2 lists what is still open.
 3. **Spike web SQLite** (OPFS driver, multi-tab, migration of existing `localStorage` data).
 4. **Local migrations** before any sync: deterministic ids for seeded scales (B2), synced sort keys (M11), `source_share_id`.
 5. Only then: **write tickets** in `features/sync/tickets/`, in the same format as `../grading-rubric/tickets/`. Small, ordered, each with "what" and "done when", the "how" linked to the spec.
@@ -57,9 +60,7 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
 - From `sync-engine-architecture.md` §16:
   - **Q-C** keep confirmed syncables 24 h?
   - **Q-D** per-row "not synced" badges?
-  - **Q-E** "delete wins" or "later action wins"?
 - From the review:
-  - Android `allowBackup` / iOS backup exclusion (M9).
   - Provider linking UX (M8).
   - DPIA for minors' data.
 - From `sharing.md` §10:
