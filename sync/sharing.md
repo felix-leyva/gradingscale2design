@@ -127,6 +127,8 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 
 - `items` (also inside `meta`), `reports`, `rate` and `byOwner` need a `$other` validate whitelist and size limits: unknown fields of any size are stored.
 - A report must be accepted only for an existing item: today any id takes one.
+- `owners/{id}` needs a length limit.
+- The review script must check that the item is still the version it showed (for example `createdAt`): an id is free again after a full removal.
 
 The list for `/accountState` and `/users` is in architecture §6.4 (owner gradingscale2#108).
 
