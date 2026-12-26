@@ -63,7 +63,7 @@ None of this is in the app's code yet.
 | 06 | [phone account and sync](screens/v2/06-phone-account-and-sync.png) | v1 sheet plus shared items, ways to sign in, delete account | architecture §13 |
 | 07 | [phone ways to sign in](screens/v2/07-phone-ways-to-sign-in.png) | Add a provider; the last one cannot be removed | architecture §13.5 |
 | 08 | [phone data of another account](screens/v2/08-phone-data-of-another-account.png) | Device holds the data of another uid; never merged | architecture §9 |
-| 09 | [phone delete the account](screens/v2/09-phone-delete-the-account.png) | Counts, effect on shares, sign in again to confirm | architecture §13.3 |
+| 09 | [phone delete the account](screens/v2/09-phone-delete-the-account.png) | Counts, ask whether to stop sharing (preselected: yes), sign in again to confirm | architecture §13.3 |
 | 10 | [phone account deleted on another device](screens/v2/10-phone-account-deleted-on-another-device.png) | Another device found the deletion marker | architecture §13.3 |
 
 ### Sync notices
@@ -138,7 +138,7 @@ The screens and the architecture disagree here. The architecture is not edited b
 - **Name and kind per device** (for example `meta/devices/{deviceId}`), with the time it was last seen. The layout in architecture §6.1 has only `acks/{deviceId}`. Needed by v1 11, v2 06 and every notice that names a device.
   Notices find the device through the row's `by` field, which already holds the device id. If the name is missing, the text falls back to "on another device".
 - **A list of notices** that survives a restart and has a "seen" mark. `DISCARDED` syncables and `sync_parked` cover part of it; "class is back" and "rubric combined" have no row today.
-- **Account deletion also stops the teacher's shares** (architecture §13.3 and `sharing.md` must both say so).
+- **Account deletion asks whether to stop sharing** (architecture §13.3). The screen preselects yes, because items left online cannot be removed in the app afterwards.
 - **Confirmed email** as a condition to start sync (decided, section 8).
 - **Counts for the delete and first-sync screens**, from the local tables.
 
@@ -151,12 +151,12 @@ The screens and the architecture disagree here. The architecture is not edited b
 
 5. **Sharing does not need an account** (Felix, 2026-12-26). This replaces "Share needs an account". Syncing still needs one.
 
-What follows from 5 and must be settled in `sharing.md`:
+What follows from 5 (`sharing.md` v0.2):
 
-- The share is written with an anonymous identity. Only that installation can stop it; it is lost when the app is deleted.
-- "My shared items" must be reachable without signing in.
-- Signing in later must keep the shares. Linking the anonymous identity to a new account keeps it; signing in to an existing account does not, so ownership needs a rule.
-- Spam protection is weaker, because a new anonymous identity gets round the 30-second limit.
+- The share belongs to an anonymous identity. Only that installation can remove it. The form says so once, with an optional "Sign in" (v2 23).
+- "My shared items" and "Report" work without signing in.
+- On sign-in the app hands the anonymous shares over to the account.
+- The limits against spam are weak without an account.
 
 Still open: the review of the v2 screens themselves, and the two differences in section 6.
 
@@ -165,3 +165,4 @@ Still open: the review of the v2 screens themselves, and the two differences in 
 - Checked: all 42 v2 screens rendered in a browser at their drawn size, with no cut or overflowing content.
 - Not checked: 320 dp width, 200 % text size, measured contrast, screen readers, translated texts (German and Spanish are longer). These belong in the "done when" of the UI tickets.
 - Not drawn: "Forgot password" steps, share errors (too many shares, item no longer shared, app too old for an item), offline state of Import, dark versions of the remaining screens.
+- Not drawn, and needed before release for Apple guideline 1.2 (`sharing.md` §4): a published contact address in the app, and the message when the word filter rejects a share. The contact address should not be Felix's personal email.
