@@ -35,4 +35,4 @@ node tests/firefox.js <path to firefox>        # needs puppeteer-core
 
 ## Safari (the part not tested)
 
-Run `serve.js` as above, then open `http://localhost:8095/selftest.html` in Safari on the same Mac. The results appear in the terminal of `serve.js`, ending with `DONE`. `probe.html` only answers whether OPFS works at all. For an iPhone the folder must be served over HTTPS (OPFS needs a secure context), and `serve.js` then has to listen on more than `127.0.0.1`.
+Run `serve.js` as above, then open `http://localhost:8095/selftest.html` in Safari on the same Mac. The results appear in the terminal of `serve.js`, ending with `DONE`. `probe.html` only answers whether OPFS works at all. The self-test does not take the tab lock, switch tabs or cut off a large transaction: check those by hand. For an iPhone the folder must be served over HTTPS (OPFS needs a secure context), and `serve.js` then has to listen on more than `127.0.0.1`.

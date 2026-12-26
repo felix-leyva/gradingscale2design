@@ -31,14 +31,14 @@ The first test round used small data and switched no tabs, and missed the first 
 
 | Fault | Effect | Avoided by |
 |---|---|---|
-| SQLite 3.53.0, `opfs-sahpool` storage: a half-written journal is never rolled back | **Corrupt database** (`integrity_check` reports rows missing from indexes) after a tab is closed or the browser killed during a transaction larger than the 16 MB page cache | sqlite-wasm 3.54.1 |
+| SQLite 3.53.0, `opfs-sahpool` storage: a half-written journal is never rolled back | **Corrupt database** (`integrity_check` reports rows missing from indexes) after a tab is closed or the browser killed during a `COMMIT`, or during a transaction larger than the 16 MB page cache | sqlite-wasm 3.54.1 |
 | Driver, `PauseOnHidden` mode (its default): the database is reopened after a tab switch without its settings | **Foreign keys silently off**, so cascading deletes stop | `Single` mode |
 | Driver, `Shared` mode: the tab that owns the database closes while another tab is in a transaction | **The rest of the transaction is committed statement by statement** (4,953 to 5,999 of 6,000 rows stayed, `COMMIT` failed) | `Single` mode |
 
 - The SQLite bug is confirmed upstream and fixed in 3.54 ([report](https://sqlite.org/forum/info/ccf76ca4225ab38f), [second report](https://sqlite.org/bugs/forumpost/2c2ef6af816539f283204877a71b0c42621237a517426c9bedf0ca94bb696758)). With WAL it does not happen, but this storage has no WAL.
 - **Do not take 3.55.0:** its JavaScript imports further files that webpack does not copy next to the driver's worker.
 - Keep the override until the driver itself ships 3.54 or later.
-- In the app, a transaction above 16 MB is unlikely in normal editing. A migration, a first sync or a large import could reach it.
+- The tests here reproduced it with a large transaction. The [first report](https://sqlite.org/forum/info/ccf76ca4225ab38f) names `COMMIT` too, so small writes are exposed as well: the override is required, not only for big imports.
 - `chromium-why-not-multi-tab.js` shows the two driver faults, to check whether a newer version fixed them.
 
 ## 4. What was checked
@@ -57,7 +57,7 @@ Chromium 159 and Firefox 162 (headless, Linux x86_64), with sqlite-wasm 3.54.1 a
 | Foreign-key error raised **at the statement** | ✔ | ✔ |
 | Foreign keys still on after a (simulated) tab switch | ✔ | ✔ |
 | Tab closed during a small transaction: nothing of it is stored | ✔ | ✔ |
-| Tab closed during a **large** transaction: rolled back, `integrity_check` ok | ✔ (tab closed at 6 moments, 2 after the file had grown; browser killed at 2) | ✔ (tab closed at 2 moments) |
+| Tab closed during a **large** transaction: rolled back, `integrity_check` ok | ✔ (6 tab closes, 2 of them after the database file had grown; 2 browser kills) | ✔ (2 tab closes, 1 after the file had grown) |
 | Tab closed during single writes: no acknowledged write is lost | ✔ | ✔ |
 | Whole browser killed during a transaction: rolled back, database ok | ✔ | not run |
 | Closed tab hands the database to a waiting tab | ✔ (12 times) | ✔ (8 times) |
@@ -98,16 +98,16 @@ The first tab holds the lock and the database. A second tab or window, even a vi
 | Chromium incognito | works (in memory, gone with the window) |
 | Safari private window | documented as without OPFS; not tested |
 
-So the app needs its own check before it builds the driver (open a sync access handle in a small worker, with a timeout). Today a private window works for the session through `localStorage`. With SQLite it needs a decision (**question for Felix**):
+So the app needs its own check before it builds the driver (open a sync access handle in a small worker, with a timeout). Today a private window works for the session through `localStorage`. With SQLite it needs a decision (**question for Felix**). It also covers old browsers without sync access handles (for example Safari before 16.4), which may hold grades in `localStorage` today:
 
-- **(Recommended)** show "This browser cannot store your data here (private window?)" and stop. One storage path, nothing typed gets lost by surprise.
+- **(Recommended)** say that this browser cannot store the data (private window, or too old) and stop. One storage path, nothing typed gets lost by surprise. Old data is not touched and is migrated after a browser update.
 - or keep the old `localStorage` DAOs as a second path, which keeps the duplicated code and cannot sync.
 
 **Safari removes data after 7 days of browser use without a visit** ([MDN](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)). This covers script-written storage, so today's `localStorage` has the same exposure: OPFS does not make it worse. Call `navigator.storage.persist()`; WebKit grants it by its own [heuristics](https://webkit.org/blog/14403/updates-to-storage-policy/), for example for a Home Screen web app (`persisted()` was `false` in our runs). The real remedy is an account with sync.
 
 ## 7. Not tested
 
-- **Safari, macOS and iOS.** No Mac here. WebKitGTK has no working sync access handles, so it says nothing about Safari. Documented support for this kind of OPFS use is Safari 16.4+. Run the self-test page on a Mac and an iPhone before #96 is released.
+- **Safari, macOS and iOS.** No Mac here. WebKitGTK has no working sync access handles, so it says nothing about Safari. Documented support for this kind of OPFS use is Safari 16.4+. Run the self-test page on a Mac and an iPhone before #96 is released. The page does **not** cover what failed elsewhere: check by hand the hand-over between two tabs, foreign keys after a tab switch, and closing the tab during a large write.
 - Android and iOS browsers, older browser versions, a full quota.
 - Real tab switching (headless browsers keep every page visible, so it was simulated with visibility and focus events).
 - A schema upgrade: only the creation of the current schema ran.
@@ -123,7 +123,7 @@ Requirements for #96:
 3. **Carry the damaged data over.** Since #99 (merged during the spike, after the prototype's base) the web store keeps rubrics and scales it cannot read as raw JSON (`damagedRubrics`, `damagedGradeScales`). There is no SQL row for them: the migration must keep them somewhere, never drop them.
 4. **A store that does not decode as a whole must stop the migration** (a bad class, student, evaluation or grade value does that). The KStore codec moves it to `<key>_corrupt` and returns nothing; the prototype then marked the migration as done with empty rubrics. Read without that fallback and leave the marker unset.
 5. **Never show a blank page.** Show a loading state before the lock and the migration, and a message if opening or migrating fails. The prototype only has the "other tab" message.
-6. Keep the `localStorage` keys for one release as a backup, then delete them (they hold pupil names). A tab still running the old app would write there after the migration.
+6. Keep the `localStorage` keys for one release as a backup, then delete them (they hold pupil names), and only if the migration marker is set. A tab still running the old app can write there after the migration and those edits never reach SQLite; the prototype does not handle it. #96 has to choose: accept it, or notice that the keys changed and warn.
 7. So the KStore DAOs can go, but the store data classes, `RubricStoreMigration` and the codec stay as long as the migration does.
 
 ## 9. Notes for the implementation (#96)
@@ -132,5 +132,6 @@ Requirements for #96:
 - Bind it with `single { create(::provideDriverFactory) }`; with the lambda form the Koin compiler plugin reported all DAOs as missing.
 - The driver creates the schema itself; `DatabaseSchemaInitializer` is not needed on web.
 - The sqlite-wasm override goes in the root build file (`WasmYarnRootExtension.resolution`). Delete `build/wasm/package.json`, run `kotlinWasmUpgradeYarnLock` and commit `kotlin-js-store/wasm/yarn.lock`, or the web build fails. CI does not compile wasmJs, so build it by hand.
+- Nothing else guards the override: check that `SELECT sqlite_version()` is 3.54 or later (in a web test or at startup). A lost `resolution` brings 3.53.0 back silently.
 - Keep as tests: a large transaction cut off by closing the tab, and `PRAGMA foreign_keys` after a tab switch.
 - The architecture's S0 row "triggers, `SAVEPOINT`, immediate FK errors" is answered for the web driver (Android and iOS stay open).
