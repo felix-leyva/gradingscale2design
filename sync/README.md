@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-26 with the completed rules for shared items (gradingscale2#126).
+> Last updated 2026-12-26 with the rules for the teacher's data (gradingscale2#108).
 
 ## What this is about
 

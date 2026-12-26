@@ -136,7 +136,7 @@ On `CONFIRMED`, one local transaction sets `sync_row.rev` and `sync_row.hash` to
 
 RTDB answers **401** for a rules violation and also for an expired token. Over REST the body is the same, `{"error":"Permission denied"}` (S0), and does not say which row or which rule. Only a refused stream differs: a `text/plain` body, `Permission denied` or `Auth token is expired`. The worker therefore finds out step by step:
 
-1. GET `meta` with the same token. Refused → refresh the token once and repeat. Still refused → read `accountState` (§13.3); the result is "sign-in expired" or "account deleted". Nothing is lost locally.
+1. GET `meta` with the same token. Refused → refresh the token once and repeat. Still refused → read `accountState` (§13.3); the result is "account deleted", "email address not confirmed" (an email account, §6.4) or "sign-in expired". Nothing is lost locally.
 2. The ack names the batch → it did land. Confirm.
 3. Read `/config/sync`: writing paused, or this app is too old → stop pushing and show the state (§9).
 4. `meta/epoch` changed → full resync (§15).
@@ -161,7 +161,7 @@ A new edit of a `FAILED` row sets it back to `PENDING`.
 | `rosterRows` | `evaluation_student` | evaluation, student | evaluation, student |
 | `criterionGrades` | `criterion_grade` | evaluation, student, criterion | roster row, evaluation, student |
 
-The order of the table is the parent-first order. `weighted_grade` is not synced for now (Q8); adding it later is an additive change.
+The order of the table is the parent-first order. `weighted_grade` is not synced for now (Q8); adding it later is an additive change that needs its rules first (§14.2).
 
 ```kotlin
 /** Registered once per collection. The engine itself knows no entity. */
@@ -236,12 +236,15 @@ The rubric editor saves a whole draft, which would silently undo a change that a
     epoch                         1, written with the first push; raised only by admin scripts
     lastWrite                     doorbell
     acks/{deviceId}               { seq, batch, at, epoch }
+    devices/{deviceId}            { name?, kind?, lastSeen }        for "on Felix's laptop"
   rows/{rowKey}                   { c, s, rev, updatedAt, deletedAt?, by, p1?, p2?, p3?, v: { … } }
 ```
 
 `c` = collection, `s` = schema of this row, `by` = device id, `p1..p3` = row keys of the parents.
 
-**Why one `rows` node.** With one node per collection, a pull is about twelve GETs, and a batch that commits in between delivers children without their parents (M3). One node gives one query and one cursor, and the index needs no wildcard path. The price is that field validation for all collections sits in one rule, switched on `c`; the rules file is generated. S0 found no problem with this; should one appear, the fallback is one node per collection with every GET capped by `endAt = lastWrite`. The rest of this document stays valid in that case.
+`devices/{deviceId}` names a device for the notices (`ux.md` §7): `name` ≤ 100 characters, `kind` ≤ 40, `lastSeen` = server time of the write. The worker reads it with `meta`, so it costs no extra request. Without a name the text is "on another device". A name can be personal, so the entry, unlike the ack, can be deleted. Its values and any further small field are decided in gradingscale2#119.
+
+**Why one `rows` node.** With one node per collection, a pull is about twelve GETs, and a batch that commits in between delivers children without their parents (M3). One node gives one query and one cursor, and the index needs no wildcard path. The price is that field validation for all collections sits in one rule, switched on `c`. The rules file is written by hand: a field name means the same type in every collection, so each field has one rule, and only the required fields and the parents depend on `c`. The golden rows of `core/domain` run through the rules in their tests, so format and rules cannot drift apart. S0 found no problem with this; should one appear, the fallback is one node per collection with every GET capped by `endAt = lastWrite`. The rest of this document stays valid in that case.
 
 ### 6.2 Key encoding (B1)
 
@@ -257,43 +260,106 @@ This is reversible. The collection prefix (`students~…`) also means that no ke
 
 - An upsert writes **every field the app knows**, with nulls and defaults written out (`encodeDefaults`, explicit nulls), and always `deletedAt: null`. Otherwise an old value or an old tombstone survives on the server.
 - It writes field paths (`rows/K/v/name`), not the whole node, so fields that only a newer app knows survive.
-- A tombstone replaces the whole node with the envelope. Pupil names and grades are gone from the live database at once. Only `classes` tombstones keep `v`, because a class may have to be restored (§7.2); it holds the class name and no pupil data.
+- A tombstone replaces the whole node with the envelope. Pupil names and grades are gone from the live database at once. Only `classes` tombstones keep `v`, because a class may have to be restored (§7.2); it holds the class name and no pupil data. The rules refuse any other tombstone with content.
 - The rubric content is **one JSON string** in `v/body`. RTDB drops empty lists and nulls and turns numeric keys into arrays; a string avoids all three, and rules can limit its length.
 
 ### 6.4 Rules sketch
 
-These rules ran on the RTDB emulator and on a real test instance (§11.2). The file in use, with its tests, is `firebase/database.rules.json` in `gradingscale2`. Field validation per collection (types, lengths, ranges) still has to be added.
+The file in use, with its tests, is `firebase/database.rules.json` in `gradingscale2`; the block below is the same JSON without `/shared`. S0 ran an earlier version on a real test instance (§11.2); everything added by gradingscale2#108 ran on the emulator only.
 
 ```json
 {
   "rules": {
     "config": { "sync": { ".read": "auth != null" } },
-    "accountState": { "$uid": {
-      ".read": "auth != null && auth.uid === $uid",
-      ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.child('deleting').val() === now"
-    } },
-    "users": { "$uid": {
-      ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
-      ".write": "auth != null && auth.uid === $uid && !newData.exists() && root.child('accountState/' + $uid + '/deleting').exists()",
-      "meta": {
-        "epoch": { ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1" },
-        "lastWrite": {
-          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists()",
-          ".validate": "newData.val() === now"
+    "accountState": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.child('deleting').val() === now",
+        ".validate": "newData.getPriority() === null",
+        "deleting": { ".validate": "newData.getPriority() === null && newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true)",
+        ".write": "auth != null && auth.uid === $uid && !newData.exists() && root.child('accountState/' + $uid + '/deleting').exists()",
+        "meta": {
+          "epoch": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1",
+            ".validate": "newData.getPriority() === null"
+          },
+          "lastWrite": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.exists() && !root.child('accountState/' + $uid).exists()",
+            ".validate": "newData.getPriority() === null && newData.val() === now"
+          },
+          "acks": {
+            "$device": {
+              ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.exists() && !root.child('accountState/' + $uid).exists()",
+              ".validate": "newData.getPriority() === null && $device.length <= 128 && $device.matches(/^[A-Za-z0-9_-]*[A-Za-z_-][A-Za-z0-9_-]*$/) && newData.child('at').val() === now && newData.child('seq').isNumber() && (!data.exists() || newData.child('seq').val() > data.child('seq').val()) && newData.child('epoch').val() === newData.parent().parent().child('epoch').val()",
+              "seq": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0" },
+              "batch": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 128" },
+              "at": { ".validate": "newData.getPriority() === null" },
+              "epoch": { ".validate": "newData.getPriority() === null" },
+              "$other": { ".validate": false }
+            }
+          },
+          "devices": {
+            "$device": {
+              ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && !root.child('accountState/' + $uid).exists()",
+              ".validate": "newData.getPriority() === null && $device.length <= 128 && $device.matches(/^[A-Za-z0-9_-]*[A-Za-z_-][A-Za-z0-9_-]*$/) && newData.child('lastSeen').val() === now",
+              "name": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 100" },
+              "kind": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 40" },
+              "lastSeen": { ".validate": "newData.getPriority() === null" },
+              "$other": {
+                ".validate": "newData.getPriority() === null && (newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 1000))"
+              }
+            }
+          }
         },
-        "acks": { "$device": {
-          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists()",
-          ".validate": "newData.child('at').val() === now && newData.child('seq').isNumber() && (!data.exists() || newData.child('seq').val() > data.child('seq').val()) && newData.child('epoch').val() === newData.parent().parent().child('epoch').val()"
-        } }
-      },
-      "rows": {
-        ".indexOn": ["updatedAt"],
-        "$key": {
-          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists() && root.child('config/sync/pushEnabled').val() !== false",
-          ".validate": "newData.hasChildren(['c', 's', 'rev', 'updatedAt', 'by']) && newData.child('updatedAt').val() === now && newData.child('rev').val() === (data.exists() ? data.child('rev').val() : 0) + 1 && newData.child('s').isNumber() && (!data.exists() || newData.child('s').val() >= data.child('s').val()) && (!root.child('config/sync/minWriteSchema').exists() || newData.child('s').val() >= root.child('config/sync/minWriteSchema').val()) && newData.parent().parent().child('meta/lastWrite').val() === now && newData.parent().parent().child('meta/acks/' + newData.child('by').val() + '/at').val() === now && (newData.child('deletedAt').val() === now || (!newData.child('deletedAt').exists() && (!newData.child('p1').exists() || (newData.parent().child(newData.child('p1').val()).exists() && !newData.parent().child(newData.child('p1').val() + '/deletedAt').exists())) && (!newData.child('p2').exists() || (newData.parent().child(newData.child('p2').val()).exists() && !newData.parent().child(newData.child('p2').val() + '/deletedAt').exists())) && (!newData.child('p3').exists() || (newData.parent().child(newData.child('p3').val()).exists() && !newData.parent().child(newData.child('p3').val() + '/deletedAt').exists()))))"
+        "rows": {
+          ".indexOn": ["updatedAt"],
+          "$key": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.exists() && !root.child('accountState/' + $uid).exists() && root.child('config/sync/pushEnabled').val() !== false",
+            ".validate": "newData.getPriority() === null && $key.matches(/^((gradeScales|grades|rubrics|classes|students|evaluations)~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)|(classMembers|rosterRows)~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)|criterionGrades~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+))$/) && $key.beginsWith(newData.child('c').val() + '~') && newData.hasChildren(['c', 's', 'rev', 'updatedAt', 'by']) && newData.child('updatedAt').val() === now && newData.child('rev').val() === (data.exists() ? data.child('rev').val() : 0) + 1 && newData.parent().parent().child('meta/epoch').exists() && newData.child('s').isNumber() && (!data.exists() || newData.child('s').val() >= data.child('s').val()) && (!root.child('config/sync/minWriteSchema').exists() || newData.child('s').val() >= root.child('config/sync/minWriteSchema').val()) && newData.parent().parent().child('meta/lastWrite').val() === now && newData.parent().parent().child('meta/acks/' + newData.child('by').val() + '/at').val() === now && ((newData.child('deletedAt').val() === now && (!newData.child('v').exists() || newData.child('c').val() === 'classes')) || (!newData.child('deletedAt').exists() && newData.child('v').exists() && (newData.child('c').val() === 'grades' ? (newData.hasChildren(['p1']) && newData.child('p1').val().beginsWith('gradeScales~')) : newData.child('c').val() === 'evaluations' ? (newData.hasChildren(['p1', 'p2']) && newData.child('p1').val().beginsWith('rubrics~') && newData.child('p2').val().beginsWith('classes~')) : newData.child('c').val() === 'classMembers' ? (newData.hasChildren(['p1', 'p2']) && newData.child('p1').val().beginsWith('classes~') && newData.child('p2').val().beginsWith('students~') && $key === 'classMembers~' + newData.child('p1').val().replace('classes~', '') + '~' + newData.child('p2').val().replace('students~', '')) : newData.child('c').val() === 'rosterRows' ? (newData.hasChildren(['p1', 'p2']) && newData.child('p1').val().beginsWith('evaluations~') && newData.child('p2').val().beginsWith('students~') && $key === 'rosterRows~' + newData.child('p1').val().replace('evaluations~', '') + '~' + newData.child('p2').val().replace('students~', '')) : newData.child('c').val() === 'criterionGrades' ? (newData.hasChildren(['p1', 'p2', 'p3']) && newData.child('p2').val().beginsWith('evaluations~') && newData.child('p3').val().beginsWith('students~') && newData.child('p1').val() === 'rosterRows~' + newData.child('p2').val().replace('evaluations~', '') + '~' + newData.child('p3').val().replace('students~', '') && $key.beginsWith('criterionGrades~' + newData.child('p2').val().replace('evaluations~', '') + '~' + newData.child('p3').val().replace('students~', '') + '~')) : true) && (!newData.child('p1').exists() || (newData.parent().child(newData.child('p1').val()).exists() && !newData.parent().child(newData.child('p1').val() + '/deletedAt').exists())) && (!newData.child('p2').exists() || (newData.parent().child(newData.child('p2').val()).exists() && !newData.parent().child(newData.child('p2').val() + '/deletedAt').exists())) && (!newData.child('p3').exists() || (newData.parent().child(newData.child('p3').val()).exists() && !newData.parent().child(newData.child('p3').val() + '/deletedAt').exists()))))",
+            "c": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z]+$/)" },
+            "s": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0" },
+            "rev": { ".validate": "newData.getPriority() === null" },
+            "updatedAt": { ".validate": "newData.getPriority() === null" },
+            "deletedAt": { ".validate": "newData.getPriority() === null" },
+            "by": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/)" },
+            "p1": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)" },
+            "p2": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)" },
+            "p3": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)" },
+            "v": {
+              ".validate": "newData.getPriority() === null && (newData.parent().child('c').val() === 'gradeScales' ? newData.hasChildren(['id', 'name', 'totalPoints']) : newData.parent().child('c').val() === 'grades' ? newData.hasChildren(['id', 'name', 'percentage', 'scaleId']) : newData.parent().child('c').val() === 'rubrics' ? newData.hasChildren(['id', 'body']) : newData.parent().child('c').val() === 'classes' ? newData.hasChildren(['id', 'name', 'archived']) : newData.parent().child('c').val() === 'students' ? newData.hasChildren(['id', 'name']) : newData.parent().child('c').val() === 'classMembers' ? newData.hasChildren(['classId', 'studentId', 'position']) : newData.parent().child('c').val() === 'evaluations' ? newData.hasChildren(['id', 'rubricId', 'name', 'classId']) : newData.parent().child('c').val() === 'rosterRows' ? newData.hasChildren(['evaluationId', 'studentId', 'position', 'leftClass']) : newData.parent().child('c').val() === 'criterionGrades' ? newData.hasChildren(['evaluationId', 'studentId', 'criterionId', 'levelKey']) : false)",
+              "id": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
+              "name": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
+              "scaleId": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
+              "classId": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
+              "studentId": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
+              "evaluationId": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
+              "rubricId": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
+              "criterionId": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
+              "levelKey": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
+              "totalPoints": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() > 0" },
+              "percentage": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
+              "exactPercent": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
+              "position": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() % 1 === 0" },
+              "archived": { ".validate": "newData.getPriority() === null && newData.isBoolean()" },
+              "leftClass": { ".validate": "newData.getPriority() === null && newData.isBoolean()" },
+              "body": {
+                ".validate": "newData.getPriority() === null && newData.parent().parent().child('c').val() === 'rubrics' && newData.isString() && newData.val().length <= 1000000"
+              },
+              "$other": {
+                ".validate": "newData.getPriority() === null && (newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 1000))"
+              }
+            },
+            "$other": { ".validate": false }
+          }
         }
       }
-    } }
+    }
   }
 }
 ```
@@ -306,15 +372,40 @@ What they enforce:
 - an app cannot overwrite a row of a newer schema;
 - a child needs living parents, so grades of a deleted student cannot appear (M1);
 - a client cannot hard-delete a row, only write a tombstone; the whole tree can go only after the deletion marker;
-- anonymous users have no access to `/users`. The public tree `/shared`, which they can write, has its own rules (`sharing.md` §4).
+- anonymous users, and email accounts with an unconfirmed address, have no access to `/users`. The public tree `/shared`, which they can write, has its own rules (`sharing.md` §4).
 
 The rubric unit hides criteria from the rules, so a grade for a removed criterion is accepted by the server and handled in §7.4.
 
-**Required before any deploy** (found in the review of S0; not in the rules yet; owner gradingscale2#108). The emulator accepts all of this today:
+**What a row may hold** (gradingscale2#108):
 
-- `accountState/{uid}` needs a `$other` validate whitelist and size limits: unknown fields of any size are stored.
-- `p1`–`p3` and `by` must be restricted to the key alphabet (no `/`). The rules use them as paths, so `p1 = "<deleted parent>/c"` passes the parent check, and a `by` with a `/` points below the device's ack.
-- Decide whether a row write requires `meta/epoch`: today a first batch without an epoch is accepted.
+| Part | Rule |
+|---|---|
+| Key | one of the nine collections (§5.1) with its number of parts, encoded as in §6.2. A new collection needs a rule first |
+| Envelope | only the fields of §6.1. `c` is the collection of the key, `s` a whole number ≥ 1, `by` and `p1`–`p3` stay inside the key alphabet, so none can point below another row |
+| Parents | every parent of §5.1, each of the right collection. Where the key is built from parents (`classMembers`, `rosterRows`, `criterionGrades`), they are the ones in the key |
+| `v`, known fields | every field the app writes is required (`exactPercent` may be missing) and typed. Texts ≤ 1,000 characters, a rubric `body` ≤ 1,000,000, fractions 0–1, `totalPoints` > 0, `position` whole |
+| `v`, unknown fields | a number, a boolean or a text ≤ 1,000 is accepted, so a new optional field needs no rules change (§14.2) |
+| Tombstone | no `v`, except in `classes` |
+| Epoch | a row needs `meta/epoch`. A burn or a doorbell alone does not |
+
+The other nodes: an ack has only its four fields and a device id of at most 128 characters that is not a plain number; a device entry (§6.1) has a limit per field; the deletion marker holds only its time. No node takes an RTDB priority: it is stored beside a value, in any size, and `$other` does not see it.
+
+**The email address must be confirmed before sync starts** (README, "Decided"), and the server holds that for every client. An email account whose token does not say `email_verified: true` can neither read nor write `/users`. Google and Apple accounts do not depend on the claim. Reading is refused too: otherwise `GET meta` would work and the push would not, and §4.3 would look for a bad row and mark every row `FAILED`. For such an account sync stays locked, in both directions, until the address is confirmed; the local data stays as it is. After confirming, the app needs a **new token** (forced refresh), because the old one says "not confirmed" for up to an hour. Deleting the account does not need a confirmed address (§13.3).
+
+**The stop switch** (`pushEnabled: false`) stops **all row writes**. An ack, the doorbell, a device entry and account deletion still work; none of them changes a row.
+
+**What the rules do not check:**
+
+- The parents are checked by `p1`–`p3`, **not by the ids in `v`**: a grade with a living `p1` whose `v.scaleId` names a deleted scale is accepted. The same holds for the ids in `v` against the key. The decoder compares key and ids and reports a mismatch.
+- The JSON inside `body`, and how many rows, devices or unknown fields an account stores.
+- `s` counts per collection, but `minWriteSchema` is one number for all. Before any `s` is raised above 1, either all collections rise together or the minimum becomes one per collection. Otherwise the gate also refuses up-to-date apps.
+
+**Before the first deploy** (owner gradingscale2#108):
+
+- When `sortKey` and `sourceShareId` are part of the row format (gradingscale2#98, #106): check them by name. Until then a wrong type in them is accepted.
+- Decide whether a class tombstone must keep its name (gradingscale2#110, #113). Today both are accepted.
+- Run the rules on the test instance. S0 ran an earlier version there. No real instance has accepted this file yet (its size, the length of the expressions, the nested groups in the key pattern), and these were measured on the emulator only: `replace`, `beginsWith`, `%`, `getPriority()`, text lengths, the email clause with real tokens, and how long 500 rows take (about twice as long as before on the emulator).
+- On the real instance Felix first sets `/config/sync/pushEnabled` to `false`: a missing switch means "on".
 
 The points for `/shared` are closed (gradingscale2#126); what is left before its first deploy is in `sharing.md` §4.
 
@@ -570,7 +661,7 @@ Sign-in per platform is described in `sync-options.md` §6 and §11. The engine 
 Tokens stay valid for up to an hour after the account is gone, and another device could recreate the data. Order:
 
 1. Fresh sign-in. For Apple users, obtain what is needed to revoke the Apple token.
-2. Write `/accountState/{uid}/deleting`. From here on the rules refuse every write of every device.
+2. Write `/accountState/{uid}/deleting`. From here on the rules refuse every write of every device. This step and the delete in step 3 need **no** confirmed email address: a mistyped address can never be confirmed, and the account must be deletable all the same.
 3. Ask whether to stop sharing the account's shared items (preselected: yes; they are public copies and can stay); if so, remove them. Then delete `/users/{uid}`. Items that stay can no longer be withdrawn in the app.
 4. Revoke the Apple token, then delete the Firebase account.
 5. Ask whether to keep or remove the local data.
@@ -590,6 +681,8 @@ The page `/desktop-signin` gets these changes. S0 checked the way back: from an 
 ### 13.5 More than one provider (M8)
 
 Apple on the iPhone and Google on Android give two accounts and split the data without warning. Needed: handle `account-exists-with-different-credential` (sign in with the existing provider, then link), offer "Link another sign-in method" in settings, and always show the account's e-mail next to the sync status. How this looks is open (UX session).
+
+**Linking a password or changing the address must confirm the new address first.** Otherwise an account that already has data becomes an email account with an unconfirmed address, and the rules lock its sync in both directions (§6.4). The local data stays, but other devices stop getting changes until the address is confirmed.
 
 ## 14. Schema evolution and migrations
 
@@ -614,7 +707,8 @@ The third layer of v0.3, versioned syncable payloads with upcasters, is **gone**
 
 | Change | Example | Procedure |
 |---|---|---|
-| Additive | new optional field, new collection | release |
+| Additive, small | new optional field in `v`: a number, a boolean or a text ≤ 1,000 | release |
+| Additive, other | new collection, new envelope field, longer text, another type | rules first, then release (§6.4) |
 | Tightening | `weight` ≤ 1 | clients first, then rules |
 | Breaking | rename, split, new meaning | expand → gate → migrate → contract |
 
@@ -639,7 +733,7 @@ The third layer of v0.3, versioned syncable payloads with upcasters, is **gone**
 3. **Tombstones stay forever.** v0.3 compacted them after 90 days. That restarts the row at rev 1, and devices that remember rev 7 would ignore it (M4). A tombstone is around 100 bytes and holds no names.
 4. **Restoring one user** (script, with `pushEnabled: false`): for each row `rev = max(current, backup) + 1`, server timestamps; rows that are not in the backup get tombstones; then raise `epoch`.
 5. **In-app export** (JSON and CSV): the teacher's own backup, and data portability.
-6. **Kill switch:** `pushEnabled: false` stops all writes within seconds.
+6. **Kill switch:** `pushEnabled: false` stops all row writes within seconds.
 
 **Epoch.** If `meta/epoch` differs from the local value, the device drops its cursor and `sync_row`, downloads everything and compares. Clean local rows that the server does not have are removed; dirty rows are pushed on top. A device that has not noticed the new epoch cannot write, because the rules compare it with the ack.
 

@@ -165,7 +165,7 @@ Also approved: "Also stop sharing" is ticked by default when the account is dele
 
 ## 7. What the machinery must add
 
-- **Name and kind per device** (for example `meta/devices/{deviceId}`), with the time it was last seen. The layout in architecture §6.1 has only `acks/{deviceId}`. Needed by v1 11, v2 06 and every notice that names a device.
+- **Name and kind per device** (`meta/devices/{deviceId}`), with the time it was last seen. It has its place in architecture §6.1; what an app writes there by default is open (gradingscale2#119). Needed by v1 11, v2 06 and every notice that names a device.
   Notices find the device through the row's `by` field, which already holds the device id. If the name is missing, the text falls back to "on another device".
 - **A list of notices** that survives a restart and has a "seen" mark. `DISCARDED` syncables and `sync_parked` cover part of it; "class is back" and "rubric combined" have no row today.
 - **Account deletion asks whether to stop sharing** (architecture §13.3). The screen preselects yes, because items left online cannot be removed in the app afterwards.
@@ -186,7 +186,7 @@ What follows from 5 (`sharing.md` v0.2):
 - The share belongs to an anonymous identity. Only that installation can remove it. The form says so once, with an optional "Sign in" (v2 23).
 - "My shared items" and "Report" work without signing in.
 - On sign-in the app hands the anonymous shares over to the account. They stay pending until reviewed.
-- **An anonymous share appears in search only after Felix approves it** (Felix, 2026-12-26). Account shares appear at once. Approval is a script; there is no moderator screen. A rejected item disappears from "My shared items".
+- **An anonymous share appears in search only after Felix approves it** (Felix, 2026-12-26). Account shares appear at once (provisional: not with an unconfirmed address, `sharing.md` Q-S7). Approval is a script; there is no moderator screen. A rejected item disappears from "My shared items".
 - The limits against spam are weak without an account.
 
 ## Open: contact address
