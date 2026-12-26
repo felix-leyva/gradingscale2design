@@ -228,6 +228,14 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 
 **Review before search** (Felix, 2026-12-26). What an anonymous user shares appears in search **only after Felix approves it**. What a signed-in user shares appears at once.
 
+- A publish that needs review (anonymous or unconfirmed address) writes `pending/{shareId}` (the future search entry plus `type`) instead of `index/…`, with `listed: false`. The rules refuse an index entry or `listed: true` from these sessions.
+- Clients cannot read `pending`. Felix reviews with a small Admin SDK script on his computer. The script shows `meta` **and** `payload` of the item, not only the pending entry: the entry says nothing about the content. **Approve:** if the item's `createdAt` is still the one shown, write `index/{type}/{id}` built from the item, set `items/{id}/listed: true`, delete `pending/{id}`. **Reject:** the takedown above. A script is enough; no moderator view in the app (Felix, 2026-12-26).
+- The script also lists items with `listed: false` and no `pending` entry: the rules do not require one, and the owner may delete it. Such an item is not in search.
+- When it lists reports, it ignores those older than the item's `createdAt`: they are about an earlier item under that id.
+- The app shows "Waiting for review" while its own item has no index entry, and drops it from "My shared items" if the item is gone.
+- Until approval the item can be read only by someone who knows its id, which no screen hands out. Phase 2 links must not be offered for unapproved items.
+- Handing shares over at sign-in does not approve them: they stay pending until Felix decides.
+
 **Unconfirmed email address: provisional, not decided** (Q-S7; Felix confirms or changes it before release). An email account whose address is not confirmed shares like an anonymous user: into `pending`, with `listed: false`, and only while `anonymousEnabled` is on. Otherwise an invented address would be enough to skip the review.
 
 - The rules test `sign_in_provider` `'password'` with `email_verified` other than `true`. Google and Apple accounts are not affected, whatever their email claim says.
@@ -235,14 +243,6 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 - Confirming does not approve what is already waiting: it stays pending until Felix decides. The owner can stop sharing it and share it again.
 - Hand-over and stop sharing do not depend on it.
 - After a change of address the account may count as unconfirmed again, until the new one is confirmed. Items already in search stay there.
-
-- Such a publish writes `pending/{shareId}` (the future search entry plus `type`) instead of `index/…`, with `listed: false`. The rules refuse an index entry or `listed: true` from these sessions.
-- Clients cannot read `pending`. Felix reviews with a small Admin SDK script on his computer. The script shows `meta` **and** `payload` of the item, not only the pending entry: the entry says nothing about the content. **Approve:** if the item's `createdAt` is still the one shown, write `index/{type}/{id}` built from the item, set `items/{id}/listed: true`, delete `pending/{id}`. **Reject:** the takedown above. A script is enough; no moderator view in the app (Felix, 2026-12-26).
-- The script also lists items with `listed: false` and no `pending` entry: the rules do not require one, and the owner may delete it. Such an item is not in search.
-- When it lists reports, it ignores those older than the item's `createdAt`: they are about an earlier item under that id.
-- The app shows "Waiting for review" while its own item has no index entry, and drops it from "My shared items" if the item is gone.
-- Until approval the item can be read only by someone who knows its id, which no screen hands out. Phase 2 links must not be offered for unapproved items.
-- Handing shares over at sign-in does not approve them: they stay pending until Felix decides.
 
 **Before the first deploy:**
 
