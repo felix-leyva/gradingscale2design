@@ -120,7 +120,7 @@ None of this is in the app's code yet.
 
 Ticket [gradingscale2#134](https://github.com/felix-leyva/gradingscale2/issues/134), architecture §15 point 5.
 
-- **Entry point:** the account button, signed in or not. Signed out: "Export my data" on the sign-in sheet or panel. Signed in: a row in the account sheet. (v2 01, 06 and 47 show it.)
+- **Entry point:** the account button, signed in or not; export works offline. Signed out: "Export my data" on the sign-in sheet or panel. Signed in: a row in the account sheet. (v2 01, 06, 13 and 47 show it. The link on 01, 06 and 13 is proposed with the rest of this section.)
 - **What is exported:** grade scales, rubrics, classes, students, evaluations and grades from this device, as one JSON file; the grades also as one CSV file. Both are chosen by default; at least one must stay chosen, otherwise "Export" is disabled.
 - **CSV:** UTF-8 with a byte order mark, so that Excel reads umlauts; columns are for the ticket to define.
 - **Where the files go:** the platform's own dialog (Android file picker, iOS share sheet, desktop save dialog, browser download). Cancelling it returns to the form without an error.
