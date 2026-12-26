@@ -8,7 +8,7 @@
 | Canvas | Holds | Status |
 |---|---|---|
 | [Grading Rubric – Phone & Desktop, page "Sync · v1"](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) | 18 screens: sign-in, first sync, status, offline, expired sign-in, sign-out | **Approved without changes** (Felix, 2026-12-26) |
-| [GradingScale – Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) | 42 screens: what v1 does not cover, and new versions of v1 screens 02, 06 and 13 | Proposal |
+| [GradingScale – Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) | 43 screens: what v1 does not cover, and new versions of v1 screens 02, 06 and 13 | Proposal |
 
 Pictures of every screen are in [`screens/`](screens/), so tickets can link to one. If a picture and its canvas differ, the canvas is newer. **Where a v2 screen replaces a v1 screen, v2 counts once it is approved.**
 
@@ -87,16 +87,17 @@ None of this is in the app's code yet.
 | 20 | [phone rubrics with a way to shared ones](screens/v2/20-phone-rubrics-with-a-way-to-shared-ones.png) | Way to shared rubrics from the list | sharing §8 |
 | 21 | [phone share a grade scale menu](screens/v2/21-phone-share-a-grade-scale-menu.png) | “Share a copy…” in the scale menu | sharing §8 |
 | 22 | [phone share a rubric form](screens/v2/22-phone-share-a-rubric-form.png) | Country required, the rest optional | sharing §8 |
-| 23 | [phone share not signed in](screens/v2/23-phone-share-not-signed-in.png) | Sharing works without an account (Felix, 2026-12-26); the screen says who can stop it later | sharing §8 |
+| 23 | [phone share not signed in](screens/v2/23-phone-share-not-signed-in.png) | Sharing works without an account (Felix, 2026-12-26); the screen says it is reviewed before it appears in search, and who can stop it | sharing §8 |
 | 24 | [phone share offline](screens/v2/24-phone-share-offline.png) | Never queued | sharing §8 |
 | 25 | [phone shared](screens/v2/25-phone-shared.png) | Where others find it | sharing §8 |
+| 43 | [phone shared without an account](screens/v2/43-phone-shared-without-an-account.png) | Waiting for review; follows 23 (account shares use 25) | sharing §4 |
 | 26 | [phone import grade scales](screens/v2/26-phone-import-grade-scales.png) | Curated and shared scales | sharing §7, §8 |
 | 27 | [phone import rubrics](screens/v2/27-phone-import-rubrics.png) | Country first, then text | sharing §8 |
 | 28 | [phone preview of a shared rubric](screens/v2/28-phone-preview-of-a-shared-rubric.png) | Read-only preview; says if the scale is already there | sharing §5, §8 |
 | 29 | [phone imported your own copy](screens/v2/29-phone-imported-your-own-copy.png) | Own copy, with where it came from | sharing §5, §8 |
 | 30 | [phone you already have this](screens/v2/30-phone-you-already-have-this.png) | Open mine, or import again | sharing §8 |
 | 31 | [phone report a shared item](screens/v2/31-phone-report-a-shared-item.png) | Three reasons; personal data first | sharing §8 |
-| 32 | [phone my shared items](screens/v2/32-phone-my-shared-items.png) | List with “Stop”; says that imported copies stay | sharing §8 |
+| 32 | [phone my shared items](screens/v2/32-phone-my-shared-items.png) | List with “Stop”; says that imported copies stay; marks items that wait for review | sharing §8 |
 | 33 | [phone stop sharing](screens/v2/33-phone-stop-sharing.png) | Imported copies stay | sharing §8 |
 
 ### Desktop, web and dark
@@ -155,14 +156,15 @@ What follows from 5 (`sharing.md` v0.2):
 
 - The share belongs to an anonymous identity. Only that installation can remove it. The form says so once, with an optional "Sign in" (v2 23).
 - "My shared items" and "Report" work without signing in.
-- On sign-in the app hands the anonymous shares over to the account.
+- On sign-in the app hands the anonymous shares over to the account. They stay pending until reviewed.
+- **An anonymous share appears in search only after Felix approves it** (Felix, 2026-12-26). Account shares appear at once. Approval is a script; there is no moderator screen. A rejected item disappears from "My shared items".
 - The limits against spam are weak without an account.
 
 Still open: the review of the v2 screens themselves, and the two differences in section 6.
 
 ## 9. Checked and not checked
 
-- Checked: all 42 v2 screens rendered in a browser at their drawn size, with no cut or overflowing content.
+- Checked: all 43 v2 screens rendered in a browser at their drawn size, with no cut or overflowing content.
 - Not checked: 320 dp width, 200 % text size, measured contrast, screen readers, translated texts (German and Spanish are longer). These belong in the "done when" of the UI tickets.
 - Not drawn: "Forgot password" steps, share errors (too many shares, item no longer shared, app too old for an item), offline state of Import, dark versions of the remaining screens.
 - Not drawn, and needed before release for Apple guideline 1.2 (`sharing.md` §4): a published contact address in the app, and the message when the word filter rejects a share. The contact address should not be Felix's personal email.
