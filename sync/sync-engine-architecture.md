@@ -213,7 +213,7 @@ Points that are easy to get wrong:
 - **`capture`** is a flag in the one-row table `sync_state`. It is 0 in local-only mode. The applier sets it to 0 and back to 1 inside its own transaction, so no other writer can ever see it off.
 - **Do not write `INSERT OR IGNORE` in a trigger.** When the outer statement is `INSERT OR REPLACE` (grades, descriptors), SQLite applies *its* conflict policy inside the trigger. Hence `WHERE NOT EXISTS`.
 - **`REPLACE` fires no delete trigger** unless `recursive_triggers` is on. That is harmless here, because the insert trigger marks the same key. It holds only for tables without children, which is the existing rule in the code.
-- **Cascaded deletes do fire triggers**, checked with SQLite 3.55 on the desktop. S0 repeats this on Android API 26, iOS and the web driver.
+- **Cascaded deletes do fire triggers**, checked with SQLite 3.55 on the desktop. S0 repeats this on Android API 29, iOS and the web driver.
 - Triggers on `criterion`, `custom_level` and `descriptor` mark the **rubric**, not themselves.
 - **SQLDelight observers:** cascades notify only the tables a statement names. The applier deletes children explicitly, child first, as `StudentDaoImpl.deleteStudent` does, and the engine notifies `syncable` itself after a commit.
 - Trigger syntax must stay within SQLite 3.18.
@@ -510,7 +510,7 @@ A first probe ran on 2026-12-26 with the RTDB emulator 4.11.2 over REST. It is *
 | **401 body: expired token vs. rules violation** | **open**: the emulator accepts expired tokens. Test against a real instance |
 | **SSE through Ktor on all four targets**, reconnect, `auth_revoked` | open |
 | **Order of timestamps vs. commits** in production; is 10 s overlap enough? | open |
-| Triggers on cascades, `SAVEPOINT`, immediate FK errors on Android API 26, iOS, web driver | open |
+| Triggers on cascades, `SAVEPOINT`, immediate FK errors on Android API 29, iOS, web driver | open |
 | `/shared` rules from [`sharing.md`](sharing.md) §4 | open |
 
 **No-go:** if production does not evaluate a multi-path `PATCH` as the emulator does, the rev and ack scheme falls, and `SyncTransport` needs a small server function in front of RTDB.
