@@ -1,0 +1,14 @@
+<!doctype html><body><script>
+const report = m => fetch('/report', { method: 'POST', body: String(m) });
+for (const k of ['log', 'warn', 'error']) console[k] = (...a) => report('console.' + k + ' ' + a.join(' ').slice(0, 300));
+onerror = m => report('onerror ' + m);
+const w = new Worker('probe.js'); w.onmessage = e => { report(e.data); const s = document.createElement('script'); s.src = 'spike.js'; s.onload = run; document.body.append(s); }; w.postMessage(1);
+async function run() {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  while (typeof spike !== 'function') await sleep(100);
+  await spike('open', 'PauseOnHidden,Delete');
+  report('visibility ' + document.visibilityState + ' focus ' + document.hasFocus());
+  report(await Promise.race([spike('query', 'SELECT sqlite_version()').then(String, e => 'ERR ' + e), sleep(15000).then(() => 'TIMEOUT')]));
+  report('DONE');
+}
+</script><pre id="log"></pre></body>
