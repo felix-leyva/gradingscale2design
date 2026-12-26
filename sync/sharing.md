@@ -1,6 +1,6 @@
 # Sharing grade scales and rubrics: public copies
 
-> Status: draft v0.3, 2026-12-26 (sharing without signing in; spike S0 results) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
+> Status: draft v0.4, 2026-12-26 (sharing without signing in; spike S0 results; rules completed in gradingscale2#126) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
 > Answers **Q9** of [`sync-options.md`](sync-options.md) ("is an export/sharing feature planned?"): yes. Felix, 2026-12-26: teachers share a grade scale or a rubric as a **copy**, findable by country (city optional), later also via a link that opens the app.
 > Builds on the canonical decisions in `sync-options.md` §0.1 and [`sync-engine-architecture.md`](sync-engine-architecture.md): RTDB via REST in `europe-west1` (Blaze), with the public catalogue moving to that instance. It also takes into account review findings B1 (key encoding) and B2 (seeded scale ids) from [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md).
 
@@ -15,7 +15,7 @@
 
 ## 2. Model
 
-- **Share** = immutable snapshot + metadata, identified by `shareId`, a client-generated UUID. In links it is encoded as 22 characters of base64url (`3q2-7wAAQJmZ8Q2qVb1aWg`). That encoding is key-safe for RTDB (no `. $ # [ ] /`; see review B1).
+- **Share** = immutable snapshot + metadata, identified by `shareId`, a client-generated UUID. It is written as 22 characters of base64url (`3q2-7wAAQJmZ8Q2qVb1aWg`), in links and as the key in the database; the rules refuse any other form. That encoding is key-safe for RTDB (no `. $ # [ ] /`; see review B1).
 - **Shared rubric** = rubric structure (rubric + criteria tree + custom levels + descriptors) **plus its grade scale embedded**. A rubric is unusable without its scale. If that scale was itself imported from a share, `gradeScaleShareId` is kept too.
 - **Import** = a new local copy with **new local ids** and `source_share_id = shareId` (provenance). It then syncs like any user-created item. Colleagues' copies are independent of each other and of the original.
 - **Stop sharing** removes the item from search and links. Copies already imported stay with the people who imported them.
@@ -38,14 +38,36 @@
     listed: true                             // false = only reachable by link (phase 2)
     curated?: true                           // official entries (migrated catalogue, see §7)
   index/gradeScales/{shareId}     small search entry, only when listed
-  index/rubrics/{shareId}         { country, name, city, subject, nameKey, cityKey, subjectKey, count, createdAt }
+  index/rubrics/{shareId}         { country, name, city?, subject?, nameKey?, cityKey?, subjectKey?,
+                                    count?, levelCount?, createdAt }
   owners/{shareId}: uid           private; rules use it for delete; readable only by its owner
-  reports/{shareId}/{uid}: { reason, at }
-  byOwner/{uid}/{shareId}         { type, name }: the owner's list "My shared items"; readable only by that uid
+  reports/{shareId}/{uid}         { reason, at }: at most one per user and version of the item
+  byOwner/{uid}/{shareId}         { type, name, country, city?, createdAt }: the owner's list "My shared items";
+                                  readable only by that uid
   rate/{uid}                      { at, id }: rate limit
-  pending/{shareId}               anonymous shares waiting for review; not readable by clients (§4)
+  pending/{shareId}               the index entry plus type: anonymous shares waiting for review; not readable by
+                                  clients (§4)
 /config/sharing                   { enabled, anonymousEnabled }: kill switches
 ```
+
+`{shareId}` is the 22-character code of §2. The rules accept the named fields only, with these limits:
+
+| Field | Limit |
+|---|---|
+| `payload` | 200,000 characters, counted as UTF-16 units like Kotlin's `String.length` (an emoji counts 2) |
+| `v` | whole number, 1 or more. A reader treats a higher `v` than its own as "update the app" |
+| `name` | 120 characters. The rules accept an empty name, so the form has to require one |
+| `country` | two capital letters |
+| `city`, `subject`, `sharedBy` | 80 characters each |
+| `language` | 35 characters |
+| `gradeCount`, `criteriaCount`, `levelCount` | numbers. Optional and not checked against the payload, so a reader copes with a missing or wrong one |
+| `nameKey`, `cityKey`, `subjectKey` | 120 characters each; the client cuts them after stripping accents, which can lengthen a text |
+| `reason` | 500 characters: a short code (for example `person`), never the translated text |
+| `owners/{shareId}` | 128 characters |
+
+`count` in an entry is `criteriaCount` of a rubric or `gradeCount` of a grade scale.
+
+**Reports.** A report needs an item that already exists and the server time as `at`. The same user can report an id again only when it holds a newer item than their report. Nobody can delete a report.
 
 **Search.**
 - Query: `GET /shared/v1/index/rubrics.json?orderBy="country"&equalTo="DE"` (needs `.indexOn: ["country"]`).
@@ -57,78 +79,168 @@
 
 **Publish.**
 - One multi-path `PATCH` on `/shared/v1` (atomic): `items/{id}`, `index/{type}/{id}` (signed in) or `pending/{id}` (anonymous, §4), `owners/{id}`, `byOwner/{uid}/{id}` and `rate/{uid}`. `{type}` is `gradeScales` or `rubrics`.
+- `index` or `pending` and `byOwner` are built from the same `meta` as the item. The rules refuse an entry that says something else, or leaves out a city or subject the item has.
 - The rules of §4 passed spike S0 after one change on `items` (§4). The emulator ran them as they are; the real test instance ran a part, before that change (architecture §11.2).
 
-**Stop sharing.** A multi-path delete of `items`, `index`, `pending`, `owners` and `byOwner`.
+**Stop sharing.** One multi-path delete of `items/{id}`, `index/gradeScales/{id}`, `index/rubrics/{id}`, `pending/{id}`, `owners/{id}` and `byOwner/{uid}/{id}`. Naming both index types is allowed, so the request does not depend on the type. `owners/{id}` cannot go before the item. If the item is already gone (removed by an admin who left the owner's entries), this request is refused: remove only `byOwner/{uid}/{id}` and `owners/{id}`.
 
 **Who can stop sharing.** Only the uid that shared.
 
 - A **signed-in** owner can do it from any device.
 - An **anonymous** owner can do it only from the install that shared. Reinstalling, clearing browser data or changing phones loses the anonymous uid (and app data is kept out of OS backups), so the item stays public until Felix removes it on request.
-- On **sign-in**, the app hands its anonymous shares over to the account: with the still valid anonymous token it sets `owners/{id}` to the new uid and moves the `byOwner` entry, in one `PATCH` (the rules let the current owner do this). This needs no account linking. It happens before the anonymous session is dropped; if it fails, the shares stay with the anonymous uid.
+- On **sign-in**, the app hands its anonymous shares over to the account: with the still valid anonymous token it sets `owners/{id}` to the new uid and moves the `byOwner` entry, in one `PATCH` (the rules let the current owner do this). The new `byOwner` entry is the old one as it was read, with its numeric `createdAt`. Before that, the app checks which items still exist (`items/{id}/createdAt`) and hands over only those: for the others it sends neither `owners` nor `byOwner`, because an entry has to equal its item (§4) and one refused path refuses the whole request. If an item disappears in between, it checks again and repeats. This needs no account linking. It happens before the anonymous session is dropped; if it fails, the shares stay with the anonymous uid.
 - The desktop app must **persist** its anonymous session (today it is in memory, so every start is a new user).
 - Anonymous accounts must never be cleaned up automatically in Firebase Auth, or their shares are orphaned.
 
 ## 4. Security rules sketch
 
-These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2). The two clauses on deleting and creating `items`, added in the review of S0, ran on the emulator only.
+These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2). Everything added since then ran on the emulator only: the two clauses on deleting and creating `items` (review of S0), and the field rules, the comparison of entries, the item a report needs and the guard on `owners` (gradingscale2#126).
 
 ```json
-{ "rules": {
-  "config": { "sharing": { ".read": "auth != null" } },
-  "shared": { "v1": {
-    "items": { "$id": {
-      ".read": "auth != null",
-      ".write": "auth != null && ((!data.exists() && newData.exists() && !root.child('shared/v1/index/gradeScales/' + $id).exists() && !root.child('shared/v1/index/rubrics/' + $id).exists() && !root.child('shared/v1/pending/' + $id).exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && !newData.parent().parent().child('index/gradeScales/' + $id).exists() && !newData.parent().parent().child('index/rubrics/' + $id).exists() && !newData.parent().parent().child('pending/' + $id).exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
-      ".validate": "newData.hasChildren(['type','meta','payload','v','createdAt','listed']) && newData.child('createdAt').val() === now && newData.child('type').val().matches(/^(gradeScales|rubrics)$/) && newData.child('payload').isString() && newData.child('payload').val().length <= 200000 && newData.child('meta/country').val().matches(/^[A-Z]{2}$/) && newData.child('meta/name').isString() && newData.child('meta/name').val().length <= 120 && (!newData.child('meta/city').exists() || newData.child('meta/city').val().length <= 80) && !newData.child('curated').exists() && (auth.token.firebase.sign_in_provider !== 'anonymous' || newData.child('listed').val() === false)"
-    } },
-    "index": { "$type": { ".read": "auth != null", ".indexOn": ["country"],
-      "$id": {
-        ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.parent().parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().parent().child('items/' + $id + '/type').val() === $type))",
-        ".validate": "newData.hasChildren(['country','name','createdAt']) && newData.child('country').val().matches(/^[A-Z]{2}$/) && newData.child('name').isString() && newData.child('name').val().length <= 120",
-        "$f": { ".validate": "$f.matches(/^(country|name|city|subject|nameKey|cityKey|subjectKey|count|createdAt)$/) && (newData.isNumber() || newData.val().length <= 120)" }
-      } } },
-    "pending": { "$id": {
-      ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && newData.parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().child('items/' + $id + '/type').val() === newData.child('type').val()))",
-      ".validate": "newData.hasChildren(['type','country','name','createdAt']) && newData.child('name').isString() && newData.child('name').val().length <= 120",
-      "$f": { ".validate": "$f.matches(/^(type|country|name|city|subject|nameKey|cityKey|subjectKey|count|createdAt)$/) && (newData.isNumber() || newData.val().length <= 120)" }
-    } },
-    "owners": { "$id": {
-      ".read": "auth != null && data.val() === auth.uid",
-      ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().child('items/' + $id).exists()) || data.val() === auth.uid)",
-      ".validate": "newData.isString()"
-    } },
-    "byOwner": { "$uid": { ".read": "auth != null && auth.uid === $uid",
-      "$id": {
-        ".write": "auth != null && ((!newData.exists() && auth.uid === $uid) || (newData.exists() && newData.parent().parent().parent().child('owners/' + $id).val() === $uid && (auth.uid === $uid || root.child('shared/v1/owners/' + $id).val() === auth.uid)))",
-        ".validate": "newData.hasChildren(['type','name']) && newData.child('name').val().length <= 120"
-      } } },
-    "rate": { "$uid": { ".write": "auth != null && auth.uid === $uid && newData.exists()",
-      ".validate": "newData.child('at').val() === now && newData.child('id').isString()" } },
-    "reports": { "$id": { "$uid": { ".write": "auth != null && auth.uid === $uid && !data.exists()", ".validate": "newData.child('reason').isString() && newData.child('reason').val().length <= 500" } } }
-  } }
-} }
+{
+  "rules": {
+    "config": {
+      "sharing": { ".read": "auth != null" }
+    },
+    "shared": {
+      "v1": {
+        "items": {
+          "$id": {
+            ".read": "auth != null",
+            ".write": "auth != null && ((!data.exists() && newData.exists() && !root.child('shared/v1/index/gradeScales/' + $id).exists() && !root.child('shared/v1/index/rubrics/' + $id).exists() && !root.child('shared/v1/pending/' + $id).exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && !newData.parent().parent().child('index/gradeScales/' + $id).exists() && !newData.parent().parent().child('index/rubrics/' + $id).exists() && !newData.parent().parent().child('pending/' + $id).exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
+            ".validate": "newData.getPriority() === null && $id.matches(/^[A-Za-z0-9_-]{22}$/) && newData.hasChildren(['type', 'meta', 'payload', 'v', 'createdAt', 'listed'])",
+            "type": { ".validate": "newData.getPriority() === null && newData.val().matches(/^(gradeScales|rubrics)$/)" },
+            "meta": {
+              ".validate": "newData.getPriority() === null && newData.hasChildren(['country', 'name'])",
+              "country": { ".validate": "newData.getPriority() === null && newData.val().matches(/^[A-Z]{2}$/)" },
+              "name": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120" },
+              "city": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 80" },
+              "subject": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 80" },
+              "sharedBy": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 80" },
+              "language": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 35" },
+              "gradeCount": { ".validate": "newData.getPriority() === null && newData.isNumber()" },
+              "criteriaCount": { ".validate": "newData.getPriority() === null && newData.isNumber()" },
+              "levelCount": { ".validate": "newData.getPriority() === null && newData.isNumber()" },
+              "$other": { ".validate": false }
+            },
+            "payload": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 200000" },
+            "v": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0" },
+            "createdAt": { ".validate": "newData.getPriority() === null && newData.val() === now" },
+            "listed": { ".validate": "newData.getPriority() === null && newData.isBoolean() && (auth.token.firebase.sign_in_provider !== 'anonymous' || newData.val() === false)" },
+            "$other": { ".validate": false }
+          }
+        },
+        "index": {
+          "$type": {
+            ".read": "auth != null",
+            ".indexOn": ["country"],
+            "$id": {
+              ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.parent().parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().parent().child('items/' + $id + '/type').val() === $type))",
+              ".validate": "newData.getPriority() === null && newData.hasChildren(['country', 'name', 'createdAt']) && newData.child('city').val() === newData.parent().parent().parent().child('items/' + $id + '/meta/city').val() && newData.child('subject').val() === newData.parent().parent().parent().child('items/' + $id + '/meta/subject').val()",
+              "country": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/meta/country').val()" },
+              "name": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/meta/name').val()" },
+              "city": { ".validate": "newData.getPriority() === null && newData.isString()" },
+              "subject": { ".validate": "newData.getPriority() === null && newData.isString()" },
+              "nameKey": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120" },
+              "cityKey": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120" },
+              "subjectKey": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120" },
+              "count": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() === ($type === 'rubrics' ? newData.parent().parent().parent().parent().child('items/' + $id + '/meta/criteriaCount').val() : newData.parent().parent().parent().parent().child('items/' + $id + '/meta/gradeCount').val())" },
+              "levelCount": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/meta/levelCount').val()" },
+              "createdAt": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/createdAt').val()" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "pending": {
+          "$id": {
+            ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && newData.parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().child('items/' + $id + '/type').val() === newData.child('type').val()))",
+            ".validate": "newData.getPriority() === null && newData.hasChildren(['type', 'country', 'name', 'createdAt']) && newData.child('city').val() === newData.parent().parent().child('items/' + $id + '/meta/city').val() && newData.child('subject').val() === newData.parent().parent().child('items/' + $id + '/meta/subject').val()",
+            "type": { ".validate": "newData.getPriority() === null && newData.isString()" },
+            "country": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().child('items/' + $id + '/meta/country').val()" },
+            "name": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().child('items/' + $id + '/meta/name').val()" },
+            "city": { ".validate": "newData.getPriority() === null && newData.isString()" },
+            "subject": { ".validate": "newData.getPriority() === null && newData.isString()" },
+            "nameKey": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120" },
+            "cityKey": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120" },
+            "subjectKey": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120" },
+            "count": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() === (newData.parent().child('type').val() === 'rubrics' ? newData.parent().parent().parent().child('items/' + $id + '/meta/criteriaCount').val() : newData.parent().parent().parent().child('items/' + $id + '/meta/gradeCount').val())" },
+            "levelCount": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() === newData.parent().parent().parent().child('items/' + $id + '/meta/levelCount').val()" },
+            "createdAt": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().child('items/' + $id + '/createdAt').val()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "owners": {
+          "$id": {
+            ".read": "auth != null && data.val() === auth.uid",
+            ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().child('items/' + $id).exists()) || (data.val() === auth.uid && (newData.exists() || !newData.parent().parent().child('items/' + $id).exists())))",
+            ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 128"
+          }
+        },
+        "byOwner": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            "$id": {
+              ".write": "auth != null && ((!newData.exists() && auth.uid === $uid) || (newData.exists() && newData.parent().parent().parent().child('owners/' + $id).val() === $uid && (auth.uid === $uid || root.child('shared/v1/owners/' + $id).val() === auth.uid)))",
+              ".validate": "newData.getPriority() === null && newData.hasChildren(['type', 'country', 'name', 'createdAt']) && newData.child('city').val() === newData.parent().parent().parent().child('items/' + $id + '/meta/city').val()",
+              "type": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/type').val()" },
+              "country": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/meta/country').val()" },
+              "name": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/meta/name').val()" },
+              "city": { ".validate": "newData.getPriority() === null && newData.isString()" },
+              "createdAt": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/createdAt').val()" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "rate": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists()",
+            ".validate": "newData.getPriority() === null && newData.hasChildren(['at', 'id']) && newData.child('at').val() === now",
+            "at": { ".validate": "newData.getPriority() === null" },
+            "id": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 22" },
+            "$other": { ".validate": false }
+          }
+        },
+        "reports": {
+          "$id": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shared/v1/items/' + $id).exists() && (!data.exists() || data.child('at').val() < root.child('shared/v1/items/' + $id + '/createdAt').val())",
+              ".validate": "newData.getPriority() === null && newData.hasChildren(['reason', 'at']) && newData.child('at').val() === now",
+              "reason": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 500" },
+              "at": { ".validate": "newData.getPriority() === null" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+    }
+  }
+}
 ```
 
 - **Immutable:** an item can only be created or deleted (by its owner), never changed. "Replace my earlier share" publishes new and deletes old.
+- **Named fields only:** every node lists its fields, each with its own limit (§3), and `$other` refuses the rest. That also refuses `curated` from a client.
+- **No priorities:** every `.validate` refuses an RTDB priority. It is stored beside a value, in any size, and `$other` does not see it.
+- **An entry equals its item:** `index`, `pending` and `byOwner` show the item's country, name, city, subject and `createdAt`, and the counts if they have them. Not compared are the three search keys (rules cannot strip accents) and the counts against the payload (rules cannot read it).
+- **The owner entry stays while the item exists.** The owner can hand it over, not delete it. This prevents an accident only: rules cannot tell whether the uid written there exists.
 - **An item goes only with its entries:** it can be deleted only in a request that also removes its `index` and `pending` entries, and no item is created while such an entry exists under its id. Without the two clauses, an anonymous owner could delete an approved item and publish other content under the same id, which the search entry then showed without review (found in the review of S0, 2026-12-26).
-- **Takedown:** remove `items`, `index`, `pending`, `owners` and `byOwner` together. An `index` or `pending` entry left behind blocks a new item under that id.
-- **Curated entries** are written only by Felix (console or Admin SDK, which bypass rules). Clients cannot set `curated`.
+- **Takedown** (admin): remove `items/{id}`, `index/{type}/{id}`, `pending/{id}`, `owners/{id}`, `byOwner/{uid}/{id}` and `reports/{id}` together; read the uid from `owners/{id}` first. An `index` or `pending` entry left behind blocks a new item under that id. Reports left behind are inherited by a later item under it. `owners` and `byOwner` left behind make a hand-over that includes them fail (§3).
+- **Curated entries** are written only by Felix (console or Admin SDK, which bypass rules). Clients cannot set `curated`. They use the same id form and have a `createdAt` too, because reports compare with it.
 
 **Review before search** (Felix, 2026-12-26). What an anonymous user shares appears in search **only after Felix approves it**. What a signed-in user shares appears at once.
 
 - Anonymous publish writes `pending/{shareId}` (the future search entry plus `type`) instead of `index/…`, with `listed: false`. The rules refuse an index entry or `listed: true` from an anonymous session.
-- Clients cannot read `pending`. Felix reviews with a small Admin SDK script on his computer. **Approve:** write `index/{type}/{id}`, set `items/{id}/listed: true`, delete `pending/{id}`. **Reject:** delete `items`, `owners`, `byOwner` and `pending`. A script is enough; no moderator view in the app (Felix, 2026-12-26).
+- Clients cannot read `pending`. Felix reviews with a small Admin SDK script on his computer. The script shows `meta` **and** `payload` of the item, not only the pending entry: the entry says nothing about the content. **Approve:** if the item's `createdAt` is still the one shown, write `index/{type}/{id}` built from the item, set `items/{id}/listed: true`, delete `pending/{id}`. **Reject:** the takedown above. A script is enough; no moderator view in the app (Felix, 2026-12-26).
+- The script also lists items with `listed: false` and no `pending` entry: the rules do not require one, and the owner may delete it. Such an item is not in search.
+- When it lists reports, it ignores those older than the item's `createdAt`: they are about an earlier item under that id.
 - The app shows "Waiting for review" while its own item has no index entry, and drops it from "My shared items" if the item is gone.
 - Until approval the item can be read only by someone who knows its id, which no screen hands out. Phase 2 links must not be offered for unapproved items.
 - Handing shares over at sign-in does not approve them: they stay pending until Felix decides.
 
-**Required before any deploy** (found in the review of S0; not in the rules yet; owner gradingscale2#126). The emulator accepts all of this today:
+**Before the first deploy:**
 
-- `items` (also inside `meta`), `reports`, `rate` and `byOwner` need a `$other` validate whitelist and size limits: unknown fields of any size are stored.
-- A report must be accepted only for an existing item: today any id takes one.
-- `owners/{id}` needs a length limit.
-- The review script must check that the item is still the version it showed (for example `createdAt`): an id is free again after a full removal.
+- Felix sets `/config/sharing/enabled` to `false`. A missing switch means "on", so publishing would otherwise be open to every client the moment the rules are there.
+- The review script checks that the item is still the version it showed (`createdAt`): an id is free again after a full removal (gradingscale2#140).
+- A real instance has not run the rules of gradingscale2#126 yet; string lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
 
 The list for `/accountState` and `/users` is in architecture §6.4 (owner gradingscale2#108).
 
@@ -136,8 +248,8 @@ The list for `/accountState` and `/users` is in architecture §6.4 (owner gradin
 
 - one item per 30 s and per uid, and only one item per request;
 - no search, pending or owner entry without an item;
-- payload at most 200,000 characters, short `meta` fields;
-- `anonymousEnabled: false` stops anonymous publishing within seconds;
+- payload at most 200,000 characters, short `meta` fields, nothing else stored (§3);
+- `anonymousEnabled: false` stops anonymous publishing within seconds, `enabled: false` all of it. A missing switch means "on". Stop sharing works while they are off;
 - "Report" on every item; Felix removes it.
 
 If the queue is flooded: publish through a Cloud Function (Blaze) that limits by address, and Firebase App Check (not yet checked whether it covers RTDB **REST** and the desktop app).
@@ -189,8 +301,8 @@ If the queue is flooded: publish through a Cloud Function (Blaze) that limits by
 - **Share form:**
   - Country (**required**, picker, pre-filled from the device locale).
   - City (optional).
-  - Name (pre-filled, editable).
-  - Subject (optional, rubrics).
+  - Name (required, pre-filled, editable, at most 120 characters).
+  - Subject (optional, rubrics). A rubric's own subject has no limit in the app, so a pre-filled one longer than 80 characters is cut or refused.
   - Optional "shared by" text (no author name by default).
   - Phase 2: "Public in search" / "Only people with the link".
   - Copy notice: "You're sharing a copy. Later changes to your rubric won't change the shared copy." Plus "Visible to everyone; don't include student names."
@@ -201,7 +313,7 @@ If the queue is flooded: publish through a Cloud Function (Blaze) that limits by
 - **My shared items:** list with date, "Copy link" (phase 2), "Stop sharing" (confirm: "Colleagues keep the copies they already imported").
 - **Report** on the preview.
 - **Offline:** share/search/import show an offline state. Nothing is queued.
-- **Errors:** rate limit ("Please wait a moment before sharing again"), app too old for this item, item no longer shared (link to a deleted share).
+- **Errors:** rate limit ("Please wait a moment before sharing again"), too long to share (§3, checked before sending; leaving out the descriptors is the way out), app too old for this item, item no longer shared (link to a deleted share).
 
 ## 9. Tickets
 
