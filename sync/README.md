@@ -17,7 +17,7 @@ Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: thi
 | # | Document | What it holds | Status |
 |---|---|---|---|
 | 1 | [`sync-options.md`](sync-options.md) | Options compared, **decisions (§0.1)**, recommended architecture, auth per platform, rules sketch, risks, **§9 Facts the UX design needs**, research on desktop sign-in (§11) and web SQLite (§12) | canonical, 2026-12-25 |
-| 2 | [`sync-engine-architecture.md`](sync-engine-architecture.md) | The engine mechanism: syncables, lifecycle, worker, applier, deletes, local-only mode, migrations (§14), backups (§15). Diagrams: artifact https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt | draft v0.3, **must become v0.4** (see review) |
+| 2 | [`sync-engine-architecture.md`](sync-engine-architecture.md) | The engine mechanism: syncables, lifecycle, worker, applier, deletes, local-only mode, migrations (§14), backups (§15), where each review finding went (§17). Current diagrams are at its end; the artifact https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt still shows v0.3 | draft v0.4, 2026-12-26: review incorporated, three proposals wait for Felix (§16) |
 | 3 | [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) | Independent review: 6 blockers, 12 major findings, what to test in the spike, the proposed changes for v0.4 | **binding**: its blockers come before any ticket |
 | 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.1, 2026-12-26 |
 | – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
@@ -40,8 +40,8 @@ UX of sync (sign-in, status in the bars, offline states) is designed in a separa
 
 The design is **not ready for implementation tickets yet** (review verdict). Order of work:
 
-1. **Update `sync-engine-architecture.md` to v0.4** with the review's changes: key encoding, ack/nonce confirmation + UNKNOWN state, never-stuck applier, rubric structure as one unit + reconcile pass, full-field writes, change capture by triggers, no tombstone compaction, auth hardening.
-2. **Spike S0 on the Firebase RTDB emulator:** rule semantics of multi-path PATCH, key encoding, 401 bodies, SSE on all 4 targets. This is the go/no-go for the rev-in-rules scheme. Include the `/shared` rule questions from `sharing.md` §4.
+1. **Done (2026-12-26), answers pending:** `sync-engine-architecture.md` is v0.4, with the review's changes: key encoding, ack/nonce confirmation + UNKNOWN state, never-stuck applier, rubric structure as one unit + reconcile pass, full-field writes, change capture by triggers, no tombstone compaction, auth hardening.
+2. **Spike S0 on the Firebase RTDB emulator:** rule semantics of multi-path PATCH, key encoding, 401 bodies, SSE on all 4 targets. This is the go/no-go for the rev-in-rules scheme. Include the `/shared` rule questions from `sharing.md` §4. A first probe of the rules passed; the architecture §11.2 lists what is still open.
 3. **Spike web SQLite** (OPFS driver, multi-tab, migration of existing `localStorage` data).
 4. **Local migrations** before any sync: deterministic ids for seeded scales (B2), synced sort keys (M11), `source_share_id`.
 5. Only then: **write tickets** in `features/sync/tickets/`, in the same format as `../grading-rubric/tickets/`. Small, ordered, each with "what" and "done when", the "how" linked to the spec.
@@ -57,9 +57,10 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
 - From `sync-engine-architecture.md` §16:
   - **Q-C** keep confirmed syncables 24 h?
   - **Q-D** per-row "not synced" badges?
-  - **Q-E** "delete wins" or "later action wins"?
+  - **Q-E** (blocking) "delete wins" or "later action wins"? What about a class that another device has just used?
+  - **Q-R** (blocking, new) the same rubric edited offline on two devices: merge by part, last one wins, or keep both?
 - From the review:
-  - Android `allowBackup` / iOS backup exclusion (M9).
+  - **Q-B1** (blocking) Android `allowBackup` / iOS backup exclusion (M9).
   - Provider linking UX (M8).
   - DPIA for minors' data.
 - From `sharing.md` §10:
