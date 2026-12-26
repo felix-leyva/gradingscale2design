@@ -541,7 +541,7 @@ Sign-in per platform is described in `sync-options.md` §6 and §11. The engine 
 
 - The device id is stored **outside** OS backups (`noBackupFilesDir`, Keychain `ThisDeviceOnly`) and, as a copy, in `sync_state`. If the two differ, the database was restored or cloned.
 - A restored database is an **old copy**. The device takes a new id, drops the batch in flight and downloads everything. A dirty row is kept only if the server still has the rev it was based on; otherwise the server wins, because the original phone probably sent that change long ago.
-- **Today** the Android manifest does not set `allowBackup`, whose default is on. So the database with pupil names is already copied to the user's Google account. **(proposed, Q-B1)** Exclude the database from Android and iOS backups now, before sync ships.
+- **Today** the Android manifest does not set `allowBackup`, whose default is on. So the database with pupil names may already be in the user's Google backup. **(proposed, Q-B1)** Exclude the database from Android and iOS backups and phone-to-phone transfers now, before sync ships. The work is described in [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91).
 
 ### 13.3 Deleting the account (M6)
 
@@ -627,7 +627,7 @@ The third layer of v0.3, versioned syncable payloads with upcasters, is **gone**
 
 - **Q-E: delete against edit.** Proposal: delete wins, except that a class with evaluations comes back (§7.1, §7.2). Alternatives: delete always wins, including the evaluation and its grades; or the later action wins, which depends on device clocks.
 - **Q-R: the same rubric edited offline on two devices** (new in v0.4). Proposal: merge by part; if both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (§7.3, §7.4). Alternatives: the later sync replaces the whole rubric; or keep both versions as two rubrics.
-- **Q-B1: OS backups.** Proposal: exclude the database from Android and iOS backups now (§13.2). The cost: without an account, a new phone starts empty.
+- **Q-B1: OS backups.** Proposal: exclude the database from Android and iOS backups now (§13.2). The cost: without an account, a new phone starts empty. [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91) records this as the owner's decision of 2026-12-26; it moves to "Decided" once Felix confirms it here.
 
 **Not blocking:**
 

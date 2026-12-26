@@ -60,7 +60,7 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
   - **Q-E** (blocking) "delete wins" or "later action wins"? What about a class that another device has just used?
   - **Q-R** (blocking, new) the same rubric edited offline on two devices: merge by part, last one wins, or keep both?
 - From the review:
-  - **Q-B1** (blocking) Android `allowBackup` / iOS backup exclusion (M9).
+  - **Q-B1** (blocking) Android `allowBackup` / iOS backup exclusion (M9). Ticket [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91) already describes it as decided; confirmation pending.
   - Provider linking UX (M8).
   - DPIA for minors' data.
 - From `sharing.md` §10:
