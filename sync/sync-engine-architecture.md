@@ -424,7 +424,7 @@ The mode is stored in the same database as the data, so "whose data is this?" ca
 | `LocalOnly`, own data | empty | upload everything |
 | `LocalOnly`, own data | has data | ask: merge / use the account's data / cancel |
 | `Detached`, same uid | any | **resume**: revs and dirty marks are still there, so this is a normal sync. Not a new adoption |
-| `Detached`, **other** uid | any | the device's data belongs to someone else. Default: remove it and use the new account's data. Never merge by default |
+| `Detached`, **other** uid | any | the device's data belongs to someone else. Default (preselected): **go back**, so unsynced changes are not lost. The other choice removes it and uses the new account's data. Never merged |
 
 - **"Own data"** means rows the user created or changed. Untouched seeded scales do not count, and neither do tombstones on the server.
 - **Merging** marks every local row as dirty. If a key exists on both sides without a known rev:
@@ -434,7 +434,7 @@ The mode is stored in the same database as the data, so "whose data is this?" ca
   - both changed → the server keeps the key, and the local version is saved as a copy with a new id.
 - **Deduplication** follows the decided list: only identical grade scales and items with the same `source_share_id`. References in rubrics are moved to the scale that stays.
 
-**Signing out:** push what is pending if online, show the count of unsent changes, then *remove data from this device* (default) or *keep a copy* (→ `Detached`).
+**Signing out:** push what is pending if online, show the count of unsent changes, then *keep a copy* (preselected, → `Detached`) or *remove data from this device*.
 
 Anonymous Firebase users read the public catalogue and can **share** (Felix, 2026-12-26, [`sharing.md`](sharing.md)); they are still not a sync identity and have no access to `/users`. Before signing in replaces the anonymous session, the app hands its shares over to the account (`sharing.md` §3).
 
@@ -554,7 +554,7 @@ Tokens stay valid for up to an hour after the account is gone, and another devic
 
 1. Fresh sign-in. For Apple users, obtain what is needed to revoke the Apple token.
 2. Write `/accountState/{uid}/deleting`. From here on the rules refuse every write of every device.
-3. Ask whether to stop sharing the account's shared items (they are public copies and can stay); if so, remove them. Then delete `/users/{uid}`. Items that stay can no longer be withdrawn in the app.
+3. Ask whether to stop sharing the account's shared items (preselected: yes; they are public copies and can stay); if so, remove them. Then delete `/users/{uid}`. Items that stay can no longer be withdrawn in the app.
 4. Revoke the Apple token, then delete the Firebase account.
 5. Ask whether to keep or remove the local data.
 
