@@ -96,7 +96,7 @@ None of this is in the app's code yet.
 | 29 | [phone imported your own copy](screens/v2/29-phone-imported-your-own-copy.png) | Own copy, with where it came from | sharing §5, §8 |
 | 30 | [phone you already have this](screens/v2/30-phone-you-already-have-this.png) | Open mine, or import again | sharing §8 |
 | 31 | [phone report a shared item](screens/v2/31-phone-report-a-shared-item.png) | Three reasons; personal data first | sharing §8 |
-| 32 | [phone my shared items](screens/v2/32-phone-my-shared-items.png) | List with “Stop” | sharing §8 |
+| 32 | [phone my shared items](screens/v2/32-phone-my-shared-items.png) | List with “Stop”; says that imported copies stay | sharing §8 |
 | 33 | [phone stop sharing](screens/v2/33-phone-stop-sharing.png) | Imported copies stay | sharing §8 |
 
 ### Desktop, web and dark
