@@ -1,6 +1,6 @@
 # UX of accounts, sync and sharing
 
-> Status: draft v0.1, 2026-12-26. "Sync · v1" is approved; everything under "v2" is a proposal waiting for Felix's review.
+> Status: v1.0, 2026-12-26. "Sync · v1" and the v2 screens are approved (Felix).
 > Written against architecture v0.4. No tickets yet: they come after this review.
 
 ## 1. Where the designs are
@@ -8,9 +8,9 @@
 | Canvas | Holds | Status |
 |---|---|---|
 | [Grading Rubric – Phone & Desktop, page "Sync · v1"](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) | 18 screens: sign-in, first sync, status, offline, expired sign-in, sign-out | **Approved without changes** (Felix, 2026-12-26) |
-| [GradingScale – Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) | 43 screens: what v1 does not cover, and new versions of v1 screens 02, 06 and 13 | Proposal |
+| [GradingScale – Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) | 43 screens: what v1 does not cover, and new versions of v1 screens 02, 06 and 13 | **Approved** (Felix, 2026-12-26) |
 
-Pictures of every screen are in [`screens/`](screens/), so tickets can link to one. If a picture and its canvas differ, the canvas is newer. **Where a v2 screen replaces a v1 screen, v2 counts once it is approved.**
+Pictures of every screen are in [`screens/`](screens/), so tickets can link to one. If a picture and its canvas differ, the canvas is newer. **Where a v2 screen replaces a v1 screen, v2 counts.**
 
 None of this is in the app's code yet.
 
@@ -49,7 +49,7 @@ None of this is in the app's code yet.
 | 17 | [dark phone editing change from another device](screens/v1/17-dark-phone-editing-change-from-another-device.png) | Dark version of 08 |  |
 | 18 | [dark desktop account panel](screens/v1/18-dark-desktop-account-panel.png) | Dark version of 11 |  |
 
-## 4. v2 (proposal)
+## 4. v2 (approved)
 
 ### Accounts
 
@@ -127,12 +127,14 @@ None of this is in the app's code yet.
 
 ## 6. Differences with the other documents
 
-The screens and the architecture disagree here. The architecture is not edited by this document.
+Felix approved the screens on 2026-12-26, so these two choices hold and architecture §9 has to follow them.
 
-| Topic | Architecture v0.4 | Screens | Proposal |
-|---|---|---|---|
-| Sign out: preselected choice | §9: remove the data | v1 10: **keep** it | Align §9 with v1, because v1 is approved |
-| Device with another account's data | §9: default is to remove it | v2 08: default is **Go back** | Go back, because removing can lose changes that were never synced |
+| Topic | Architecture v0.4 §9 | Approved |
+|---|---|---|
+| Sign out: preselected choice | remove the data | **keep** it (v1 10) |
+| Device with another account's data | remove it by default | **Go back** is the default (v2 08), so that changes that were never synced are not lost |
+
+Also approved: "Also stop sharing" is ticked by default when the account is deleted (v2 09).
 
 ## 7. What the machinery must add
 
@@ -160,7 +162,9 @@ What follows from 5 (`sharing.md` v0.2):
 - **An anonymous share appears in search only after Felix approves it** (Felix, 2026-12-26). Account shares appear at once. Approval is a script; there is no moderator screen. A rejected item disappears from "My shared items".
 - The limits against spam are weak without an account.
 
-Still open: the review of the v2 screens themselves, and the two differences in section 6.
+## Open: contact address
+
+`contact@example.com` on v2 31 and 32 is a **placeholder**. Felix thinks he already has an address for the app and will look it up. Apple guideline 1.2 needs it before sharing is released.
 
 ## 9. Checked and not checked
 
