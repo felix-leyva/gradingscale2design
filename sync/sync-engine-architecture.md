@@ -305,7 +305,7 @@ What they enforce:
 - an app cannot overwrite a row of a newer schema;
 - a child needs living parents, so grades of a deleted student cannot appear (M1);
 - a client cannot hard-delete a row, only write a tombstone; the whole tree can go only after the deletion marker;
-- anonymous users have no access.
+- anonymous users have no access to `/users`. The public tree `/shared`, which they can write, has its own rules (`sharing.md` §4).
 
 The rubric unit hides criteria from the rules, so a grade for a removed criterion is accepted by the server and handled in §7.4.
 
@@ -436,7 +436,7 @@ The mode is stored in the same database as the data, so "whose data is this?" ca
 
 **Signing out:** push what is pending if online, show the count of unsent changes, then *remove data from this device* (default) or *keep a copy* (→ `Detached`).
 
-Anonymous Firebase users only read the public catalogue; they are not a sync identity.
+Anonymous Firebase users read the public catalogue and can **share** (Felix, 2026-12-26, [`sharing.md`](sharing.md)); they are still not a sync identity and have no access to `/users`. Before signing in replaces the anonymous session, the app hands its shares over to the account (`sharing.md` §3).
 
 ## 10. Local tables
 
@@ -553,7 +553,7 @@ Tokens stay valid for up to an hour after the account is gone, and another devic
 
 1. Fresh sign-in. For Apple users, obtain what is needed to revoke the Apple token.
 2. Write `/accountState/{uid}/deleting`. From here on the rules refuse every write of every device.
-3. Delete `/users/{uid}`.
+3. Ask whether to stop sharing the account's shared items (they are public copies and can stay); if so, remove them. Then delete `/users/{uid}`. Items that stay can no longer be withdrawn in the app.
 4. Revoke the Apple token, then delete the Firebase account.
 5. Ask whether to keep or remove the local data.
 

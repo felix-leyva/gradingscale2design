@@ -1,6 +1,6 @@
 # Sharing grade scales and rubrics: public copies
 
-> Status: draft v0.1, 2026-12-26 · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
+> Status: draft v0.2, 2026-12-26 (sharing without signing in) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
 > Answers **Q9** of [`sync-options.md`](sync-options.md) ("is an export/sharing feature planned?"): yes. Felix, 2026-12-26: teachers share a grade scale or a rubric as a **copy**, findable by country (city optional), later also via a link that opens the app.
 > Builds on the canonical decisions in `sync-options.md` §0.1 and [`sync-engine-architecture.md`](sync-engine-architecture.md): RTDB via REST in `europe-west1` (Blaze), with the public catalogue moving to that instance. It also takes into account review findings B1 (key encoding) and B2 (seeded scale ids) from [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md).
 
@@ -20,20 +20,19 @@
 - **Import** = a new local copy with **new local ids** and `source_share_id = shareId` (provenance). It then syncs like any user-created item. Colleagues' copies are independent of each other and of the original.
 - **Stop sharing** removes the item from search and links. Copies already imported stay with the people who imported them.
 - No student data is ever part of a share. Rubric descriptors are free text, so the share form says "visible to everyone".
-- **Sharing requires an account** (not anonymous). **Browsing and importing do not**: the anonymous session that already reads the catalogue is enough. Sharing is independent of the sync engine: it needs only Auth + REST, so it **can ship before full sync**, right after the account tickets.
+- **Sharing does not require signing in** (Felix, 2026-12-26): every anonymous user can write rubrics and grade scales and can share them. Browsing and importing do not require it either. The anonymous Firebase session that already reads the catalogue is the identity of the share. It is still **not** a sync identity: nothing under `/users` is open to it. Sharing needs only Auth + REST, so it **can ship before accounts and before sync**.
 
 ## 3. RTDB layout (EU instance, next to `/users`)
 
 ```
 /shared/v1/
   items/{shareId}                 full snapshot, read on preview/import
-    type: "gradeScale" | "rubric"
+    type: "gradeScales" | "rubrics"
     meta:    { country: "DE",        // ISO 3166-1 alpha-2, required
                city?: "München", name: "...", subject?: "...", sharedBy?: "...",
                language: "de", gradeCount | criteriaCount, levelCount }
-    payload: { ...same field names/codec as the sync entities, nested as one aggregate...,
-               gradeScale?: { ... },          // embedded for rubrics
-               gradeScaleShareId?: "..." }
+    payload: "<JSON>",                        // one string, so rules can limit its length: the sync codec's field names,
+                                             // nested as one aggregate; gradeScale embedded for rubrics, gradeScaleShareId?
     v: 1                                     // payload schema version (same gate idea as architecture §14)
     createdAt: {".sv":"timestamp"}
     listed: true                             // false = only reachable by link (phase 2)
@@ -42,8 +41,9 @@
   index/rubrics/{shareId}         { country, name, city, subject, nameKey, cityKey, subjectKey, count, createdAt }
   owners/{shareId}: uid           private; rules use it for delete; readable only by its owner
   reports/{shareId}/{uid}: { reason, at }
-/users/{uid}/shares/{shareId}     the owner's list "My shared items" (synced like other user rows)
-/users/{uid}/meta/lastShareAt     rate limit
+  byOwner/{uid}/{shareId}         { type, name }: the owner's list "My shared items"; readable only by that uid
+  rate/{uid}                      { at, id }: rate limit
+/config/sharing                   { enabled, anonymousEnabled }: kill switches
 ```
 
 **Search.**
@@ -55,42 +55,77 @@
   - Or move search to a real index (Algolia or Typesense) without touching `items`.
 
 **Publish.**
-- One multi-path `PATCH` at the root (atomic): `items/{id}`, `index/{type}/{id}` (if listed), `owners/{id}`, `/users/{uid}/shares/{id}` and `/users/{uid}/meta/lastShareAt`.
-- Root-level multi-path PATCH and its rule evaluation belong to the RTDB emulator spike (architecture S0).
+- One multi-path `PATCH` on `/shared/v1` (atomic): `items/{id}`, `index/{type}/{id}` (if listed), `owners/{id}`, `byOwner/{uid}/{id}` and `rate/{uid}`. `{type}` is `gradeScales` or `rubrics`.
+- The rules of §4 passed a probe on the RTDB emulator; S0 repeats it against production.
 
-**Stop sharing.** A multi-path delete of `items`, `index` and `owners`, plus the owner's `shares` row marked deleted.
+**Stop sharing.** A multi-path delete of `items`, `index`, `owners` and `byOwner`.
+
+**Who can stop sharing.** Only the uid that shared.
+
+- A **signed-in** owner can do it from any device.
+- An **anonymous** owner can do it only from the install that shared. Reinstalling, clearing browser data or changing phones loses the anonymous uid (and app data is kept out of OS backups), so the item stays public until Felix removes it on request.
+- On **sign-in**, the app hands its anonymous shares over to the account: with the still valid anonymous token it sets `owners/{id}` to the new uid and moves the `byOwner` entry, in one `PATCH` (the rules let the current owner do this). This needs no account linking. It happens before the anonymous session is dropped; if it fails, the shares stay with the anonymous uid.
+- The desktop app must **persist** its anonymous session (today it is in memory, so every start is a new user).
+- Anonymous accounts must never be cleaned up automatically in Firebase Auth, or their shares are orphaned.
 
 ## 4. Security rules sketch
 
+These rules passed a probe on the RTDB emulator 4.11.2 (18 checks, 2026-12-26).
+
 ```json
-"shared": { "v1": {
-  "items": { "$shareId": {
-    ".read": "auth != null",
-    ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((!data.exists() && newData.exists() && (!root.child('users/' + auth.uid + '/meta/lastShareAt').exists() || root.child('users/' + auth.uid + '/meta/lastShareAt').val() < now - 30000)) || (data.exists() && !newData.exists() && root.child('shared/v1/owners/' + $shareId).val() === auth.uid))",
-    ".validate": "!newData.exists() || (newData.hasChildren(['type','meta','payload','v','createdAt','listed']) && newData.child('createdAt').val() === now && newData.child('type').val().matches(/^(gradeScale|rubric)$/) && newData.child('meta/country').val().matches(/^[A-Z]{2}$/) && newData.child('meta/name').isString() && newData.child('meta/name').val().length <= 120 && (!newData.child('meta/city').exists() || newData.child('meta/city').val().length <= 80) && !newData.child('curated').exists())"
-  } },
-  "index": { "$type": { ".read": "auth != null", ".indexOn": ["country"],
-    "$shareId": { ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (root.child('shared/v1/owners/' + $shareId).val() === auth.uid || (!data.exists() && newData.parent().parent().parent().child('owners/' + $shareId).val() === auth.uid))" } } },
-  "owners": { "$shareId": {
-    ".read": "auth != null && data.val() === auth.uid",
-    ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && !newData.exists()))" } },
-  "reports": { "$shareId": { "$uid": { ".write": "auth != null && auth.uid === $uid" } } }
+{ "rules": {
+  "config": { "sharing": { ".read": "auth != null" } },
+  "shared": { "v1": {
+    "items": { "$id": {
+      ".read": "auth != null",
+      ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
+      ".validate": "newData.hasChildren(['type','meta','payload','v','createdAt','listed']) && newData.child('createdAt').val() === now && newData.child('type').val().matches(/^(gradeScales|rubrics)$/) && newData.child('payload').isString() && newData.child('payload').val().length <= 200000 && newData.child('meta/country').val().matches(/^[A-Z]{2}$/) && newData.child('meta/name').isString() && newData.child('meta/name').val().length <= 120 && (!newData.child('meta/city').exists() || newData.child('meta/city').val().length <= 80) && !newData.child('curated').exists()"
+    } },
+    "index": { "$type": { ".read": "auth != null", ".indexOn": ["country"],
+      "$id": {
+        ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && newData.parent().parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().parent().child('items/' + $id + '/type').val() === $type))",
+        ".validate": "newData.hasChildren(['country','name','createdAt']) && newData.child('country').val().matches(/^[A-Z]{2}$/) && newData.child('name').isString() && newData.child('name').val().length <= 120",
+        "$f": { ".validate": "$f.matches(/^(country|name|city|subject|nameKey|cityKey|subjectKey|count|createdAt)$/) && (newData.isNumber() || newData.val().length <= 120)" }
+      } } },
+    "owners": { "$id": {
+      ".read": "auth != null && data.val() === auth.uid",
+      ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().child('items/' + $id).exists()) || data.val() === auth.uid)",
+      ".validate": "newData.isString()"
+    } },
+    "byOwner": { "$uid": { ".read": "auth != null && auth.uid === $uid",
+      "$id": {
+        ".write": "auth != null && ((!newData.exists() && auth.uid === $uid) || (newData.exists() && newData.parent().parent().parent().child('owners/' + $id).val() === $uid && (auth.uid === $uid || root.child('shared/v1/owners/' + $id).val() === auth.uid)))",
+        ".validate": "newData.hasChildren(['type','name']) && newData.child('name').val().length <= 120"
+      } } },
+    "rate": { "$uid": { ".write": "auth != null && auth.uid === $uid && newData.exists()",
+      ".validate": "newData.child('at').val() === now && newData.child('id').isString()" } },
+    "reports": { "$id": { "$uid": { ".write": "auth != null && auth.uid === $uid && !data.exists()", ".validate": "newData.child('reason').isString() && newData.child('reason').val().length <= 500" } } }
+  } }
 } }
 ```
 
-- **Immutable:** existing items can only be deleted (by their owner), never changed. A new version means a new share. "Replace my earlier share" can be a UI convenience that publishes new and deletes old.
-- **Curated entries** are written only by Felix (console or Admin SDK, which bypasses rules). Clients cannot set `curated`.
-- **Abuse limits:** sign-in required, 30 s rate limit, field lengths, moderation. RTDB rules cannot bound total payload size or array lengths. On Blaze, a Cloud Function validator (size, counts, profanity) is the escalation path.
-- **Must be proven on the emulator** (adds to architecture S0):
-  - The index write sees `owners` from the same multi-path PATCH.
-  - `root` vs. `newData` behaviour in that PATCH.
-  - The rate-limit check against the *old* `lastShareAt`.
+- **Immutable:** an item can only be created or deleted (by its owner), never changed. "Replace my earlier share" publishes new and deletes old.
+- **Curated entries** are written only by Felix (console or Admin SDK, which bypass rules). Clients cannot set `curated`.
+
+**Abuse limits without sign-in.** Anyone can create anonymous users in unlimited numbers with the public API key, so a limit per uid stops accidents, not an attacker. What the rules add:
+
+- one item per 30 s and per uid, and only one item per request;
+- no search entry or owner entry without an item;
+- payload at most 200,000 characters, short `meta` fields;
+- `anonymousEnabled: false` stops anonymous publishing within seconds, without an app release;
+- "Report" on every item; Felix removes it in the console.
+
+Next step if this is abused: publish through a Cloud Function (Blaze) that validates content and limits by address, and Firebase App Check (not yet checked whether it covers RTDB **REST** and the desktop app).
+
+**Store requirements.** Apple's guideline 1.2 requires apps with user-generated content to filter objectionable material, offer reporting with timely reaction, be able to block abusive users, and publish contact information. This applies to sharing with or without sign-in. Needed before release: a basic word filter at publish, "Report", a `banned/{uid}` list in the rules (of little use against anonymous users), and a contact address in the app.
+
+**Personal data.** A share holds no email; the owner uid is private. City, "Shared by" and descriptor texts are free text and can name people: the share form says that everything is public, and an anonymous user who lost the install needs the contact address to have an item removed.
 
 ## 5. Local changes and use cases
 
 - **Migration:** `ALTER TABLE grade_scale ADD COLUMN source_share_id TEXT;` and the same on `rubric` (SQLite 3.18-safe). The column is part of the synced row.
 - **Share use case:**
-  1. Requires a non-anonymous session. Drafts (`is_draft = 1`) can't be shared. The rubric must load without errors (weights valid).
+  1. Uses the current session, anonymous or not (the app creates an anonymous one if there is none). Drafts (`is_draft = 1`) can't be shared. The rubric must load without errors (weights valid).
   2. Snapshot through the entity codec. Embed the scale.
   3. Publish (§3). Offline → "Sharing needs a connection"; it is **not** queued in the outbox, because publishing is an explicit online action with immediate feedback.
 - **Import use case:**
@@ -134,7 +169,7 @@
   - Optional "shared by" text (no author name by default).
   - Phase 2: "Public in search" / "Only people with the link".
   - Copy notice: "You're sharing a copy. Later changes to your rubric won't change the shared copy." Plus "Visible to everyone; don't include student names."
-- **Not signed in → "Share"** asks to sign in first. Search and import work without an account.
+- **Not signed in → "Share"** shares right away. The form says once: "You're not signed in. You can only remove this from this installation. Sign in to manage it from any device." with an optional "Sign in".
 - **Search results:** name, city, subject, number of grades or criteria/levels, share date, "official" badge for curated items. Country filter first, then text filter.
 - **Preview** (read-only rubric/scale) → "Import". After import: "Imported — you have your own copy", with a provenance line on the item ("Imported from a shared rubric · DE · München").
 - Already imported → "You already have this" + "Open".
@@ -148,7 +183,7 @@
 | Id | Ticket | Depends on |
 |---|---|---|
 | SH1 | Share DTOs (`ShareMeta`, aggregate payload reusing the entity codec) + `source_share_id` migration + codec round-trip tests | entity codec, B2 seeded-id migration |
-| SH2 | RTDB rules for `/shared` + emulator tests (create, owner-only delete, immutable, rate limit, anonymous read, anonymous write rejected, `curated` rejected) | architecture S0 spike |
+| SH2 | RTDB rules for `/shared` + emulator tests (create, owner-only delete, immutable, rate limit, anonymous publish, kill switches, hand-over to an account, `curated` rejected) | architecture S0 spike |
 | SH3 | `SharedCatalogRemote` (publish multi-path, delete, index query, item GET) with MockEngine tests | SH1 |
 | SH4 | Share use case + share-form UI model | SH3, account tickets |
 | SH5 | Search/preview UI model in `:feature:importer` (country filter, local text filter, cache) | SH3 |

@@ -32,9 +32,9 @@ UX of sync (sign-in, status in the bars, offline states) is designed in a separa
 - **Providers:** Google, Apple, email. On desktop, Google and Apple go through the web app's sign-in page (`sync-options.md` §11, hardening in review M7).
 - **Engine:** Felix's "syncables" model with **merge on write** (variant B). The UI keeps reading the local tables reactively (SQLDelight `Flow`s). There is no polling anywhere: the server nudges via an SSE stream, the engine fetches the changes, and the DB notifies the UI.
 - **Web storage** moves from `localStorage` to **persistent SQLite** (OPFS), the same SQLDelight code as the other platforms.
-- **Anonymous users are not a sync identity.** They only read the public catalogue. Local data is adopted by the account that signs in.
+- **Anonymous users are not a sync identity.** They read the public catalogue and can share publicly (Felix, 2026-12-26). Local data is adopted by the account that signs in.
 - **On merge, deduplicate only exact copies**: identical grade scales, and items imported from the same share.
-- **Sharing:** grade scales and rubrics only, as **immutable copies**. Country required, city optional. Share needs an account; search and import don't. Every share has a UUID from day one, so links can come in phase 2.
+- **Sharing:** grade scales and rubrics only, as **immutable copies**. Country required, city optional. Sharing, search and import work without signing in (Felix, 2026-12-26; replaces "share needs an account"). Every share has a UUID from day one, so links can come in phase 2.
 - **Delete against edit** (Felix, 2026-12-26): delete wins, with a notice. Exception: a class that has an evaluation on another device comes back (architecture §7.2).
 - **Same rubric edited offline on two devices** (Felix, 2026-12-26): merged by part. If both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (architecture §7.3).
 - **OS backups** (Felix, 2026-12-26): app data is excluded from Android and iOS backups now, before sync ships. Until accounts exist, a new phone starts empty. Ticket [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91).
