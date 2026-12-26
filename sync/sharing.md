@@ -1,6 +1,6 @@
 # Sharing grade scales and rubrics: public copies
 
-> Status: draft v0.2, 2026-12-26 (sharing without signing in) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
+> Status: draft v0.3, 2026-12-26 (sharing without signing in; spike S0 results) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
 > Answers **Q9** of [`sync-options.md`](sync-options.md) ("is an export/sharing feature planned?"): yes. Felix, 2026-12-26: teachers share a grade scale or a rubric as a **copy**, findable by country (city optional), later also via a link that opens the app.
 > Builds on the canonical decisions in `sync-options.md` §0.1 and [`sync-engine-architecture.md`](sync-engine-architecture.md): RTDB via REST in `europe-west1` (Blaze), with the public catalogue moving to that instance. It also takes into account review findings B1 (key encoding) and B2 (seeded scale ids) from [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md).
 
@@ -57,7 +57,7 @@
 
 **Publish.**
 - One multi-path `PATCH` on `/shared/v1` (atomic): `items/{id}`, `index/{type}/{id}` (signed in) or `pending/{id}` (anonymous, §4), `owners/{id}`, `byOwner/{uid}/{id}` and `rate/{uid}`. `{type}` is `gradeScales` or `rubrics`.
-- The rules of §4 passed a probe on the RTDB emulator; S0 repeats it against production.
+- The rules of §4 passed spike S0 on the RTDB emulator and on a real test instance (architecture §11.2).
 
 **Stop sharing.** A multi-path delete of `items`, `index`, `pending`, `owners` and `byOwner`.
 
@@ -71,7 +71,7 @@
 
 ## 4. Security rules sketch
 
-These rules passed a probe on the RTDB emulator 4.11.2 (24 checks, 2026-12-26).
+These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2).
 
 ```json
 { "rules": {
