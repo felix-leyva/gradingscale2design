@@ -31,7 +31,7 @@ The first test round used small data and switched no tabs, and missed the first 
 
 | Fault | Effect | Avoided by |
 |---|---|---|
-| SQLite 3.53.0, `opfs-sahpool` storage: a half-written journal is never rolled back | **Corrupt database** (`integrity_check` reports rows missing from indexes) after a tab is closed or the browser killed during a `COMMIT`, or during a transaction larger than the 16 MB page cache | sqlite-wasm 3.54.1 |
+| SQLite 3.53.0, `opfs-sahpool` storage: a half-written journal is never rolled back | **Corrupt database** (`integrity_check` reports rows missing from indexes) after a tab is closed or the browser killed during a `COMMIT`, or during a transaction larger than the 16 MB page cache. Per the upstream report it can also be a half-applied transaction that `integrity_check` calls ok | sqlite-wasm 3.54.1 |
 | Driver, `PauseOnHidden` mode (its default): the database is reopened after a tab switch without its settings | **Foreign keys silently off**, so cascading deletes stop | `Single` mode |
 | Driver, `Shared` mode: the tab that owns the database closes while another tab is in a transaction | **The rest of the transaction is committed statement by statement** (4,953 to 5,999 of 6,000 rows stayed, `COMMIT` failed) | `Single` mode |
 
