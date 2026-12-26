@@ -1,9 +1,9 @@
-# Sync engine: architecture (draft v0.4)
+# Sync engine: architecture (draft v0.5)
 
-> Status: draft v0.4, 2026-12-26. Incorporates the independent review [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) (B1–B6, M1–M12); §17 says where each finding went. The three blocking questions are decided (§12); what is left open does not block (§16).
+> Status: draft v0.5, 2026-12-26. Incorporates the independent review [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) (B1–B6, M1–M12); §17 says where each finding went. v0.5 adds the measured results of spike S0 (§11.2, verdict **go**; gradingscale2#94). The three blocking questions are decided (§12); what is left open does not block (§16).
 > Builds on [`sync-options.md`](sync-options.md). Where the two differ on engine mechanics, this document wins (list in §12).
 > The diagram artifact (https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt) still shows v0.3. The Mermaid diagrams at the end of this file are current.
-> Goal: agree on the **mechanism** before any ticket is written. Spike S0 (§11.2) is the go/no-go.
+> Goal: agree on the **mechanism** before any ticket is written. Spike S0 (§11.2) was the go/no-go.
 
 **What changed from v0.3, in short**
 
@@ -128,13 +128,13 @@ After a 2xx the worker reads `meta` back and only then confirms. That is Felix's
 | timeout, connection lost, 5xx, crash | `UNKNOWN` → GET `meta`, with backoff until it answers |
 | `UNKNOWN`, ack names the batch | `CONFIRMED` |
 | `UNKNOWN`, ack does not name it | resend the **same** batch with the same `seq`. If the first copy arrives late, one of the two is refused, and the ack tells |
-| batch must change (rebase, split) after it was ever `UNKNOWN` | first **burn** the number: a `PATCH` with only a higher `seq`, leaving `ack.batch` alone. A late copy can then never land. Read `meta` once more, then unfreeze |
+| batch must change (rebase, split) after it was ever `UNKNOWN` | first **burn** the number: a `PATCH` with only a higher `seq` and `at: now`, leaving `ack.batch` alone. A late copy can then never land. Read `meta` once more, then unfreeze |
 
 On `CONFIRMED`, one local transaction sets `sync_row.rev` and `sync_row.hash` to what was sent and finishes the syncables. The entity tables are not touched, so the UI does not flicker.
 
 ### 4.3 When the server refuses a batch (M2)
 
-RTDB answers **401** for a rules violation and, according to the review, also for an expired token. The body does not say which row or which rule. The worker therefore finds out step by step:
+RTDB answers **401** for a rules violation and also for an expired token. Over REST the body is the same, `{"error":"Permission denied"}` (S0), and does not say which row or which rule. Only a refused stream differs: a `text/plain` body, `Permission denied` or `Auth token is expired`. The worker therefore finds out step by step:
 
 1. GET `meta` with the same token. Refused → refresh the token once and repeat. Still refused → read `accountState` (§13.3); the result is "sign-in expired" or "account deleted". Nothing is lost locally.
 2. The ack names the batch → it did land. Confirm.
@@ -213,7 +213,7 @@ Points that are easy to get wrong:
 - **`capture`** is a flag in the one-row table `sync_state`. It is 0 in local-only mode. The applier sets it to 0 and back to 1 inside its own transaction, so no other writer can ever see it off.
 - **Do not write `INSERT OR IGNORE` in a trigger.** When the outer statement is `INSERT OR REPLACE` (grades, descriptors), SQLite applies *its* conflict policy inside the trigger. Hence `WHERE NOT EXISTS`.
 - **`REPLACE` fires no delete trigger** unless `recursive_triggers` is on. That is harmless here, because the insert trigger marks the same key. It holds only for tables without children, which is the existing rule in the code.
-- **Cascaded deletes do fire triggers**, checked with SQLite 3.55 on the desktop. S0 repeats this on Android API 29, iOS and the web driver.
+- **Cascaded deletes do fire triggers**, checked with SQLite 3.55 on the desktop. S0 repeated this on Android API 29 and 36 and on the iOS simulator, the web SQLite spike on the web driver (§11.2).
 - Triggers on `criterion`, `custom_level` and `descriptor` mark the **rubric**, not themselves.
 - **SQLDelight observers:** cascades notify only the tables a statement names. The applier deletes children explicitly, child first, as `StudentDaoImpl.deleteStudent` does, and the engine notifies `syncable` itself after a commit.
 - Trigger syntax must stay within SQLite 3.18.
@@ -241,7 +241,7 @@ The rubric editor saves a whole draft, which would silently undo a change that a
 
 `c` = collection, `s` = schema of this row, `by` = device id, `p1..p3` = row keys of the parents.
 
-**Why one `rows` node.** With one node per collection, a pull is about twelve GETs, and a batch that commits in between delivers children without their parents (M3). One node gives one query and one cursor, and the index needs no wildcard path. The price is that field validation for all collections sits in one rule, switched on `c`; the rules file is generated. If S0 shows a problem, the fallback is one node per collection with every GET capped by `endAt = lastWrite`. The rest of this document stays valid in that case.
+**Why one `rows` node.** With one node per collection, a pull is about twelve GETs, and a batch that commits in between delivers children without their parents (M3). One node gives one query and one cursor, and the index needs no wildcard path. The price is that field validation for all collections sits in one rule, switched on `c`; the rules file is generated. S0 found no problem with this; should one appear, the fallback is one node per collection with every GET capped by `endAt = lastWrite`. The rest of this document stays valid in that case.
 
 ### 6.2 Key encoding (B1)
 
@@ -251,7 +251,7 @@ Student ids from migration 4 contain `/`, so raw ids cannot be keys. Each compon
 - Every other byte of the UTF-8 form becomes `!XX` (hex, upper case). `/` → `!2F`, `~` → `!7E`, `!` → `!21`.
 - An empty component becomes `!`.
 
-This is reversible. The collection prefix (`students~…`) also means that no key is a plain number, which avoids RTDB returning objects with keys `0, 1, 2…` as an array. Raw ids are stored in `v` as well. Encoded keys stay far below the RTDB limit of 768 bytes; the codec refuses longer ones. Golden tests use a database migrated from schema 4.
+This is reversible. The collection prefix (`students~…`) also means that no key is a plain number, which avoids RTDB returning objects with keys `0, 1, 2…` as an array. Raw ids are stored in `v` as well. Encoded keys stay far below the RTDB limit of 768 bytes. That limit is on the whole path, not on one key: the keys along a path add up to 768 bytes at most. On the RTDB emulator (not measured on a real instance), with a 28-character uid, a row key in `/users/{uid}/rows/{key}/updatedAt` was accepted up to 722 characters; a longer field path under `v` leaves less. The codec today refuses only keys over 768, so gradingscale2#110 has to lower its limit. Golden tests use a database migrated from schema 4.
 
 ### 6.3 Full-field writes (B6)
 
@@ -262,7 +262,7 @@ This is reversible. The collection prefix (`students~…`) also means that no ke
 
 ### 6.4 Rules sketch
 
-These rules ran on the RTDB emulator (§11.2). Field validation per collection (types, lengths, ranges) still has to be added.
+These rules ran on the RTDB emulator and on a real test instance (§11.2). The file in use, with its tests, is `firebase/database.rules.json` in `gradingscale2`. Field validation per collection (types, lengths, ranges) still has to be added.
 
 ```json
 {
@@ -278,11 +278,11 @@ These rules ran on the RTDB emulator (§11.2). Field validation per collection (
       "meta": {
         "epoch": { ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1" },
         "lastWrite": {
-          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('accountState/' + $uid).exists()",
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists()",
           ".validate": "newData.val() === now"
         },
         "acks": { "$device": {
-          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('accountState/' + $uid).exists()",
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists()",
           ".validate": "newData.child('at').val() === now && newData.child('seq').isNumber() && (!data.exists() || newData.child('seq').val() > data.child('seq').val()) && newData.child('epoch').val() === newData.parent().parent().child('epoch').val()"
         } }
       },
@@ -301,6 +301,7 @@ These rules ran on the RTDB emulator (§11.2). Field validation per collection (
 What they enforce:
 
 - a row write is always accompanied by the ack and the doorbell;
+- the ack and the doorbell cannot be deleted (`newData.exists()`). `.validate` does not run on a delete, so without it a client could delete its own ack, and a burnt batch (§4.2) was then accepted (S0);
 - `rev` goes up by exactly one, so a write based on an old state is refused;
 - an app cannot overwrite a row of a newer schema;
 - a child needs living parents, so grades of a deleted student cannot appear (M1);
@@ -308,6 +309,14 @@ What they enforce:
 - anonymous users have no access to `/users`. The public tree `/shared`, which they can write, has its own rules (`sharing.md` §4).
 
 The rubric unit hides criteria from the rules, so a grade for a removed criterion is accepted by the server and handled in §7.4.
+
+**Required before any deploy** (found in the review of S0; not in the rules yet; owner gradingscale2#108). The emulator accepts all of this today:
+
+- `accountState/{uid}` needs a `$other` validate whitelist and size limits: unknown fields of any size are stored.
+- `p1`–`p3` and `by` must be restricted to the key alphabet (no `/`). The rules use them as paths, so `p1 = "<deleted parent>/c"` passes the parent check, and a `by` with a `/` points below the device's ack.
+- Decide whether a row write requires `meta/epoch`: today a first batch without an epoch is accepted.
+
+The list for `/shared` is in `sharing.md` §4 (owner gradingscale2#126).
 
 ### 6.5 The worker
 
@@ -323,11 +332,15 @@ wake on: local change (debounce 1.5 s) | doorbell | connectivity back | "Sync no
 ```
 
 - **Pull now runs before push** (v0.3 had it the other way round). Merging then happens before sending, refusals become rare, and a local delete sees what other devices added first (§7.2).
-- **Cursor:** the largest `updatedAt` received. The 10 s overlap covers timestamps out of commit order; rows whose `rev` is already known are skipped. A parked row does not hold the cursor back, because its content is stored locally.
+- **Cursor:** the largest `updatedAt` received. The 10 s overlap covers timestamps out of commit order (S0 saw none: the server stamps at commit, §11.2); rows whose `rev` is already known are skipped. A parked row does not hold the cursor back, because its content is stored locally.
 - **First download** is paged (2,000 rows). A page boundary may separate a child from its parent; parking covers that.
 - **Batch order:** if everything pending fits in one `PATCH`, it goes as one. Otherwise upserts go parent-first and tombstones child-first, so every prefix is valid on its own.
 - **Backoff:** 2 s doubling to 5 min, reset by connectivity or "Sync now".
-- **SSE** has its own Ktor client without cache and request timeout. Without SSE on a target: pull every 30 s in the foreground.
+- **SSE** has its own Ktor client without cache and request timeout. Without SSE on a target: pull every 30 s in the foreground. S0 adds:
+  - The request must accept `text/event-stream` **only**. With the `*/*` that Ktor adds, the server answers plain JSON and no stream.
+  - `socketTimeoutMillis = 60_000`: OkHttp's default ends a quiet stream after 10 s, before the keep-alive (every 30 s). The web engine ignores this timeout, so the web needs its own 70 s watchdog. iOS ends a silent stream after about 60 s by itself.
+  - **Reconnect on every end of the stream**: a normal return, an error, or a `CancellationException` that the worker's own cancellation did not cause.
+  - `auth_revoked` (the token expired): open a new stream with a fresh token. `cancel`: the rules no longer let this token read.
 
 ## 7. Applying server rows
 
@@ -491,29 +504,33 @@ CREATE TABLE sync_state (           -- exactly one row
 - **Emulator (CI):** the *same* transport contract tests run against `FakeTransport` and the RTDB emulator, so the fake cannot drift. Plus the rules tests.
 - **Property test:** random edits, deletes, crashes and offline periods on N devices. At the end all devices have the same tables, nothing is dirty, every rubric loads, and every roster equals members ∪ graded leavers. It must include the cases of B4 and B5: weights edited twice, student added while an evaluation is created, class deleted while used, criterion split while graded, scale deleted while used.
 
-### 11.2 Spike S0: what has to be proven
+### 11.2 Spike S0: what had to be proven
 
-A first probe ran on 2026-12-26 with the RTDB emulator 4.11.2 over REST. It is **not** a substitute for S0: production may differ, and Ktor and SSE were not involved.
+Run on 2026-12-26 (gradingscale2#94). **Emulator**: RTDB emulator 4.11.2, the rules tests in `firebase/` of `gradingscale2`, run by its CI. **Real**: a test instance in `europe-west1`, with anonymous users only: anonymous refusals under the unmodified rules, signed-in behaviour with the clause that refuses anonymous users replaced by `true`. **Probes**: throwaway code with Ktor 3.6.1 and the app's SQLDelight drivers, on the desktop, Android emulators (API 29, 36), an iOS simulator and browsers.
 
-| Assumption | Probe |
-|---|---|
-| Rules see all paths of one `PATCH` merged, and one `now` for all | ✔ |
-| One refused row refuses the whole `PATCH` | ✔ |
-| Child and parent created (or revived) in the same `PATCH` | ✔ |
-| Stale `rev`, repeated `seq`, wrong epoch, missing ack → refused | ✔ |
-| After a burn, a late batch is refused and `ack.batch` keeps its value | ✔ |
-| Upsert without `deletedAt: null` keeps the tombstone (B6) | ✔ it does; the final rules refuse such a write |
-| Overlapping paths in one `PATCH` | ✔ 400 |
-| `~` and `!` in keys; numeric keys come back as an array | ✔ both |
-| Tree deletion only with marker; no re-creation afterwards | ✔ |
-| 500 rows in one `PATCH` under these rules | ✔ |
-| **401 body: expired token vs. rules violation** | **open**: the emulator accepts expired tokens. Test against a real instance |
-| **SSE through Ktor on all four targets**, reconnect, `auth_revoked` | open |
-| **Order of timestamps vs. commits** in production; is 10 s overlap enough? | open |
-| Triggers on cascades, `SAVEPOINT`, immediate FK errors on Android API 29, iOS, web driver | open |
-| `/shared` rules from [`sharing.md`](sharing.md) §4 | open |
+| Assumption | Result | How measured |
+|---|---|---|
+| Rules see all paths of one `PATCH` merged, and one `now` for all | ✔ | emulator, real |
+| One refused row refuses the whole `PATCH` | ✔ | emulator, real |
+| Child and parent created (or revived) in the same `PATCH` | ✔ | emulator, real |
+| Stale `rev`, repeated `seq`, wrong epoch, missing ack → refused | ✔ | emulator, real |
+| After a burn, a late batch is refused and `ack.batch` keeps its value | ✔ after a rules change (§6.4) | emulator, real |
+| Upsert without `deletedAt: null` keeps the tombstone (B6) | ✔ it does; the final rules refuse such a write | emulator |
+| Overlapping paths in one `PATCH` | ✔ 400 | emulator, real |
+| `~` and `!` in keys; numeric keys come back as an array | ✔ both | emulator, real |
+| Tree deletion only with marker; no re-creation afterwards | ✔ | emulator; real only for another user's tree and marker |
+| 500 rows in one `PATCH` under these rules | ✔ | emulator, real |
+| `/shared` rules from [`sharing.md`](sharing.md) §4 | ✔ after a rules change (review bypass, `sharing.md` §4) | emulator; real for publishing, ownership and writes by others, under the rules before the change; emulator only for the new clauses, the `bypass` cases (review bypass, rate, ownership), limits, switches and field shapes |
+| 401 body: expired token vs. rules violation | REST: **the same** body. Stream: it differs (§4.3) | real, 1 and 5 minutes after expiry |
+| Token of a deleted account (§13.3) | still reads and writes right after the deletion | real |
+| SSE through Ktor on all four targets, reconnect, `auth_revoked` | ✔ with the settings of §6.5 | desktop, Android, web (Firefox): emulator, a fake server, real. iOS: simulator against emulator and fake server only |
+| Order of timestamps vs. commits; is 10 s overlap enough? | ✔ 3 runs of about 270 rows, none missed, no inversion; a `PATCH` that uploaded for 23 s was stamped about 0.4 s before its answer | real, one client computer, one region |
+| Triggers on cascades, `SAVEPOINT`, immediate FK errors | ✔ | probes: desktop (SQLite 3.53.4), API 29 (3.22.0), API 36 (3.44.3), iOS simulator (3.51.0). Web driver: [`spike-web-sqlite.md`](spike-web-sqlite.md) |
+| An `https` page reaches `http://127.0.0.1` (§13.4) | ✔ by navigation and `window.open`, not by `fetch` | Chrome 159, Safari 27.2, Firefox 162 |
 
-**No-go:** if production does not evaluate a multi-path `PATCH` as the emulator does, the rev and ack scheme falls, and `SyncTransport` needs a small server function in front of RTDB.
+**Verdict: go.** Production evaluates a multi-path `PATCH` as the emulator does, so the `rev` and ack scheme stands and `SyncTransport` needs no server function in front of RTDB.
+
+**Not measured:** on iOS the real server (TLS, a long stream and its keep-alive); any physical device; the app in the background; web streams outside Firefox; a signed-in token on the real server; timestamps under load or from several places; on the real server a stream that stalls silently and a 307 redirect; `cancel` after a redeploy that keeps the read permission; how long a deleted user's token keeps working.
 
 ## 12. Decisions and superseded text
 
@@ -562,7 +579,7 @@ If it stops halfway, the marker stays; the next sign-in finds it and offers to f
 
 ### 13.4 Desktop hand-off (M7)
 
-The page `/desktop-signin` gets these changes; S0 checks how browsers treat navigation to `http://127.0.0.1`.
+The page `/desktop-signin` gets these changes. S0 checked the way back: from an `https` page, a top-level navigation and `window.open` to `http://127.0.0.1` work, and the loopback page can post the fragment to the app (Chrome 159, Safari 27.2, Firefox 162, also in HTTPS-Only mode). `fetch` is refused or held, so the hand-off stays a navigation. What a person sees (prompts, warnings) is not verified.
 
 - It uses a separate Firebase app instance that keeps the session **in memory** and signs out after the hand-off.
 - The user must click to confirm. The page shows the account and a short code that the app shows too.
@@ -617,7 +634,7 @@ The third layer of v0.3, versioned syncable payloads with upcasters, is **gone**
 
 **What Firebase offers** (Blaze): daily automated backups as compressed JSON in a Cloud Storage bucket, manual backups at any time, no point-in-time recovery. The documented restore replaces the whole database.
 
-1. **Daily backups**, kept 30 days, in an **EU bucket**, plus a manual one before every rules change, script or engine release. S0 checks that this works for a non-default instance.
+1. **Daily backups**, kept 30 days, in an **EU bucket**, plus a manual one before every rules change, script or engine release. [gradingscale2#93](https://github.com/felix-leyva/gradingscale2/issues/93) checks that this works for a non-default instance (not part of S0).
 2. **Every signed-in device holds a full copy** and can upload it again.
 3. **Tombstones stay forever.** v0.3 compacted them after 90 days. That restarts the row at rev 1, and devices that remember rev 7 would ignore it (M4). A tombstone is around 100 bytes and holds no names.
 4. **Restoring one user** (script, with `pushEnabled: false`): for each row `rev = max(current, backup) + 1`, server timestamps; rows that are not in the backup get tombstones; then raise `epoch`.

@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-26 by the sync-machinery session.
+> Last updated 2026-12-26 with the results of spike S0 (gradingscale2#94).
 
 ## What this is about
 
@@ -17,9 +17,9 @@ Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: thi
 | # | Document | What it holds | Status |
 |---|---|---|---|
 | 1 | [`sync-options.md`](sync-options.md) | Options compared, **decisions (§0.1)**, recommended architecture, auth per platform, rules sketch, risks, **§9 Facts the UX design needs**, research on desktop sign-in (§11) and web SQLite (§12) | canonical, 2026-12-25 |
-| 2 | [`sync-engine-architecture.md`](sync-engine-architecture.md) | The engine mechanism: syncables, lifecycle, worker, applier, deletes, local-only mode, migrations (§14), backups (§15), where each review finding went (§17). Current diagrams are at its end; the artifact https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt still shows v0.3 | draft v0.4, 2026-12-26: review incorporated, blocking questions decided (§12) |
+| 2 | [`sync-engine-architecture.md`](sync-engine-architecture.md) | The engine mechanism: syncables, lifecycle, worker, applier, deletes, local-only mode, migrations (§14), backups (§15), where each review finding went (§17). Current diagrams are at its end; the artifact https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt still shows v0.3 | draft v0.5, 2026-12-26: review incorporated, blocking questions decided (§12), spike S0 results (§11.2) |
 | 3 | [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) | Independent review: 6 blockers, 12 major findings, what to test in the spike, the proposed changes for v0.4 | **binding**: its blockers come before any ticket |
-| 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.1, 2026-12-26 |
+| 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.3, 2026-12-26 |
 | 5 | [`ux.md`](ux.md) | Screens for accounts, sync notices, sharing and import: both canvases, pictures, rules, source of each screen, what the machinery must add | v1.0, 2026-12-26: screens approved, except "Export my data" (proposed) |
 | – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
 
@@ -51,7 +51,7 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 The design is **not ready for implementation tickets yet** (review verdict). Order of work:
 
 1. **Done (2026-12-26):** `sync-engine-architecture.md` is v0.4, with the review's changes: key encoding, ack/nonce confirmation + UNKNOWN state, never-stuck applier, rubric structure as one unit + reconcile pass, full-field writes, change capture by triggers, no tombstone compaction, auth hardening.
-2. **Spike S0 on the Firebase RTDB emulator:** rule semantics of multi-path PATCH, key encoding, 401 bodies, SSE on all 4 targets. This is the go/no-go for the rev-in-rules scheme. Include the `/shared` rule questions from `sharing.md` §4. A first probe of the rules passed; the architecture §11.2 lists what is still open.
+2. **Done (2026-12-26): spike S0, verdict go** for the rev-in-rules scheme. Results, and what is still unmeasured, in the architecture §11.2.
 3. **Done (2026-12-26):** spike web SQLite, results in [`spike-web-sqlite.md`](spike-web-sqlite.md): OPFS driver in `Single` mode, one open tab, sqlite-wasm 3.54.1 (3.53.0 corrupts); Safari still untested.
 4. **Local migrations** before any sync: deterministic ids for seeded scales (B2), synced sort keys (M11), `source_share_id`.
 5. Only then: **write tickets** in `features/sync/tickets/`, in the same format as `../grading-rubric/tickets/`. Small, ordered, each with "what" and "done when", the "how" linked to the spec.
