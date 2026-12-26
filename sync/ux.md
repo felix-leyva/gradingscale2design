@@ -1,6 +1,6 @@
 # UX of accounts, sync and sharing
 
-> Status: v1.0, 2026-12-26. "Sync · v1" and the v2 screens are approved (Felix).
+> Status: v1.0, 2026-12-26. "Sync · v1" and v2 screens 01 to 43 are approved (Felix). "Export my data" (v2 44 to 56 and its links) is proposed.
 > Written against architecture v0.4. No tickets yet: they come after this review.
 
 ## 1. Where the designs are
@@ -8,7 +8,7 @@
 | Canvas | Holds | Status |
 |---|---|---|
 | [Grading Rubric – Phone & Desktop, page "Sync · v1"](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) | 18 screens: sign-in, first sync, status, offline, expired sign-in, sign-out | **Approved without changes** (Felix, 2026-12-26) |
-| [GradingScale – Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) | 43 screens: what v1 does not cover, and new versions of v1 screens 02, 06 and 13 | **Approved** (Felix, 2026-12-26) |
+| [GradingScale – Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) | 56 screens: what v1 does not cover, and new versions of v1 screens 02, 06 and 13 | **Approved** (Felix, 2026-12-26); the export screens are proposed |
 
 Pictures of every screen are in [`screens/`](screens/), so tickets can link to one. If a picture and its canvas differ, the canvas is newer. **Where a v2 screen replaces a v1 screen, v2 counts.**
 
@@ -116,6 +116,33 @@ None of this is in the app's code yet.
 
 "options" is [`sync-options.md`](sync-options.md), "architecture" is [`sync-engine-architecture.md`](sync-engine-architecture.md), "sharing" is [`sharing.md`](sharing.md).
 
+## Export my data (proposed, Felix has not seen it yet)
+
+Ticket [gradingscale2#134](https://github.com/felix-leyva/gradingscale2/issues/134), architecture §15 point 5.
+
+- **Entry point:** the account button, signed in or not; export works offline. Signed out: "Export my data" on the sign-in sheet or panel. Signed in: a row in the account sheet. (v2 01, 06, 13 and 47 show it. The link on 01, 06 and 13 is proposed with the rest of this section.)
+- **What is exported:** grade scales, rubrics, classes, students, evaluations and grades from this device, as one JSON file; the grades also as one CSV file. Both are chosen by default; at least one must stay chosen, otherwise "Export" is disabled.
+- **CSV:** UTF-8 with a byte order mark, so that Excel reads umlauts; columns are for the ticket to define.
+- **Where the files go:** the platform's own dialog (Android file picker, iOS share sheet, desktop save dialog, browser download). Cancelling it returns to the form without an error.
+- **Errors:** name the reason if it is known (no space, no permission to write there), otherwise "The files could not be saved". No pupil data in logs or reports.
+- **Not part of it:** reading the files back. The screen says so.
+
+| # | Screen | What it settles | Source |
+|---|---|---|---|
+| 44 | [phone export my data](screens/v2/44-phone-export-my-data.png) | Choose the files; warns about pupil names | architecture §15 |
+| 45 | [phone export saved](screens/v2/45-phone-export-saved.png) | Names the saved files | architecture §15 |
+| 46 | [phone export failed](screens/v2/46-phone-export-failed.png) | Says why; app data unchanged; try again | architecture §15 |
+| 47 | [desktop account panel with export](screens/v2/47-desktop-account-panel-with-export.png) | Entry point in the signed-out account panel | architecture §15 |
+| 48 | [desktop export my data](screens/v2/48-desktop-export-my-data.png) | Dialog version of 44 | architecture §15 |
+| 49 | [desktop export saved](screens/v2/49-desktop-export-saved.png) | Dialog version of 45, with “Show in folder” | architecture §15 |
+| 50 | [desktop export failed](screens/v2/50-desktop-export-failed.png) | Dialog version of 46 | architecture §15 |
+| 51 | [dark phone export my data](screens/v2/51-dark-phone-export-my-data.png) | Dark version of 44 | architecture §15 |
+| 52 | [dark phone export saved](screens/v2/52-dark-phone-export-saved.png) | Dark version of 45 | architecture §15 |
+| 53 | [dark phone export failed](screens/v2/53-dark-phone-export-failed.png) | Dark version of 46 | architecture §15 |
+| 54 | [dark desktop export my data](screens/v2/54-dark-desktop-export-my-data.png) | Dark version of 48 | architecture §15 |
+| 55 | [dark desktop export saved](screens/v2/55-dark-desktop-export-saved.png) | Dark version of 49 | architecture §15 |
+| 56 | [dark desktop export failed](screens/v2/56-dark-desktop-export-failed.png) | Dark version of 50 | architecture §15 |
+
 ## 5. Texts of v1 that must change
 
 | v1 says | Why it is wrong | v2 |
@@ -168,7 +195,7 @@ What follows from 5 (`sharing.md` v0.2):
 
 ## 9. Checked and not checked
 
-- Checked: all 43 v2 screens rendered in a browser at their drawn size, with no cut or overflowing content.
+- Checked: all 56 v2 screens rendered in a browser at their drawn size, with no cut or overflowing content.
 - Not checked: 320 dp width, 200 % text size, measured contrast, screen readers, translated texts (German and Spanish are longer). These belong in the "done when" of the UI tickets.
 - Not drawn: "Forgot password" steps, share errors (too many shares, item no longer shared, app too old for an item), offline state of Import, dark versions of the remaining screens.
 - Not drawn, and needed before release for Apple guideline 1.2 (`sharing.md` §4): a published contact address in the app, and the message when the word filter rejects a share. The contact address should not be Felix's personal email.

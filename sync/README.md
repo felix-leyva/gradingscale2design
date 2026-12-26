@@ -20,10 +20,10 @@ Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: thi
 | 2 | [`sync-engine-architecture.md`](sync-engine-architecture.md) | The engine mechanism: syncables, lifecycle, worker, applier, deletes, local-only mode, migrations (§14), backups (§15), where each review finding went (§17). Current diagrams are at its end; the artifact https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt still shows v0.3 | draft v0.4, 2026-12-26: review incorporated, blocking questions decided (§12) |
 | 3 | [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) | Independent review: 6 blockers, 12 major findings, what to test in the spike, the proposed changes for v0.4 | **binding**: its blockers come before any ticket |
 | 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.1, 2026-12-26 |
-| 5 | [`ux.md`](ux.md) | Screens for accounts, sync notices, sharing and import: both canvases, pictures, rules, source of each screen, what the machinery must add | v1.0, 2026-12-26: all screens approved |
+| 5 | [`ux.md`](ux.md) | Screens for accounts, sync notices, sharing and import: both canvases, pictures, rules, source of each screen, what the machinery must add | v1.0, 2026-12-26: screens approved, except "Export my data" (proposed) |
 | – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
 
-The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) (approved) and [Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) (approved). [`ux.md`](ux.md) says which screen counts where they overlap.
+The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) (approved) and [Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) (approved, except the export screens). [`ux.md`](ux.md) says which screen counts where they overlap.
 
 ## Decided (do not reopen without Felix)
 
@@ -40,7 +40,7 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 - **Same rubric edited offline on two devices** (Felix, 2026-12-26): merged by part. If both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (architecture §7.3).
 - **OS backups** (Felix, 2026-12-26): app data is excluded from Android and iOS backups now, before sync ships. Until accounts exist, a new phone starts empty. Ticket [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91).
 - **UI "Sync · v1"** (Felix, 2026-12-26): approved without changes.
-- **UI v2** (Felix, 2026-12-26): the text corrections and new screens in [`ux.md`](ux.md) are approved, including "Go back" as the default for another account's data and "stop sharing" ticked when deleting the account. The contact address in them is a placeholder.
+- **UI v2** (Felix, 2026-12-26): the text corrections and new screens in [`ux.md`](ux.md) are approved (not "Export my data", added later and still proposed), including "Go back" as the default for another account's data and "stop sharing" ticked when deleting the account. The contact address in them is a placeholder.
 - **Email accounts** (Felix, 2026-12-26): the address is confirmed before sync starts.
 - **"Grade Importer" is renamed "Import"** (Felix, 2026-12-26), because it also holds shared rubrics.
 - **Sharing, descriptors (Q-S6)** (Felix, 2026-12-26): included by default; the teacher can leave them out.
