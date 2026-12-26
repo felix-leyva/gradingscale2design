@@ -1,0 +1,90 @@
+# Sync, accounts and sharing: start here
+
+> Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
+> Last updated 2026-12-26 by the sync-machinery session.
+
+## What this is about
+
+GradingScale2 (Kotlin Multiplatform: Android, iOS, desktop JVM, web/wasmJs) gets:
+- **accounts** (Google, Apple, email);
+- **automatic multi-device sync** that works **fully offline** and catches up later;
+- **public sharing** of grade scales and rubrics as copies.
+
+Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: this repository, `felix-leyva/gradingscale2design` (folder `features/` on Felix's computer).
+
+## Read in this order
+
+| # | Document | What it holds | Status |
+|---|---|---|---|
+| 1 | [`sync-options.md`](sync-options.md) | Options compared, **decisions (§0.1)**, recommended architecture, auth per platform, rules sketch, risks, **§9 Facts the UX design needs**, research on desktop sign-in (§11) and web SQLite (§12) | canonical, 2026-12-25 |
+| 2 | [`sync-engine-architecture.md`](sync-engine-architecture.md) | The engine mechanism: syncables, lifecycle, worker, applier, deletes, local-only mode, migrations (§14), backups (§15). Diagrams: artifact https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt | draft v0.3, **must become v0.4** (see review) |
+| 3 | [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) | Independent review: 6 blockers, 12 major findings, what to test in the spike, the proposed changes for v0.4 | **binding**: its blockers come before any ticket |
+| 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.1, 2026-12-26 |
+| – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
+
+UX of sync (sign-in, status in the bars, offline states) is designed in a separate session on the canvas https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E. Its input is `sync-options.md` §9 and `sharing.md` §8.
+
+## Decided (do not reopen without Felix)
+
+- **Backend:** Firebase Realtime Database through **REST** + **own sync engine** on the local database. Firebase Authentication. Blaze plan.
+- **EU:** user data, and the public catalogue, in a new RTDB instance in **`europe-west1`** in the same Firebase project. The old US instance is retired once the catalogue has been copied, but stays readable for a while for installed apps.
+- **Auth data in the US is acceptable**. It holds only the teacher account; pupil data never goes there. An EU-only stack, client-side encryption or a paid tier only if the app grows or schools require it.
+- **Providers:** Google, Apple, email. On desktop, Google and Apple go through the web app's sign-in page (`sync-options.md` §11, hardening in review M7).
+- **Engine:** Felix's "syncables" model with **merge on write** (variant B). The UI keeps reading the local tables reactively (SQLDelight `Flow`s). There is no polling anywhere: the server nudges via an SSE stream, the engine fetches the changes, and the DB notifies the UI.
+- **Web storage** moves from `localStorage` to **persistent SQLite** (OPFS), the same SQLDelight code as the other platforms.
+- **Anonymous users are not a sync identity.** They only read the public catalogue. Local data is adopted by the account that signs in.
+- **On merge, deduplicate only exact copies**: identical grade scales, and items imported from the same share.
+- **Sharing:** grade scales and rubrics only, as **immutable copies**. Country required, city optional. Share needs an account; search and import don't. Every share has a UUID from day one, so links can come in phase 2.
+
+## Current state and the next steps (in this order)
+
+The design is **not ready for implementation tickets yet** (review verdict). Order of work:
+
+1. **Update `sync-engine-architecture.md` to v0.4** with the review's changes: key encoding, ack/nonce confirmation + UNKNOWN state, never-stuck applier, rubric structure as one unit + reconcile pass, full-field writes, change capture by triggers, no tombstone compaction, auth hardening.
+2. **Spike S0 on the Firebase RTDB emulator:** rule semantics of multi-path PATCH, key encoding, 401 bodies, SSE on all 4 targets. This is the go/no-go for the rev-in-rules scheme. Include the `/shared` rule questions from `sharing.md` §4.
+3. **Spike web SQLite** (OPFS driver, multi-tab, migration of existing `localStorage` data).
+4. **Local migrations** before any sync: deterministic ids for seeded scales (B2), synced sort keys (M11), `source_share_id`.
+5. Only then: **write tickets** in `features/sync/tickets/`, in the same format as `../grading-rubric/tickets/`. Small, ordered, each with "what" and "done when", the "how" linked to the spec.
+6. Implementation, ticket by ticket. Sharing (SH1–SH9) can ship before full sync because it only needs accounts + REST.
+
+## Open questions for Felix
+
+- From `sync-options.md` §10:
+  - **Q3** sync opt-in and local-only forever?
+  - **Q4** quiet "changed on another device" note?
+  - **Q8** sync calculator data and preferences?
+  - (Q1, Q2, Q5, Q6, Q7, Q9, Q10 are decided above.)
+- From `sync-engine-architecture.md` §16:
+  - **Q-C** keep confirmed syncables 24 h?
+  - **Q-D** per-row "not synced" badges?
+  - **Q-E** "delete wins" or "later action wins"?
+- From the review:
+  - Android `allowBackup` / iOS backup exclusion (M9).
+  - Provider linking UX (M8).
+  - DPIA for minors' data.
+- From `sharing.md` §10:
+  - **Q-S1** author shown?
+  - **Q-S2** link-only shares?
+  - **Q-S3** link domain?
+  - **Q-S4** moderation?
+  - **Q-S5** mirror the curated catalogue?
+  - **Q-S6** descriptors optional when sharing?
+
+## Rules for sessions and agents working here
+
+- **Language:** documents in English; talk to Felix in Spanish.
+- **One writer per document.** Before editing a doc here, check its "Status" line and the file's modification time. Never overwrite a newer version from another session. Add a new file or ask instead.
+- **Decisions** go into the "Decided" list above and into the doc's decisions section, with date and "(Felix)".
+- **Code repo (`gradingscale2`):**
+  - Work on a branch `claude/<ticket-id>-<short-name>`, one PR per ticket. Never push to `main`, never merge.
+  - Felix reviews and merges.
+  - Done means CI is green (`./gradlew jvmTest testAndroidHostTest assembleDebug`, `.github/workflows/gradle.yml`), plus the ticket's own "done when".
+- **Respect the code's hard rules:**
+  - SQLite 3.18 syntax only (no UPSERT, window functions, DROP/RENAME COLUMN).
+  - Never `INSERT OR REPLACE` on parent tables (cascades wipe rosters and grades).
+  - Business rules stay inside DAO transactions.
+- **Tests:**
+  - Engine logic is tested in `commonTest` with fakes.
+  - SQL DAO tests go in `jvmTest`.
+  - RTDB rules are tested against the emulator.
+- **Privacy:** pupil names and grades never go to logs, analytics, crash reports or the Auth service.

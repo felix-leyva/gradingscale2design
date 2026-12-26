@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit rubric – phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+input[aria-invalid="true"]::placeholder,textarea[aria-invalid="true"]::placeholder{color:var(--c-error);opacity:1}
+:root{color-scheme:light;--c-tint-to:#ffffff;--c-bg:#f9faef;--c-surface-low:#f3f4e9;--c-surface:#eeefe3;--c-surface-highest:#e2e3d8;--c-card:#ffffff;--c-text:#1a1c16;--c-text-2:#44483d;--c-outline:#75796c;--c-outline-2:#c5c8ba;--c-primary:#006a60;--c-on-primary:#ffffff;--c-primary-container:#a9efe8;--c-on-primary-container:#00201d;--c-inverse-primary:#a9efe8;--c-tertiary-container:#ffebcd;--c-on-tertiary-container:#2c1a00;--c-error:#ba1a1a;--c-warning:#7e5700;--c-inverse-surface:#2f312a;--c-inverse-on-surface:#f1f1e6;--c-cat-1:#257de0;--c-cat-2:#f47230;--c-cat-3:#00b894;--c-cat-4:#f2a600;--c-cat-5:#ee7fac;--c-cat-6:#008a17;--c-cat-7:#6a4ce2;--c-cat-8:#ec4647;--c-ramp-1:#00504a;--c-ramp-1-on:#ffffff;--c-ramp-2:#006a60;--c-ramp-2-on:#ffffff;--c-ramp-3:#3b9b8f;--c-ramp-3-on:#00201d;--c-ramp-4:#7cc7bc;--c-ramp-4-on:#00201d;--c-ramp-5:#b9e6df;--c-ramp-5-on:#00201d;--c-ramp-6:#dff3ef;--c-ramp-6-on:#00201d}
+.theme-dark{color-scheme:dark;--c-tint-to:#e2e3d8;--c-bg:#121410;--c-surface-low:#1a1c16;--c-surface:#1e201a;--c-surface-highest:#3a3d35;--c-card:#33362e;--c-text:#e2e3d8;--c-text-2:#c5c8ba;--c-outline:#8f9285;--c-outline-2:#44483d;--c-primary:#84d5c9;--c-on-primary:#003731;--c-primary-container:#005048;--c-on-primary-container:#a0f2e5;--c-inverse-primary:#006a60;--c-tertiary-container:#5c4300;--c-on-tertiary-container:#ffdeab;--c-error:#ffb4ab;--c-warning:#f5bd48;--c-inverse-surface:#e2e3d8;--c-inverse-on-surface:#2f312a;--c-cat-1:#338ced;--c-cat-2:#e76624;--c-cat-3:#00a888;--c-cat-4:#d28e05;--c-cat-5:#e24d8b;--c-cat-6:#0aac23;--c-cat-7:#9887ef;--c-cat-8:#eb6263;--c-ramp-1:#a0f2e5;--c-ramp-1-on:#00201d;--c-ramp-2:#84d5c9;--c-ramp-2-on:#00201d;--c-ramp-3:#4fa89c;--c-ramp-3-on:#00201d;--c-ramp-4:#2a7a70;--c-ramp-4-on:#e0fff9;--c-ramp-5:#1d554e;--c-ramp-5-on:#c8f5ee;--c-ramp-6:#173a36;--c-ramp-6-on:#a0f2e5}
+section[role="dialog"] > *, section[aria-label] > *, section[role="dialog"] > * > button, section[aria-label] > * > button{flex-shrink:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: var(--c-bg); color: var(--c-text); font-family: system-ui, Roboto, 'Helvetica Neue', sans-serif; font-size: 14px; line-height: 20px; display: flex; flex-direction: column">
+
+<header style="display: flex; align-items: center; gap: 4px; padding: 8px 4px; min-height: 64px; box-sizing: border-box; border-bottom: 1px solid var(--c-outline-2)">
+<button type="button" aria-label="Back to rubrics" style="width: 48px; height: 48px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="M12 19l-7-7 7-7"></path></svg></button>
+<h1 style="margin: 0; flex: 1; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; line-height: 28px; font-weight: 400">Edit rubric</h1>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding-right: 12px; font-size: 12px; line-height: 16px; color: var(--c-text-2)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>Saved</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+<sc-if value="{{inUse}}" hint-placeholder-val="{{false}}">
+<div role="note" style="flex-shrink: 0; box-sizing: border-box; display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 12px; background: var(--c-surface); color: var(--c-text)">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 7.5v.5"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span style="font-weight: 500">In use: 2 evaluations · 34 students graded</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Changing weights or deleting criteria recalculates their grades. You are asked before anything changes.</span>
+</span>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px; flex-shrink: 0">
+<label for="pe-name" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Rubric name</label>
+<input id="pe-name" type="text" value="{{rubricName}}" placeholder="Name missing" aria-invalid="{{rubricNameMissing}}" onInput="{{setRubricName}}" style="min-height: 56px; box-sizing: border-box; padding: 8px 16px; border: {{rubricNameBorder}}; border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+</div>
+<button type="button" onClick="{{openScale}}" aria-haspopup="dialog" aria-disabled="{{scaleLocked}}" aria-describedby="pe-scale-help" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; flex-shrink: 0; box-sizing: border-box; padding: 6px 12px 6px 16px; border: 1px solid var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); text-align: left; cursor: pointer; font-family: inherit">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Grading scale</span>
+<span style="font-size: 16px; line-height: 24px; color: {{scaleColor}}">{{scaleName}}</span>
+</span>
+<sc-if value="{{scaleOpenable}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></sc-if>
+<sc-if value="{{scaleLocked}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--c-text-2)"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></sc-if>
+</button>
+<sc-if value="{{scaleLocked}}" hint-placeholder-val="{{false}}"><span id="pe-scale-help" style="flex-shrink: 0; margin-top: -10px; padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--c-text-2)">Locked: the levels come from this scale and grades already use them. To use another scale, duplicate the rubric.</span></sc-if>
+<div style="flex-shrink: 0">
+<dc-import name="RubricTree" layout="Phone" cats="{{cats}}" on-change="{{setCats}}" on-edit="{{openDesc}}" weights-dialog="{{treeDialog}}" in-use="{{inUse}}" confirm-delete="{{treeConfirm}}" desc-stats="{{descStats}}" start-view="{{treeView}}" hint-size="358px,640px"></dc-import>
+</div>
+</main>
+
+<footer style="display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--c-outline-2); background: var(--c-bg)">
+<button type="button" style="flex: 1; min-height: 48px; border: 1px solid var(--c-outline); background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Duplicate</button>
+<button type="button" style="flex: 1; min-height: 48px; border: none; background: var(--c-primary); border-radius: 9999px; color: var(--c-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Use for evaluation</button>
+</footer>
+
+<sc-if value="{{showScaleNote}}" hint-placeholder-val="{{false}}">
+<div role="status" style="position: absolute; z-index: 25; left: 16px; right: 16px; bottom: 88px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 8px 8px 16px; border-radius: 4px; background: var(--c-inverse-surface); color: var(--c-inverse-on-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3)">
+<span style="flex: 1; min-width: 0; font-size: 14px; line-height: 20px">{{scaleNote}}</span>
+<button type="button" onClick="{{undoScale}}" style="min-height: 40px; padding: 6px 12px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-inverse-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Undo</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showScrim}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{closeSheet}}" aria-label="Close" style="position: absolute; inset: 0; z-index: 20; width: 100%; height: 100%; border: none; padding: 0; background: rgba(0, 0, 0, 0.32); cursor: pointer"></button>
+</sc-if>
+
+<sc-if value="{{showScale}}" hint-placeholder-val="{{false}}">
+<section aria-label="Choose a grading scale" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - 24px); overflow-y: auto; z-index: 21; box-sizing: border-box; padding: 0 8px 16px; background: var(--c-surface-low); border-radius: 28px 28px 0 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; gap: 4px">
+<span aria-hidden="true" style="align-self: center; width: 32px; height: 4px; margin: 16px 0 8px; border-radius: 9999px; background: var(--c-outline)"></span>
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 4px 8px 16px">
+<h2 style="margin: 0; flex: 1; font-size: 22px; line-height: 28px; font-weight: 400">Grading scale</h2>
+<button type="button" onClick="{{closeSheet}}" aria-label="Close" style="width: 48px; height: 48px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+</div>
+<sc-for list="{{scales}}" as="o" hint-placeholder-count="2">
+<button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 16px; border-radius: 12px; text-align: left; cursor: pointer; font-family: inherit; border: 2px solid {{o.border}}; background: {{o.bg}}; color: {{o.color}}">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 16px; line-height: 24px; font-weight: 500">{{o.name}}</span>
+<span style="font-size: 12px; line-height: 16px">{{o.sub}}</span>
+</span>
+</button>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{showDesc}}" hint-placeholder-val="{{false}}">
+<section aria-label="Level descriptors" style="position: absolute; left: 0; right: 0; top: 40px; bottom: 0; z-index: 21; box-sizing: border-box; background: var(--c-surface-low); border-radius: 28px 28px 0 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column">
+<span aria-hidden="true" style="align-self: center; width: 32px; height: 4px; margin: 16px 0 8px; border-radius: 9999px; background: var(--c-outline)"></span>
+<div style="display: flex; align-items: flex-start; gap: 8px; padding: 0 8px 8px 20px">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{descPath}}</span>
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Level descriptors</h2>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{descMeta}}</span>
+</div>
+<button type="button" onClick="{{closeSheet}}" aria-label="Close" style="width: 48px; height: 48px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0">
+<sc-for list="{{descRows}}" as="d" hint-placeholder-count="6">
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px 12px; border-bottom: 1px solid var(--c-outline-2)">
+<span style="width: 36px; height: 36px; flex-shrink: 0; margin-top: 6px; border-radius: 9999px; background: var(--c-primary-container); color: var(--c-on-primary-container); display: inline-flex; align-items: center; justify-content: center; font-family: Georgia, 'Times New Roman', serif; font-size: {{d.badgeSize}}">{{d.g}}</span>
+<span style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0">
+<label for="{{d.id}}" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{d.label}} · {{d.range}}</label>
+<textarea id="{{d.id}}" rows="2" value="{{d.text}}" placeholder="{{d.placeholder}}" onInput="{{d.set}}" style="min-height: 44px; min-width: 0; box-sizing: border-box; padding: 8px 12px; border: 1px {{d.borderStyle}} var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit; line-height: 22px; resize: none; field-sizing: content"></textarea>
+</span>
+</div>
+</sc-for>
+</div>
+<span style="padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{descDone}}</span>
+</div>
+<div style="display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--c-outline-2)">
+<button type="button" onClick="{{descNext}}" style="flex: 1; min-height: 48px; border: none; background: var(--c-tertiary-container); border-radius: 9999px; color: var(--c-on-tertiary-container); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Next criterion</button>
+<button type="button" onClick="{{closeSheet}}" style="flex: 1; min-height: 48px; border: none; background: var(--c-primary); border-radius: 9999px; color: var(--c-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Done</button>
+</div>
+</section>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"open":{"editor":"enum","options":["None","Weights","Descriptors list","Descriptors","Weights · value too high","Weights · one unlocked","Delete Grammar","Name missing"],"default":"None"},"inUse":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = {
+    sheet: undefined,
+    leaf: undefined,
+    scale: 'de',
+    scaleUndo: null,
+    ptsTexts: undefined,
+    cats: [
+      { id: 'vocab', name: 'Vocabulary', w: 30, subs: [{ id: 'range', name: 'Range', w: 60 }, { id: 'accuracy', name: 'Word choice', w: 40 }] },
+      { id: 'grammar', name: 'Grammar', w: 40, subs: [{ id: 'accents', name: 'Accents', w: 25 }, { id: 'conj', name: 'Conjugation', w: 50 }, { id: 'structure', name: 'Sentence structure', w: 25 }] },
+      { id: 'exec', name: 'Execution', w: 30, subs: [] }
+    ],
+    rubricName: 'Oral exam, year 9',
+    texts: {
+      range: ['Wide, precise, topic-specific vocabulary', 'Broad vocabulary, few gaps', 'Adequate vocabulary, some repetition', 'Basic vocabulary, noticeable gaps', 'Very limited, frequent word searching', 'Vocabulary insufficient to communicate'],
+      accuracy: ['Words always used correctly', 'Rare wrong word choices', 'Some wrong choices, meaning clear', 'Frequent wrong choices, meaning mostly clear', 'Wrong choices often obscure meaning', 'Meaning cannot be understood'],
+      accents: ['No accent errors', 'Some slight errors', 'Several errors, none change meaning', 'Many errors, a few change meaning', 'Accents mostly missing or wrong', 'Accents not used'],
+      conj: ['All tenses and persons correct', 'Slips in irregular verbs only', 'Regular forms correct, irregular often wrong', 'Errors in regular forms too', 'Mostly infinitives or wrong person', 'No correct conjugated forms'],
+      structure: ['Complex sentences, correct word order', 'Some complex sentences, minor slips', 'Simple sentences, mostly correct', 'Simple sentences with frequent errors', '', ''],
+      exec: ['Fluent, natural, task fully covered', 'Fluent with short pauses, task covered', 'Some hesitation, task mostly covered', 'Halting, task partly covered', 'Long pauses, task barely addressed', 'Task not addressed']
+    }
+  };
+  ptsLevels() {
+    const pts = [[15, 95, 100], [14, 90, 94], [13, 85, 89], [12, 80, 84], [11, 75, 79], [10, 70, 74], [9, 65, 69], [8, 60, 64], [7, 55, 59], [6, 50, 54], [5, 45, 49], [4, 40, 44], [3, 33, 39], [2, 27, 32], [1, 20, 26], [0, 0, 19]];
+    return pts.map((p) => ({ g: String(p[0]), label: p[0] === 1 ? '1 point' : (p[0] + ' points'), lo: p[1], hi: p[2] }));
+  }
+  scaleKey() {
+    return this.state.scale || 'de';
+  }
+  grades() {
+    if (this.scaleKey() === 'pts') return this.ptsLevels();
+    return [
+      { g: '1', label: 'Very good', lo: 92, hi: 100 },
+      { g: '2', label: 'Good', lo: 81, hi: 91 },
+      { g: '3', label: 'Satisfactory', lo: 67, hi: 80 },
+      { g: '4', label: 'Sufficient', lo: 50, hi: 66 },
+      { g: '5', label: 'Poor', lo: 30, hi: 49 },
+      { g: '6', label: 'Insufficient', lo: 0, hi: 29 }
+    ];
+  }
+  // A scale change copies each 1–6 text to the point ranges it covers (same rule as grading).
+  mapToPts(texts) {
+    const de = [92, 81, 67, 50, 30, 0];
+    const out = {};
+    Object.keys(texts).forEach((k) => {
+      out[k] = this.ptsLevels().map((g) => {
+        const mid = (g.lo + g.hi) / 2;
+        const idx = de.findIndex((lo) => mid >= lo);
+        return (texts[k] || [])[idx < 0 ? 5 : idx] || '';
+      });
+    });
+    return out;
+  }
+  curTexts() {
+    if (this.scaleKey() === 'pts') return this.state.ptsTexts || this.mapToPts(this.state.texts);
+    return this.state.texts;
+  }
+  leaves() {
+    const out = [];
+    this.state.cats.forEach((c) => {
+      if (c.subs && c.subs.length) c.subs.forEach((x) => out.push({ id: x.id, name: x.name, path: c.name + ' › ' + x.name, eff: Math.round(c.w * x.w) / 100 }));
+      else out.push({ id: c.id, name: c.name, path: c.name, eff: c.w });
+    });
+    return out;
+  }
+  renderVals() {
+    const open = this.props.open ?? 'None';
+    const inUse = !!this.props.inUse;
+    const sheet = this.state.sheet !== undefined ? this.state.sheet : (open === 'Descriptors' ? 'desc' : null);
+    const leaves = this.leaves();
+    const picked = this.state.leaf;
+    const leaf = (picked && leaves.find((l) => l.id === picked.id)) || picked || leaves.find((l) => l.id === 'accents') || leaves[0] || { id: '-', name: '', path: '', eff: 0 };
+    const grades = this.grades();
+    const isPts = this.scaleKey() === 'pts';
+    const all = this.curTexts();
+    const texts = all[leaf.id] || [];
+    const written = grades.filter((g, gi) => texts[gi] && texts[gi].trim()).length;
+    const scales = [
+      { key: 'de', name: 'German grades 1–6', sub: '6 grades · 1 = 92–100% … 6 = 0–29%' },
+      { key: 'pts', name: 'Points 0–15', sub: '16 grades · 15 points is the best' }
+    ];
+    const scale = scales.find((s) => s.key === this.scaleKey()) || scales[0];
+    const undoInfo = this.state.scaleUndo;
+    return {
+      cats: (this.state.catsEdited || open !== 'Name missing') ? this.state.cats : this.state.cats.map((c) => Object.assign({}, c, { subs: c.subs.map((x) => x.id === 'accuracy' ? Object.assign({}, x, { name: '' }) : x) })),
+      setCats: (cs) => { if (this._scaleT) clearTimeout(this._scaleT); this.setState({ cats: cs, catsEdited: true, scaleUndo: null }); },
+      rubricName: this.state.rubricName,
+      setRubricName: (e) => { if (!e || !e.target) return; this.setState({ rubricName: e.target.value }); },
+      scaleName: scale.name,
+      openScale: () => { if (inUse) return; this.setState({ sheet: 'scale', scaleUndo: null }); },
+      scales: scales.map((s) => {
+        const on = s === scale;
+        return {
+          name: s.name, sub: s.sub, on: on, bg: on ? 'var(--c-primary-container)' : 'var(--c-card)', border: on ? 'var(--c-primary)' : 'transparent', color: on ? 'var(--c-on-primary-container)' : 'var(--c-text)',
+          pick: () => {
+            if (on) { this.setState({ sheet: null }); return; }
+            const note = s.key === 'pts'
+              ? 'Scale is now Points 0–15. Each descriptor was copied to the point ranges it covers. Check them.'
+              : 'Scale is now German grades 1–6. Your 1–6 descriptors are back.';
+            this.setState({ scale: s.key, sheet: null, scaleUndo: { prev: this.scaleKey(), note: note } });
+            if (this._scaleT) clearTimeout(this._scaleT);
+            this._scaleT = setTimeout(() => this.setState({ scaleUndo: null }), 9000);
+          }
+        };
+      }),
+      showScaleNote: !!undoInfo && sheet !== 'scale',
+      scaleNote: undoInfo ? undoInfo.note : '',
+      undoScale: () => { if (!undoInfo) return; if (this._scaleT) clearTimeout(this._scaleT); this.setState({ scale: undoInfo.prev, scaleUndo: null }); },
+      treeDialog: this.state.sheet !== undefined ? 'Closed' : ({ 'Weights': 'Grammar', 'Weights · value too high': 'Grammar · value too high', 'Weights · one unlocked': 'Grammar · one unlocked' }[open] || 'Closed'),
+      treeConfirm: open === 'Delete Grammar' ? 'Grammar' : 'None',
+      inUse: inUse,
+      scaleLocked: inUse,
+      scaleOpenable: !inUse,
+      scaleColor: inUse ? 'var(--c-text-2)' : 'var(--c-text)',
+      rubricNameMissing: !this.state.rubricName.trim(),
+      rubricNameBorder: this.state.rubricName.trim() ? '1px solid var(--c-outline)' : '2px solid var(--c-error)',
+      treeView: (open === 'Descriptors list' || open === 'Descriptors') ? 'Descriptions' : 'Criteria',
+      descStats: (() => { const o = {}; leaves.forEach((l) => { o[l.id] = grades.map((g, gi) => !!((all[l.id] || [])[gi] || '').trim()); }); return o; })(),
+      openDesc: (p) => this.setState({ sheet: 'desc', leaf: p, scaleUndo: null }),
+      showScrim: sheet === 'scale' || sheet === 'desc',
+      showScale: sheet === 'scale',
+      showDesc: sheet === 'desc',
+      closeSheet: () => this.setState({ sheet: null }),
+      descNext: () => { const i = leaves.findIndex((l) => l.id === leaf.id); this.setState({ sheet: 'desc', leaf: leaves[(i + 1) % leaves.length] }); },
+      descPath: leaf.path,
+      descMeta: leaf.eff + '% of the final grade · one text per ' + (isPts ? 'point level' : 'grade'),
+      descDone: written + ' of ' + grades.length + ' written · empty ones show the scale’s name when grading',
+      descRows: grades.map((g, gi) => {
+        const text = texts[gi] || '';
+        return {
+          id: 'pd-' + leaf.id + '-' + gi,
+          g: g.g, label: g.label, range: g.lo + '–' + g.hi + '%',
+          badgeSize: g.g.length > 1 ? '17px' : '20px',
+          text: text, borderStyle: text ? 'solid' : 'dashed',
+          placeholder: 'Empty: grading shows “' + g.label + '”',
+          set: (e) => {
+            if (!e || !e.target) return;
+            const next = Object.assign({}, this.curTexts());
+            const arr = (next[leaf.id] || grades.map(() => '')).slice();
+            arr[gi] = e.target.value;
+            next[leaf.id] = arr;
+            this.setState(isPts ? { ptsTexts: next } : { texts: next });
+          }
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

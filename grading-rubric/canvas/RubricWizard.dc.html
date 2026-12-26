@@ -1,0 +1,1424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New rubric wizard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+input[aria-invalid="true"]::placeholder,textarea[aria-invalid="true"]::placeholder{color:var(--c-error);opacity:1}
+:root{color-scheme:light;--c-tint-to:#ffffff;--c-bg:#f9faef;--c-surface-low:#f3f4e9;--c-surface:#eeefe3;--c-surface-highest:#e2e3d8;--c-card:#ffffff;--c-text:#1a1c16;--c-text-2:#44483d;--c-outline:#75796c;--c-outline-2:#c5c8ba;--c-primary:#006a60;--c-on-primary:#ffffff;--c-primary-container:#a9efe8;--c-on-primary-container:#00201d;--c-inverse-primary:#a9efe8;--c-tertiary-container:#ffebcd;--c-on-tertiary-container:#2c1a00;--c-error:#ba1a1a;--c-warning:#7e5700;--c-inverse-surface:#2f312a;--c-inverse-on-surface:#f1f1e6;--c-cat-1:#257de0;--c-cat-2:#f47230;--c-cat-3:#00b894;--c-cat-4:#f2a600;--c-cat-5:#ee7fac;--c-cat-6:#008a17;--c-cat-7:#6a4ce2;--c-cat-8:#ec4647;--c-ramp-1:#00504a;--c-ramp-1-on:#ffffff;--c-ramp-2:#006a60;--c-ramp-2-on:#ffffff;--c-ramp-3:#3b9b8f;--c-ramp-3-on:#00201d;--c-ramp-4:#7cc7bc;--c-ramp-4-on:#00201d;--c-ramp-5:#b9e6df;--c-ramp-5-on:#00201d;--c-ramp-6:#dff3ef;--c-ramp-6-on:#00201d}
+.theme-dark{color-scheme:dark;--c-tint-to:#e2e3d8;--c-bg:#121410;--c-surface-low:#1a1c16;--c-surface:#1e201a;--c-surface-highest:#3a3d35;--c-card:#33362e;--c-text:#e2e3d8;--c-text-2:#c5c8ba;--c-outline:#8f9285;--c-outline-2:#44483d;--c-primary:#84d5c9;--c-on-primary:#003731;--c-primary-container:#005048;--c-on-primary-container:#a0f2e5;--c-inverse-primary:#006a60;--c-tertiary-container:#5c4300;--c-on-tertiary-container:#ffdeab;--c-error:#ffb4ab;--c-warning:#f5bd48;--c-inverse-surface:#e2e3d8;--c-inverse-on-surface:#2f312a;--c-cat-1:#338ced;--c-cat-2:#e76624;--c-cat-3:#00a888;--c-cat-4:#d28e05;--c-cat-5:#e24d8b;--c-cat-6:#0aac23;--c-cat-7:#9887ef;--c-cat-8:#eb6263;--c-ramp-1:#a0f2e5;--c-ramp-1-on:#00201d;--c-ramp-2:#84d5c9;--c-ramp-2-on:#00201d;--c-ramp-3:#4fa89c;--c-ramp-3-on:#00201d;--c-ramp-4:#2a7a70;--c-ramp-4-on:#e0fff9;--c-ramp-5:#1d554e;--c-ramp-5-on:#c8f5ee;--c-ramp-6:#173a36;--c-ramp-6-on:#a0f2e5}
+section[role="dialog"] > *, section[aria-label] > *, section[role="dialog"] > * > button, section[aria-label] > * > button{flex-shrink:0}
+.rw-cell:hover{background:#f3f4e9 !important}
+.rw-cell:focus{outline:2px solid #006a60;outline-offset:-1px;background:#ffffff !important}
+</style>
+</helmet>
+<div style="position: relative; width: {{L.rootW}}; height: {{L.rootH}}; min-height: {{L.rootMinH}}; overflow: {{L.rootOverflow}}; box-sizing: border-box; background: var(--c-bg); color: var(--c-text); font-family: system-ui, Roboto, 'Helvetica Neue', sans-serif; font-size: 14px; line-height: 20px; display: flex; flex-direction: column">
+
+<header style="display: flex; align-items: center; gap: 4px; padding: 8px {{L.headerPadR}} 8px 4px; min-height: 64px; box-sizing: border-box; border-bottom: 1px solid var(--c-outline-2)">
+<button type="button" onClick="{{askCancel}}" aria-label="Cancel" style="width: 48px; height: 48px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+</button>
+<div style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<h1 style="margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; line-height: 28px; font-weight: 400">New rubric</h1>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{stepLine}}</span>
+</div>
+<sc-if value="{{L.desktop}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{saveDraft}}" style="min-height: 40px; padding: 6px 16px; border: 1px solid var(--c-outline); background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Save as draft</button>
+</sc-if>
+</header>
+
+<sc-if value="{{L.phone}}" hint-placeholder-val="{{true}}">
+<div aria-hidden="true" style="display: flex; gap: 4px; padding: 12px 16px 0">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+<span style="flex: 1; height: 4px; border-radius: 9999px; background: {{s.barBg}}"></span>
+</sc-for>
+</div>
+</sc-if>
+
+
+
+<sc-if value="{{showToast}}" hint-placeholder-val="{{false}}">
+<div role="status" style="position: {{L.toastPos}}; left: {{L.toastLeft}}; right: {{L.toastRight}}; bottom: {{L.toastBottom}}; max-width: {{L.toastMaxW}}; z-index: 45; box-sizing: border-box; padding: 14px 16px; border-radius: 4px; background: var(--c-inverse-surface); color: var(--c-inverse-on-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3)">{{toastText}}</div>
+</sc-if>
+
+<sc-if value="{{showLeave}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{keepEditing}}" aria-label="Keep editing" style="position: {{L.toastPos}}; inset: 0; z-index: 40; width: 100%; height: 100%; border: none; padding: 0; background: rgba(0, 0, 0, 0.32); cursor: pointer"></button>
+<section role="dialog" aria-modal="true" aria-labelledby="rw-leave-title" style="position: {{L.toastPos}}; z-index: 41; left: {{L.leaveLeft}}; right: {{L.leaveRight}}; top: {{L.leaveTop}}; bottom: {{L.leaveBottom}}; width: {{L.leaveW}}; transform: {{L.leaveTf}}; max-height: calc(100% - 24px); overflow-y: auto; box-sizing: border-box; padding: {{L.leavePad}}; border-radius: {{L.leaveRadius}}; background: var(--c-surface); color: var(--c-text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{L.phone}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="align-self: center; width: 32px; height: 4px; margin: -8px 0 4px; border-radius: 9999px; background: var(--c-outline)"></span></sc-if>
+<h2 id="rw-leave-title" style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Leave without saving?</h2>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--c-text-2)">The criteria, weights and descriptors of “{{rubricTitle}}” are not saved yet.</p>
+<div style="display: flex; flex-direction: {{L.leaveDir}}; gap: 8px; margin-top: 8px">
+<button type="button" onClick="{{discard}}" style="height: {{L.leaveBtnH}}; padding: 0 16px; border: none; background: transparent; border-radius: 9999px; color: var(--c-error); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Discard</button>
+<span style="flex: 1"></span>
+<button type="button" onClick="{{keepEditing}}" style="height: {{L.leaveBtnH}}; padding: 0 16px; border: {{L.keepBorder}}; background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Keep editing</button>
+<button type="button" onClick="{{saveDraft}}" style="height: {{L.leaveBtnH}}; padding: 0 20px; border: none; background: var(--c-primary); border-radius: 9999px; color: var(--c-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Save as draft</button>
+</div>
+</section>
+</sc-if>
+
+<div style="display: flex; flex-wrap: {{L.rowWrap}}; align-items: {{L.rowAlign}}; flex: 1; min-height: 0; gap: {{L.rowGap}}; padding: {{L.rowPad}}">
+
+<sc-if value="{{L.desktop}}" hint-placeholder-val="{{false}}">
+<nav aria-label="Steps" style="flex: 0 1 220px; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+<button type="button" onClick="{{s.go}}" aria-current="{{s.current}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 16px 6px 8px; border: none; border-radius: 9999px; text-align: left; cursor: pointer; font-family: inherit; background: {{s.navBg}}; color: {{s.navColor}}">
+<span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 500; background: {{s.dotBg}}; color: {{s.dotColor}}">
+<sc-if value="{{s.done}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+<sc-if value="{{s.notDone}}" hint-placeholder-val="{{true}}">{{s.num}}</sc-if>
+</span>
+<span style="font-size: 16px; line-height: 24px">{{s.name}}</span>
+</button>
+</sc-for>
+</nav>
+</sc-if>
+
+<main style="flex: 1 1 440px; max-width: {{mainMaxW}}; min-width: 0; overflow-y: {{L.mainOverflow}}; box-sizing: border-box; padding: {{L.mainPad}}; display: flex; flex-direction: column; gap: 16px">
+
+<sc-if value="{{isBasics}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Basics</h2>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="rw-name" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Rubric name</label>
+<input id="rw-name" type="text" value="{{name}}" placeholder="Name missing" aria-invalid="{{nameMissing}}" onInput="{{setName}}" style="min-height: 56px; box-sizing: border-box; padding: 8px 16px; border: {{nameBorder}}; border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="rw-subject" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Subject (optional)</label>
+<input id="rw-subject" type="text" value="{{subject}}" onInput="{{setSubject}}" style="min-height: 56px; box-sizing: border-box; padding: 8px 16px; border: 1px solid var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-if value="{{L.desktop}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="rw-scale" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Grading scale</label>
+<select id="rw-scale" value="{{scaleKey}}" onChange="{{pickScaleEvt}}" style="min-height: 56px; box-sizing: border-box; padding: 8px 16px; border: 1px solid var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+<sc-for list="{{scaleOptions}}" as="o" hint-placeholder-count="2">
+<option value="{{o.key}}">{{o.name}}</option>
+</sc-for>
+<option value="new">Create a new scale…</option>
+</select>
+</div>
+</sc-if>
+<sc-if value="{{L.phone}}" hint-placeholder-val="{{true}}">
+<button type="button" onClick="{{openScaleSheet}}" aria-haspopup="dialog" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; box-sizing: border-box; padding: 6px 12px 6px 16px; border: 1px solid var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); text-align: left; cursor: pointer; font-family: inherit">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Grading scale</span>
+<span style="font-size: 16px; line-height: 24px">{{scaleName}}</span>
+</span>
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+</sc-if>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{scaleHelp}}</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCriteria}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">{{critTitle}}</h2>
+<p style="margin: 0; color: var(--c-text-2)">{{critHelp}}</p>
+<dc-import name="RubricTree" cats="{{cats}}" on-change="{{setCats}}" on-edit="{{editLeaf}}" desc-button="{{noDescBtn}}" pie-button="{{L.phone}}" pie-open="{{treePie}}" layout="{{treeLayout}}" allow-subs="{{m}}" weights-dialog="{{treeDialog}}" hint-size="100%,560px"></dc-import>
+</div>
+</sc-if>
+
+<sc-if value="{{isLevels}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Levels</h2>
+<div role="group" aria-label="How to set the levels" style="display: flex; padding: 0; border: 1px solid var(--c-outline); border-radius: 9999px; overflow: hidden">
+<sc-for list="{{modeOptions}}" as="o" hint-placeholder-count="2">
+<button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="flex: 1 1 0px; min-width: 0; min-height: 48px; padding: 6px 12px; border: none; border-left: {{o.divider}}; background: {{o.bg}}; color: {{o.color}}; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px">
+<sc-if value="{{o.on}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+{{o.label}}
+</button>
+</sc-for>
+</div>
+<p style="margin: 0; color: var(--c-text-2)">{{modeHelp}}</p>
+
+<sc-if value="{{isGradeMode}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{manyGrades}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 16px; border-radius: 12px; background: var(--c-tertiary-container); color: var(--c-on-tertiary-container)">
+<span style="flex: 1; min-width: 0">{{manyGradesText}}</span>
+<button type="button" onClick="{{useCustom}}" style="min-height: 40px; padding: 6px 12px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-on-tertiary-container); font-size: 14px; font-weight: 500; text-decoration: underline; cursor: pointer; font-family: inherit">Use custom levels</button>
+</div>
+</sc-if>
+<div style="border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); display: flex; flex-direction: column; overflow: hidden">
+<sc-for list="{{gradeLevelRows}}" as="g" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 6px 16px 6px 12px; border-bottom: 1px solid var(--c-outline-2)">
+<span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 9999px; background: var(--c-primary-container); color: var(--c-on-primary-container); display: inline-flex; align-items: center; justify-content: center; font-family: Georgia, 'Times New Roman', serif; font-size: 18px">{{g.g}}</span>
+<span style="flex: 1; min-width: 0">{{g.label}}</span>
+<span style="color: var(--c-text-2)">{{g.range}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCustomMode}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+
+<sc-if value="{{hasLevels}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div role="img" aria-label="{{barLabel}}" style="display: flex; height: 28px; border-radius: 8px; overflow: hidden; background: var(--c-surface-highest)">
+<sc-for list="{{barSegments}}" as="b" hint-placeholder-count="4">
+<span style="width: {{b.width}}; height: 100%; box-sizing: border-box; border-right: 2px solid var(--c-card); background: {{b.bg}}; color: {{b.fg}}; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; overflow: hidden">{{b.num}}</span>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: var(--c-text-2)"><span>0%</span><span>100%</span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{noLevels}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px 16px; border: 1px dashed var(--c-outline); border-radius: 12px; background: var(--c-card)">
+<span style="font-size: 16px; line-height: 24px; font-weight: 500">No levels yet</span>
+<span style="color: var(--c-text-2)">Start from a suggestion that follows your grading scale, or add levels one by one.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{presets}}" as="p" hint-placeholder-count="3">
+<button type="button" onClick="{{p.pick}}" style="min-height: 40px; padding: 6px 16px; border: none; background: var(--c-tertiary-container); color: var(--c-on-tertiary-container); border-radius: 9999px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">{{p.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<div style="border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); display: flex; flex-direction: column; overflow: hidden">
+<sc-if value="{{hasLevels}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; gap: 8px; padding: 8px 12px; background: var(--c-surface); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">
+<span style="flex: 1; padding-left: 36px">LEVEL</span>
+<span style="width: 108px">STARTS AT</span>
+</div>
+</sc-if>
+<sc-for list="{{levelRows}}" as="l" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 4px 8px 12px; border-bottom: 1px solid var(--c-outline-2)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px">
+<span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 8px; background: {{l.bg}}; color: {{l.fg}}; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500">{{l.num}}</span>
+<label for="{{l.nameId}}" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Name of level {{l.num}}</label>
+<input id="{{l.nameId}}" type="text" value="{{l.name}}" onInput="{{l.setName}}" style="flex: 1 1 110px; min-width: 110px; min-height: 44px; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+<span style="display: inline-flex; align-items: center; gap: 8px; margin-left: auto">
+<sc-if value="{{l.editable}}" hint-placeholder-val="{{true}}">
+<label for="{{l.fromId}}" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Level {{l.num}} starts at percent</label>
+<input id="{{l.fromId}}" type="text" inputmode="numeric" value="{{l.from}}" onInput="{{l.setFrom}}" style="width: 3.4rem; min-height: 44px; box-sizing: border-box; padding: 8px 8px; text-align: right; border: 1px solid {{l.fromBorder}}; border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+</sc-if>
+<sc-if value="{{l.fixed}}" hint-placeholder-val="{{false}}">
+<span style="width: 3.4rem; min-height: 44px; box-sizing: border-box; padding: 0 9px; display: inline-flex; align-items: center; justify-content: flex-end; color: var(--c-text-2)">0</span>
+</sc-if>
+<span style="color: var(--c-text-2)">%</span>
+<button type="button" onClick="{{l.remove}}" aria-label="Remove level {{l.name}}" style="width: 44px; height: 44px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-text-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"></path><path d="M9 7V4h6v3"></path></svg>
+</button>
+</span>
+</div>
+<span style="padding-left: 36px; font-size: 12px; line-height: 16px; color: {{l.noteColor}}">{{l.note}}</span>
+</div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 16px 6px 4px; background: var(--c-surface-low)">
+<button type="button" onClick="{{addLevel}}" style="min-height: 40px; padding: 6px 12px 6px 8px; border: none; background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+Add level
+</button>
+<span style="flex: 1"></span>
+<span style="font-size: 12px; line-height: 16px; color: {{levelsStatusColor}}">{{levelsStatus}}</span>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Each level ends where the next one starts, so 0–100% is always covered. A new level splits the widest one.</span>
+</div>
+</sc-if>
+
+</div>
+</sc-if>
+
+<sc-if value="{{isDesc}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Level descriptors</h2>
+<p style="margin: 0; color: var(--c-text-2)">{{descHelp}}</p>
+<sc-if value="{{showGridHint}}" hint-placeholder-val="{{true}}">
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--c-text-2)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M15 8l4 4-4 4"></path><path d="M9 8l-4 4 4 4"></path></svg>{{gridHint}}</span>
+</sc-if>
+<sc-if value="{{L.desktop}}" hint-placeholder-val="{{false}}">
+<div role="region" aria-label="Descriptor grid, scrolls sideways" tabindex="0" style="border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); overflow-x: auto">
+<div role="table" aria-label="Level descriptors" style="width: {{grid.innerW}}; min-width: 100%; display: flex; flex-direction: column">
+<div role="row" style="display: flex; background: var(--c-surface); border-bottom: 1px solid var(--c-outline-2)">
+<div role="columnheader" style="position: sticky; left: 0; z-index: 1; flex: 0 0 {{grid.firstW}}; width: {{grid.firstW}}; box-sizing: border-box; padding: 10px 12px; background: var(--c-surface); border-right: 1px solid var(--c-outline-2); display: flex; align-items: flex-end; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">CRITERION</div>
+<sc-for list="{{gridCols}}" as="h" hint-placeholder-count="6">
+<div role="columnheader" style="flex: 0 0 {{grid.cellW}}; width: {{grid.cellW}}; min-width: 0; box-sizing: border-box; padding: 8px 10px; border-right: 1px solid var(--c-outline-2); display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; align-items: center; gap: 8px; min-width: 0">
+<span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: {{h.badgeRadius}}; background: {{h.badgeBg}}; color: {{h.badgeFg}}; display: inline-flex; align-items: center; justify-content: center; font-family: {{h.badgeFont}}; font-size: {{h.badgeSize}}; font-weight: 500">{{h.badge}}</span>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 18px; font-weight: 500">{{h.name}}</span>
+</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{h.range}}</span>
+</div>
+</sc-for>
+</div>
+<sc-for list="{{gridRows}}" as="r" hint-placeholder-count="8">
+<sc-if value="{{r.isCat}}" hint-placeholder-val="{{false}}">
+<div role="row" style="display: flex; background: var(--c-surface-low); border-bottom: 1px solid var(--c-outline-2)">
+<div role="rowheader" style="position: sticky; left: 0; box-sizing: border-box; padding: 8px 12px; background: var(--c-surface-low); display: flex; align-items: baseline; gap: 8px; white-space: nowrap">
+<span style="font-weight: 500">{{r.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{r.meta}}</span>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{r.isLeaf}}" hint-placeholder-val="{{true}}">
+<div role="row" style="display: flex; border-bottom: 1px solid var(--c-outline-2)">
+<div role="rowheader" style="position: sticky; left: 0; z-index: 1; flex: 0 0 {{grid.firstW}}; width: {{grid.firstW}}; box-sizing: border-box; padding: 10px 10px 10px {{r.indent}}; background: {{r.bg}}; border-right: 1px solid var(--c-outline-2); display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 500; overflow-wrap: anywhere; color: {{r.nameColor}}">{{r.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: {{r.metaColor}}">{{r.meta}}</span>
+</div>
+<sc-for list="{{r.cells}}" as="c" hint-placeholder-count="6">
+<div role="cell" style="flex: 0 0 {{grid.cellW}}; width: {{grid.cellW}}; min-width: 0; box-sizing: border-box; padding: 6px; border-right: 1px solid var(--c-outline-2); display: flex">
+<sc-if value="{{c.asButton}}" hint-placeholder-val="{{true}}">
+<button type="button" onClick="{{c.open}}" aria-haspopup="dialog" aria-label="{{c.aria}}" style="flex: 1; min-width: 0; min-height: {{grid.cellH}}; box-sizing: border-box; padding: 8px; border: {{c.border}}; border-radius: 8px; background: {{c.bg}}; color: {{c.color}}; text-align: left; cursor: pointer; font-family: inherit; font-size: 13px; line-height: 18px; font-weight: {{c.weight}}; display: flex; align-items: {{c.align}}; justify-content: {{c.justify}}">
+<span style="display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere">{{c.label}}</span>
+</button>
+</sc-if>
+<sc-if value="{{c.asField}}" hint-placeholder-val="{{false}}">
+<textarea class="rw-cell" data-cell="{{c.key}}" aria-label="{{c.aria}}" value="{{c.text}}" placeholder="{{c.placeholder}}" onInput="{{c.set}}" onFocus="{{c.focus}}" style="flex: 1; min-width: 0; min-height: {{grid.cellH}}; box-sizing: border-box; padding: 8px; border: 1px {{c.fieldBorderStyle}} {{c.fieldBorder}}; border-radius: 8px; background: {{c.fieldBg}}; color: var(--c-text); font-family: inherit; font-size: 14px; line-height: 20px; resize: none"></textarea>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{L.phone}}" hint-placeholder-val="{{true}}">
+<div role="list" aria-label="Criteria" style="border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); display: flex; flex-direction: column; overflow: hidden">
+<sc-for list="{{descList}}" as="r" hint-placeholder-count="8">
+<sc-if value="{{r.isCat}}" hint-placeholder-val="{{false}}">
+<div role="listitem" style="display: flex; align-items: baseline; gap: 8px; padding: 10px 16px; background: var(--c-surface-low); border-bottom: 1px solid var(--c-outline-2)">
+<span style="font-weight: 500">{{r.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{r.meta}}</span>
+</div>
+</sc-if>
+<sc-if value="{{r.isLeaf}}" hint-placeholder-val="{{true}}">
+<div role="listitem" style="display: flex; border-bottom: 1px solid var(--c-outline-2)">
+<button type="button" onClick="{{r.open}}" aria-haspopup="dialog" aria-label="{{r.aria}}" style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 72px; padding: 10px 8px 10px {{r.indent}}; border: none; background: {{r.bg}}; color: var(--c-text); text-align: left; cursor: pointer; font-family: inherit">
+<span style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0">
+<span style="font-size: 16px; line-height: 22px; color: {{r.nameColor}}">{{r.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: {{r.metaColor}}">{{r.meta}}</span>
+<span aria-hidden="true" style="display: flex; gap: 3px">
+<sc-for list="{{r.dots}}" as="d" hint-placeholder-count="6">
+<span style="width: 18px; height: 6px; border-radius: 9999px; background: {{d.bg}}"></span>
+</sc-for>
+</span>
+</span>
+<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 9999px; color: var(--c-primary); display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13.5 6.5l4 4"></path></svg></span>
+</button>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</sc-if>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{descDone}}</span>
+</div>
+</sc-if>
+
+<sc-if value="{{isReview}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Review</h2>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card)">
+<span style="font-size: 16px; line-height: 24px; font-weight: 500">{{name}}</span>
+<span style="color: var(--c-text-2)">{{summaryLine}}</span>
+<span style="color: var(--c-text-2)">{{structureLine}}</span>
+<span style="color: var(--c-text-2)">{{levelsLine}}</span>
+</div>
+<sc-if value="{{hasMissing}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 16px; border-radius: 12px; background: var(--c-tertiary-container); color: var(--c-on-tertiary-container)">
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+<span style="font-weight: 500">{{missingTitle}}</span>
+<span style="font-size: 12px; line-height: 16px">{{missingText}}</span>
+</span>
+<button type="button" onClick="{{fillIn}}" style="min-height: 40px; padding: 6px 12px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-on-tertiary-container); font-size: 14px; font-weight: 500; text-decoration: underline; cursor: pointer; font-family: inherit">Fill in</button>
+</div>
+</sc-if>
+<sc-if value="{{allWritten}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 12px; background: var(--c-primary-container); color: var(--c-on-primary-container)">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+<span>{{allWrittenText}}</span>
+</div>
+</sc-if>
+<sc-if value="{{L.desktop}}" hint-placeholder-val="{{false}}">
+<div style="border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; gap: 12px; padding: 10px 16px; background: var(--c-surface); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">
+<span style="flex: 1">CRITERION</span>
+<span style="width: 56px; text-align: right">WEIGHT</span>
+<span style="width: 64px; text-align: right">OF GRADE</span>
+</div>
+<sc-for list="{{reviewRows}}" as="r" hint-placeholder-count="8">
+<div style="display: flex; gap: 12px; align-items: center; min-height: 44px; box-sizing: border-box; padding: 8px 16px 8px {{r.indent}}; border-top: 1px solid var(--c-outline-2); background: {{r.bg}}">
+<span style="flex: 1; min-width: 0; font-weight: {{r.weight}}">{{r.name}}</span>
+<span style="width: 56px; text-align: right; color: var(--c-text-2)">{{r.w}}</span>
+<span style="width: 64px; text-align: right; font-weight: 500">{{r.eff}}</span>
+</div>
+</sc-for>
+<div style="display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 8px 16px; border-top: 2px solid var(--c-text)">
+<span style="flex: 1; font-weight: 500">Total</span>
+<span style="width: 56px"></span>
+<span style="width: 64px; text-align: right; font-weight: 500; color: var(--c-primary)">100%</span>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{L.phone}}" hint-placeholder-val="{{true}}">
+<section aria-label="Share of the final grade" style="border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); padding: 16px 8px 12px; display: flex; flex-direction: column; gap: 12px">
+<span style="padding: 0 8px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">SHARE OF THE FINAL GRADE</span>
+<div style="position: relative; width: 248px; height: 248px; align-self: center; flex-shrink: 0">
+<svg role="img" aria-label="{{pieAria}}" width="248" height="248" viewBox="0 0 248 248" style="display: block">
+<sc-for list="{{pieSegs}}" as="g" hint-placeholder-count="9">
+<path d="{{g.d}}" opacity="{{g.opacity}}" stroke-width="2" stroke-linejoin="round" onClick="{{g.tap}}" style="fill: {{g.fill}}; stroke: var(--c-card); cursor: pointer; transition: opacity 120ms"></path>
+</sc-for>
+</svg>
+<div aria-hidden="true" style="position: absolute; left: 72px; top: 72px; width: 104px; height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none">
+<span style="max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{pieCenter.top}}</span>
+<span style="font-family: Georgia, 'Times New Roman', serif; font-size: 28px; line-height: 34px; color: var(--c-text)">{{pieCenter.pct}}</span>
+<span style="font-size: 11px; line-height: 14px; color: var(--c-text-2)">{{pieCenter.bottom}}</span>
+</div>
+</div>
+<span style="text-align: center; font-size: 12px; line-height: 16px; color: var(--c-text-2)">Inner ring: main criteria · Outer ring: their sub-criteria</span>
+<div role="list" aria-label="Share of the final grade per criterion" style="display: flex; flex-direction: column">
+<sc-for list="{{pieLegend}}" as="k" hint-placeholder-count="9">
+<div role="listitem" style="display: flex; margin-top: {{k.gapTop}}">
+<button type="button" onClick="{{k.tap}}" aria-pressed="{{k.on}}" style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 4px 8px 4px {{k.indent}}; border: none; border-radius: 8px; background: {{k.bg}}; color: var(--c-text); text-align: left; cursor: pointer; font-family: inherit; font-size: 14px; line-height: 20px">
+<span aria-hidden="true" style="width: {{k.swSize}}; height: {{k.swSize}}; flex-shrink: 0; border-radius: 3px; background: {{k.swatch}}"></span>
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: {{k.weight}}">{{k.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{k.note}}</span>
+</span>
+<span style="font-weight: {{k.weight}}; font-variant-numeric: tabular-nums">{{k.pct}}</span>
+</button>
+</div>
+</sc-for>
+</div>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Tap a slice or a row to highlight it. Percentages are shares of the final grade.</span>
+</section>
+</sc-if>
+</div>
+</sc-if>
+
+</main>
+
+<sc-if value="{{showAside}}" hint-placeholder-val="{{false}}">
+<aside aria-label="Preview" style="flex: 1 1 300px; min-width: 0; box-sizing: border-box; padding: 16px; border: 1px solid var(--c-outline-2); border-radius: 16px; background: var(--c-card); display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{isLevels}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">PREVIEW · WHERE EACH GRADE LANDS</span>
+<span style="font-size: 16px; line-height: 24px">{{scaleName}}</span>
+<div style="display: flex; gap: 8px; padding: 10px 0 6px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">
+<span style="width: 72px">GRADE</span>
+<span style="width: 72px">RANGE</span>
+<span style="flex: 1">LEVEL</span>
+</div>
+<sc-for list="{{gradeMap}}" as="m" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 32px; border-top: 1px solid var(--c-outline-2)">
+<span style="width: 72px">{{m.grade}}</span>
+<span style="width: 72px; color: var(--c-text-2)">{{m.range}}</span>
+<span style="flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 6px">
+<span aria-hidden="true" style="width: 12px; height: 12px; flex-shrink: 0; border-radius: 3px; background: {{m.bg}}"></span>
+<span style="color: {{m.color}}">{{m.level}}</span>
+</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{notLevels}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">PREVIEW · SHARE OF THE FINAL GRADE</span>
+<span style="font-size: 16px; line-height: 24px">{{name}}</span>
+</div>
+<div style="position: relative; width: 248px; height: 248px; align-self: center">
+<svg role="img" aria-label="{{pieAria}}" width="248" height="248" viewBox="0 0 248 248" style="display: block">
+<sc-for list="{{pieSegs}}" as="g" hint-placeholder-count="9">
+<path d="{{g.d}}" opacity="{{g.opacity}}" stroke-width="2" stroke-linejoin="round" onMouseEnter="{{g.enter}}" onMouseLeave="{{g.leave}}" style="fill: {{g.fill}}; stroke: var(--c-card); cursor: pointer; transition: opacity 120ms"></path>
+</sc-for>
+</svg>
+<div aria-hidden="true" style="position: absolute; left: 72px; top: 72px; width: 104px; height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none">
+<span style="max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{pieCenter.top}}</span>
+<span style="font-family: Georgia, 'Times New Roman', serif; font-size: 28px; line-height: 34px; color: var(--c-text)">{{pieCenter.pct}}</span>
+<span style="font-size: 11px; line-height: 14px; color: var(--c-text-2)">{{pieCenter.bottom}}</span>
+</div>
+</div>
+<span style="text-align: center; font-size: 12px; line-height: 16px; color: var(--c-text-2)">Inner ring: main criteria · Outer ring: their sub-criteria</span>
+<div role="list" aria-label="Share of the final grade per criterion" style="display: flex; flex-direction: column">
+<sc-for list="{{pieLegend}}" as="k" hint-placeholder-count="9">
+<div role="listitem" onMouseEnter="{{k.enter}}" onMouseLeave="{{k.leave}}" style="display: flex; align-items: center; gap: 10px; min-height: 32px; box-sizing: border-box; margin-top: {{k.gapTop}}; padding: 4px 8px 4px {{k.indent}}; border-radius: 8px; background: {{k.bg}}">
+<span aria-hidden="true" style="width: {{k.swSize}}; height: {{k.swSize}}; flex-shrink: 0; border-radius: 3px; background: {{k.swatch}}"></span>
+<span style="display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0">
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: {{k.weight}}">{{k.name}}</span>
+<span style="white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{k.note}}</span>
+</span>
+<span style="font-weight: {{k.weight}}; font-variant-numeric: tabular-nums">{{k.pct}}</span>
+</div>
+</sc-for>
+</div>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Updates as you change criteria and weights. Point at a slice or a row to highlight it. Percentages are shares of the final grade.</span>
+</div>
+</sc-if>
+</aside>
+</sc-if>
+
+</div><footer style="display: flex; gap: 8px; justify-content: {{L.footerJustify}}; padding: 12px 16px; border-top: 1px solid var(--c-outline-2); background: var(--c-bg)">
+<sc-if value="{{canBack}}" hint-placeholder-val="{{true}}">
+<button type="button" onClick="{{back}}" style="flex: {{L.btnFlex}}; min-height: 48px; padding: 6px 24px; border: 1px solid var(--c-outline); background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Back</button>
+</sc-if>
+<button type="button" onClick="{{next}}" aria-disabled="{{nextDisabled}}" style="flex: {{L.btnFlex}}; min-height: 48px; padding: 6px 24px; border: none; background: {{nextBg}}; border-radius: 9999px; color: {{nextColor}}; font-size: 14px; font-weight: 500; cursor: {{nextCursor}}; font-family: inherit">{{nextLabel}}</button>
+</footer>
+
+<sc-if value="{{showScrim}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{closeSheet}}" aria-label="Close" style="position: absolute; inset: 0; z-index: 20; width: 100%; height: 100%; border: none; padding: 0; background: rgba(0, 0, 0, 0.32); cursor: pointer"></button>
+</sc-if>
+
+<sc-if value="{{showScaleSheet}}" hint-placeholder-val="{{false}}">
+<section aria-label="Choose a grading scale" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - 24px); overflow-y: auto; z-index: 21; box-sizing: border-box; padding: 0 8px 16px; background: var(--c-surface-low); border-radius: 28px 28px 0 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; gap: 4px">
+<span aria-hidden="true" style="align-self: center; width: 32px; height: 4px; margin: 16px 0 8px; border-radius: 9999px; background: var(--c-outline)"></span>
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 4px 8px 16px">
+<div style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Grading scale</h2>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">You set the levels of the rubric in a later step</span>
+</div>
+<button type="button" onClick="{{closeSheet}}" aria-label="Close" style="width: 48px; height: 48px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+</button>
+</div>
+<sc-for list="{{scaleOptions}}" as="o" hint-placeholder-count="2">
+<button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 16px; border-radius: 12px; text-align: left; cursor: pointer; font-family: inherit; border: 2px solid {{o.border}}; background: {{o.bg}}; color: {{o.color}}">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 16px; line-height: 24px; font-weight: 500">{{o.name}}</span>
+<span style="font-size: 12px; line-height: 16px">{{o.sub}}</span>
+</span>
+<sc-if value="{{o.on}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+</button>
+</sc-for>
+<button type="button" onClick="{{newScale}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin-top: 4px; padding: 8px 16px; border: none; border-radius: 12px; background: transparent; color: var(--c-primary); text-align: left; cursor: pointer; font-family: inherit">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 16px; line-height: 24px; font-weight: 500">Create a new scale</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Set your own levels and percentage ranges</span>
+</span>
+</button>
+</section>
+</sc-if>
+
+
+<sc-if value="{{showDescSheet}}" hint-placeholder-val="{{false}}">
+<section role="dialog" aria-modal="true" aria-labelledby="rw-desc-title" style="position: absolute; left: 0; right: 0; top: 40px; bottom: 0; z-index: 21; box-sizing: border-box; background: var(--c-surface-low); border-radius: 28px 28px 0 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column">
+<span aria-hidden="true" style="align-self: center; width: 32px; height: 4px; margin: 16px 0 8px; border-radius: 9999px; background: var(--c-outline)"></span>
+<div style="display: flex; align-items: flex-start; gap: 8px; padding: 0 8px 8px 20px">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{dsheet.path}}</span>
+<h2 id="rw-desc-title" style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Level descriptors</h2>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{dsheet.meta}}</span>
+</div>
+<button type="button" onClick="{{closeSheet}}" aria-label="Close" style="width: 48px; height: 48px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0">
+<sc-for list="{{dsheet.rows}}" as="d" hint-placeholder-count="6">
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px 12px; border-bottom: 1px solid var(--c-outline-2)">
+<span style="width: 36px; height: 36px; flex-shrink: 0; margin-top: 6px; border-radius: {{d.badgeRadius}}; background: {{d.badgeBg}}; color: {{d.badgeFg}}; display: inline-flex; align-items: center; justify-content: center; font-family: {{d.badgeFont}}; font-size: {{d.badgeSize}}">{{d.badge}}</span>
+<span style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0">
+<label for="{{d.id}}" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{d.label}} · {{d.range}}</label>
+<textarea id="{{d.id}}" rows="2" value="{{d.text}}" placeholder="{{d.placeholder}}" onInput="{{d.set}}" style="min-height: 44px; min-width: 0; box-sizing: border-box; padding: 8px 12px; border: 1px {{d.borderStyle}} var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit; line-height: 22px; resize: none; field-sizing: content"></textarea>
+</span>
+</div>
+</sc-for>
+</div>
+<span style="padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{dsheet.done}}</span>
+</div>
+<div style="display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--c-outline-2)">
+<button type="button" onClick="{{dsheet.next}}" style="flex: 1; min-height: 48px; border: none; background: var(--c-tertiary-container); border-radius: 9999px; color: var(--c-on-tertiary-container); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Next criterion</button>
+<button type="button" onClick="{{closeSheet}}" style="flex: 1; min-height: 48px; border: none; background: var(--c-primary); border-radius: 9999px; color: var(--c-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Done</button>
+</div>
+</section>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"layout":{"editor":"enum","options":["Phone","Desktop"],"default":"Phone"},"step":{"editor":"enum","options":["Basics","Top level","Sub-criteria","Criteria","Levels","Descriptors","Review"],"default":"Basics"},"treeDialog":{"editor":"enum","options":["Closed","Main criteria","Grammar"],"default":"Closed"},"scale":{"editor":"enum","options":["German grades 1–6","Points 0–15"],"default":"German grades 1–6"},"levels":{"editor":"enum","options":["Auto","One per grade","Custom"],"default":"Auto"},"customStart":{"editor":"enum","options":["Suggested","Empty"],"default":"Suggested"},"sheet":{"editor":"enum","options":["None","Grading scale","Criterion","Share of grade"],"default":"None"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = {
+    step: undefined,
+    structure: undefined,
+    leaf: undefined,
+    sheet: undefined,
+    scale: undefined,
+    levelMode: undefined,
+    levels: undefined,
+    toast: null,
+    leave: false,
+    hov: null,
+    name: 'Oral exam, year 9',
+    subject: 'Spanish',
+    activeCat: 'grammar',
+    seq: 1,
+    cats: [
+      { id: 'vocab', name: 'Vocabulary', w: 30, subs: [{ id: 'range', name: 'Range', w: 60 }, { id: 'accuracy', name: 'Word choice', w: 40 }] },
+      { id: 'grammar', name: 'Grammar', w: 40, subs: [{ id: 'accents', name: 'Accents', w: 25 }, { id: 'conj', name: 'Conjugation', w: 50 }, { id: 'structure', name: 'Sentence structure', w: 25 }] },
+      { id: 'exec', name: 'Execution', w: 30, subs: [] }
+    ],
+    desc: {
+      range: ['Wide, precise, topic-specific vocabulary', 'Broad vocabulary, few gaps', 'Adequate vocabulary, some repetition', 'Basic vocabulary, noticeable gaps', 'Very limited, frequent word searching', 'Vocabulary insufficient to communicate'],
+      accuracy: ['Words always used correctly', 'Rare wrong word choices', 'Some wrong choices, meaning clear', 'Frequent wrong choices, meaning mostly clear', 'Wrong choices often obscure meaning', 'Meaning cannot be understood'],
+      accents: ['No accent errors', 'Some slight errors', 'Several errors, none change meaning', 'Many errors, a few change meaning', 'Accents mostly missing or wrong', 'Accents not used'],
+      conj: ['All tenses and persons correct', 'Slips in irregular verbs only', 'Regular forms correct, irregular often wrong', 'Errors in regular forms too', 'Mostly infinitives or wrong person', 'No correct conjugated forms'],
+      structure: ['Complex sentences, correct word order', 'Some complex sentences, minor slips', 'Simple sentences, mostly correct', 'Simple sentences with frequent errors', '', ''],
+      exec: ['Fluent, natural, task fully covered', 'Fluent with short pauses, task covered', 'Some hesitation, task mostly covered', 'Halting, task partly covered', 'Long pauses, task barely addressed', 'Task not addressed'],
+      vocab: ['Wide, precise, topic-specific vocabulary', 'Broad vocabulary, few gaps', 'Adequate vocabulary, some repetition', 'Basic vocabulary, noticeable gaps', 'Very limited, frequent word searching', 'Vocabulary insufficient to communicate'],
+      grammar: ['Almost no errors, complex structures', 'Few errors, mostly in complex structures', 'Basics correct, errors in complex structures', 'Frequent errors, meaning mostly clear', 'Errors often obscure meaning', 'No correct structures']
+    },
+    descP: {},
+    descC: undefined
+  };
+  scales() {
+    const pts = [[15, 95, 100], [14, 90, 94], [13, 85, 89], [12, 80, 84], [11, 75, 79], [10, 70, 74], [9, 65, 69], [8, 60, 64], [7, 55, 59], [6, 50, 54], [5, 45, 49], [4, 40, 44], [3, 33, 39], [2, 27, 32], [1, 20, 26], [0, 0, 19]];
+    return [
+      {
+        key: 'de', name: 'German grades 1–6', sub: '6 grades · 1 = 92–100% … 6 = 0–29%',
+        help: '6 grades, from 1 (92–100%) to 6 (0–29%). You set the levels of the rubric in a later step.',
+        grades: [
+          { g: '1', label: 'Very good', lo: 92, hi: 100 },
+          { g: '2', label: 'Good', lo: 81, hi: 91 },
+          { g: '3', label: 'Satisfactory', lo: 67, hi: 80 },
+          { g: '4', label: 'Sufficient', lo: 50, hi: 66 },
+          { g: '5', label: 'Poor', lo: 30, hi: 49 },
+          { g: '6', label: 'Insufficient', lo: 0, hi: 29 }
+        ]
+      },
+      {
+        key: 'pts', name: 'Points 0–15', sub: '16 grades · 15 points is the best',
+        help: '16 grades, from 15 points down to 0. In the Levels step you can group them into fewer levels.',
+        grades: pts.map((p) => ({ g: String(p[0]), label: p[0] + (p[0] === 1 ? ' point' : ' points'), lo: p[1], hi: p[2] }))
+      }
+    ];
+  }
+  currentScale() {
+    const list = this.scales();
+    const k = this.state.scale !== undefined ? this.state.scale : ((this.props.scale ?? 'German grades 1–6') === 'Points 0–15' ? 'pts' : 'de');
+    return list.find((s) => s.key === k) || list[0];
+  }
+  levelMode(scale) {
+    if (this.state.levelMode !== undefined) return this.state.levelMode;
+    const p = this.props.levels ?? 'Auto';
+    if (p === 'One per grade') return 'grade';
+    if (p === 'Custom') return 'custom';
+    return scale.grades.length > 7 ? 'custom' : 'grade';
+  }
+  presetNames(n) {
+    return { 3: ['Very good', 'Sufficient', 'Not yet'], 4: ['Excellent', 'Good', 'Basic', 'Not yet'], 5: ['Excellent', 'Good', 'Satisfactory', 'Basic', 'Not yet'] }[n] || [];
+  }
+  preset(scale, n) {
+    const gs = scale.grades;
+    const k = Math.min(n, gs.length);
+    const base = Math.floor(gs.length / k);
+    let extra = gs.length % k;
+    const out = [];
+    let pos = 0;
+    for (let i = 0; i < k; i++) {
+      const size = base + (extra > 0 ? 1 : 0);
+      if (extra > 0) extra -= 1;
+      const group = gs.slice(pos, pos + size);
+      pos += size;
+      out.push({ id: 'L' + (i + 1) + (n === 4 ? '' : '-' + n), name: this.presetNames(n)[i] || ('Level ' + (i + 1)), from: i === k - 1 ? 0 : group[group.length - 1].lo });
+    }
+    return out;
+  }
+  levelList(scale) {
+    if (this.state.levels !== undefined) return this.state.levels;
+    return (this.props.customStart ?? 'Suggested') === 'Empty' ? [] : this.preset(scale, 4);
+  }
+  bounds(levels, i) {
+    const lo = i === levels.length - 1 ? 0 : levels[i].from;
+    const hi = i === 0 ? 100 : levels[i - 1].from - 1;
+    return { lo: lo, hi: hi };
+  }
+  shade(i) {
+    const s = [1, 2, 3, 4, 5, 6].map((n) => ['var(--c-ramp-' + n + ')', 'var(--c-ramp-' + n + '-on)']);
+    return s[i % s.length];
+  }
+  gradeWord(scale, list) {
+    if (!list.length) return '';
+    if (scale.key === 'pts') {
+      return list.length === 1 ? list[0].label : (list[list.length - 1].g + '–' + list[0].g + ' points');
+    }
+    return list.length === 1 ? ('grade ' + list[0].g) : ('grades ' + list[0].g + '–' + list[list.length - 1].g);
+  }
+  descCAll() {
+    if (this.state.descC !== undefined) return this.state.descC;
+    const out = {};
+    Object.keys(this.state.desc).forEach((id) => {
+      const d = this.state.desc[id];
+      out[id] = { L1: d[0] || '', L2: d[1] || '', L3: d[3] || '', L4: d[4] || '' };
+    });
+    return out;
+  }
+  multi() {
+    const s = this.state.structure !== undefined ? this.state.structure : (this.props.structure ?? 'With sub-criteria');
+    return s !== 'Single level';
+  }
+  keys(m) {
+    return ['basics', 'criteria', 'levels', 'desc', 'review'];
+  }
+  label(k, m) {
+    return { basics: 'Basics', criteria: 'Criteria', levels: 'Levels', desc: 'Descriptors', review: 'Review' }[k];
+  }
+  fmt(x) {
+    return Number.isInteger(x) ? String(x) : x.toFixed(1);
+  }
+  sum(list) {
+    return list.reduce((a, x) => a + (x.w || 0), 0);
+  }
+  totalText(t) {
+    if (t === 100) return 'Total 100%';
+    return 'Total ' + t + '% · ' + (t < 100 ? ('add ' + (100 - t)) : ('remove ' + (t - 100))) + '%';
+  }
+  num(e) {
+    const v = parseInt(e && e.target ? e.target.value : '', 10);
+    return isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
+  }
+  split(list) {
+    const n = list.length;
+    if (!n) return;
+    const base = Math.floor(100 / n);
+    let rest = 100 - base * n;
+    list.forEach((x) => {
+      x.w = base + (rest > 0 ? 1 : 0);
+      if (rest > 0) rest -= 1;
+    });
+  }
+  copyCats() {
+    return this.state.cats.map((c) => Object.assign({}, c, { subs: c.subs.map((s) => Object.assign({}, s)) }));
+  }
+  leaves(m) {
+    const out = [];
+    this.state.cats.forEach((c) => {
+      if (m && c.subs.length) {
+        c.subs.forEach((s) => out.push({ id: s.id, name: s.name, cat: c.name, eff: c.w * s.w / 100 }));
+      } else {
+        out.push({ id: c.id, name: c.name, cat: '', eff: c.w });
+      }
+    });
+    return out;
+  }
+  layout(desktop) {
+    if (desktop) {
+      return {
+        desktop: true, phone: false, rootW: '100%', rootH: 'auto', rootMinH: '100vh', rootOverflow: 'visible', headerPadR: '16px',
+        rowWrap: 'wrap', rowAlign: 'flex-start', rowGap: '24px', rowPad: '24px', mainMaxW: '680px', mainOverflow: 'visible', mainPad: '0',
+        footerJustify: 'flex-end', btnFlex: '0 0 auto',
+        toastPos: 'fixed', toastLeft: '24px', toastRight: 'auto', toastBottom: '24px', toastMaxW: '560px',
+        leaveLeft: '50%', leaveRight: 'auto', leaveTop: '50%', leaveBottom: 'auto', leaveW: '440px', leaveTf: 'translate(-50%, -50%)', leavePad: '24px', leaveRadius: '28px', leaveDir: 'row', leaveBtnH: '40px', keepBorder: 'none'
+      };
+    }
+    return {
+      desktop: false, phone: true, rootW: '390px', rootH: '844px', rootMinH: '0', rootOverflow: 'hidden', headerPadR: '4px',
+      rowWrap: 'nowrap', rowAlign: 'stretch', rowGap: '0', rowPad: '0', mainMaxW: 'none', mainOverflow: 'auto', mainPad: '16px',
+      footerJustify: 'flex-start', btnFlex: '1 1 0px',
+      toastPos: 'absolute', toastLeft: '16px', toastRight: '16px', toastBottom: '84px', toastMaxW: 'none',
+      leaveLeft: '0', leaveRight: '0', leaveTop: 'auto', leaveBottom: '0', leaveW: 'auto', leaveTf: 'none', leavePad: '24px 16px 16px', leaveRadius: '28px 28px 0 0', leaveDir: 'column-reverse', leaveBtnH: '48px', keepBorder: '1px solid var(--c-outline)'
+    };
+  }
+  renderVals() {
+    const m = this.multi();
+    const keys = this.keys(m);
+    const propMap = { 'Basics': 'basics', 'Top level': 'criteria', 'Sub-criteria': 'criteria', 'Criteria': 'criteria', 'Levels': 'levels', 'Descriptors': 'desc', 'Review': 'review' };
+    let key = this.state.step !== undefined ? this.state.step : (propMap[this.props.step ?? 'Basics'] || 'basics');
+    if (keys.indexOf(key) < 0) key = 'criteria';
+    const idx = keys.indexOf(key);
+    const desktop = this.props.layout === 'Desktop';
+    const phone = !desktop;
+    const scale = this.currentScale();
+    const grades = scale.grades;
+    const mode = this.levelMode(scale);
+    const levels = this.levelList(scale);
+    const cats = this.state.cats;
+    const leaves = this.leaves(m);
+
+    const steps = keys.map((k, i) => ({
+      name: this.label(k, m),
+      num: String(i + 1),
+      current: i === idx ? 'step' : 'false',
+      done: i < idx,
+      notDone: i >= idx,
+      go: () => this.setState({ step: k, sheet: null, toast: null }),
+      barBg: i <= idx ? 'var(--c-primary)' : 'var(--c-outline-2)',
+      navBg: i === idx ? 'var(--c-tertiary-container)' : 'transparent',
+      navColor: i === idx ? 'var(--c-on-tertiary-container)' : 'var(--c-text)',
+      dotBg: i < idx ? 'var(--c-primary)' : (i === idx ? 'var(--c-on-tertiary-container)' : 'var(--c-surface-highest)'),
+      dotColor: i <= idx ? 'var(--c-on-primary)' : 'var(--c-text-2)'
+    }));
+
+    const structOptions = [
+      { key: 'Single level', title: 'Single level', text: 'A list of criteria, each with its own weight.', example: 'Vocabulary 30% · Grammar 40% · Execution 30%' },
+      { key: 'With sub-criteria', title: 'With sub-criteria', text: 'Categories that are split into weighted sub-criteria.', example: 'Grammar 40%\n→ Accents 25% · Conjugation 50% · Structure 25%' }
+    ].map((o) => {
+      const on = (o.key === 'With sub-criteria') === m;
+      return Object.assign({}, o, {
+        on: on,
+        border: on ? 'var(--c-primary)' : 'var(--c-outline-2)',
+        ring: on ? 'var(--c-primary)' : 'var(--c-outline)',
+        dot: on ? 'var(--c-primary)' : 'transparent',
+        pick: () => this.setState({ structure: o.key })
+      });
+    });
+
+    const topTotal = this.sum(cats);
+    const topRows = cats.map((c, i) => ({
+      nameId: 'n-' + c.id,
+      wId: 'w-' + c.id,
+      name: c.name,
+      w: String(c.w),
+      showHint: m,
+      hint: c.subs.length ? (c.subs.length + (c.subs.length === 1 ? ' sub-criterion' : ' sub-criteria')) : 'No sub-criteria yet',
+      setName: (e) => { if (!e || !e.target) return; const cs = this.copyCats(); cs[i].name = e.target.value; this.setState({ cats: cs }); },
+      setW: (e) => { if (!e || !e.target) return; const cs = this.copyCats(); cs[i].w = this.num(e); this.setState({ cats: cs }); },
+      remove: () => { const cs = this.copyCats(); cs.splice(i, 1); this.setState({ cats: cs }); }
+    }));
+
+    const active = cats.find((c) => c.id === this.state.activeCat) || cats[0];
+    const ai = active ? cats.indexOf(active) : -1;
+    const subTotal = active ? this.sum(active.subs) : 0;
+    const catChips = cats.map((c) => {
+      const on = c === active;
+      const good = !c.subs.length || this.sum(c.subs) === 100;
+      return {
+        name: c.name, on: on, ok: good, bad: !good,
+        pick: () => this.setState({ activeCat: c.id }),
+        bg: on ? 'var(--c-tertiary-container)' : 'transparent',
+        border: on ? 'var(--c-tertiary-container)' : 'var(--c-outline)',
+        color: on ? 'var(--c-on-tertiary-container)' : 'var(--c-text)'
+      };
+    });
+    const subRows = active ? active.subs.map((s, j) => ({
+      nameId: 'sn-' + s.id,
+      wId: 'sw-' + s.id,
+      name: s.name,
+      w: String(s.w),
+      eff: s.w + '% of ' + active.name + ' = ' + this.fmt(active.w * s.w / 100) + '% of the final grade',
+      setName: (e) => { if (!e || !e.target) return; const cs = this.copyCats(); cs[ai].subs[j].name = e.target.value; this.setState({ cats: cs }); },
+      setW: (e) => { if (!e || !e.target) return; const cs = this.copyCats(); cs[ai].subs[j].w = this.num(e); this.setState({ cats: cs }); },
+      remove: () => { const cs = this.copyCats(); cs[ai].subs.splice(j, 1); this.setState({ cats: cs }); }
+    })) : [];
+
+    // ----- Levels -----
+    const lvlInfo = levels.map((l, i) => {
+      const b = this.bounds(levels, i);
+      let error = '';
+      if (i < levels.length - 1) {
+        const belowFrom = i + 1 === levels.length - 1 ? 0 : levels[i + 1].from;
+        if (i > 0 && l.from >= levels[i - 1].from) error = 'Must start below ' + levels[i - 1].from + '%';
+        else if (l.from > 100) error = 'Must be 100% or less';
+        else if (l.from <= belowFrom) error = 'Must start above ' + belowFrom + '%';
+      }
+      const full = grades.filter((g) => g.lo >= b.lo && g.hi <= b.hi);
+      const part = grades.filter((g) => g.lo <= b.hi && g.hi >= b.lo && !(g.lo >= b.lo && g.hi <= b.hi));
+      return { l: l, i: i, lo: b.lo, hi: b.hi, error: error, full: full, part: part };
+    });
+    const levelsValid = lvlInfo.every((x) => !x.error);
+    const levelsOk = mode === 'grade' || (levels.length >= 2 && levelsValid);
+    const coverText = (x) => {
+      let t = x.lo + '–' + x.hi + '%';
+      t += x.full.length ? (' · ' + this.gradeWord(scale, x.full)) : ' · no whole grade';
+      if (x.part.length) t += ' · splits ' + x.part.map((g) => (scale.key === 'pts' ? g.label : ('grade ' + g.g)) + ' (' + g.lo + '–' + g.hi + '%)').join(', ');
+      return t;
+    };
+    const levelRows = lvlInfo.map((x) => {
+      const sh = this.shade(x.i);
+      const isLast = x.i === levels.length - 1;
+      return {
+        num: String(x.i + 1),
+        name: x.l.name,
+        from: String(x.l.from),
+        nameId: 'ln-' + x.l.id,
+        fromId: 'lf-' + x.l.id,
+        editable: !isLast,
+        fixed: isLast,
+        bg: sh[0], fg: sh[1],
+        fromBorder: x.error ? 'var(--c-error)' : 'var(--c-outline)',
+        note: x.error ? x.error : coverText(x),
+        noteColor: x.error ? 'var(--c-error)' : (x.part.length ? 'var(--c-warning)' : 'var(--c-text-2)'),
+        setName: (e) => { if (!e || !e.target) return; const ls = levels.map((y) => Object.assign({}, y)); ls[x.i].name = e.target.value; this.setState({ levels: ls }); },
+        setFrom: (e) => { if (!e || !e.target) return; const ls = levels.map((y) => Object.assign({}, y)); ls[x.i].from = this.num(e); this.setState({ levels: ls }); },
+        remove: () => {
+          const ls = levels.map((y) => Object.assign({}, y));
+          ls.splice(x.i, 1);
+          if (ls.length) ls[ls.length - 1].from = 0;
+          this.setState({ levels: ls });
+        }
+      };
+    });
+    const barSegments = lvlInfo.slice().reverse().map((x) => {
+      const w = Math.max(0, x.hi - x.lo + 1);
+      const sh = this.shade(x.i);
+      return { width: w + '%', bg: sh[0], fg: sh[1], num: w >= 6 ? String(x.i + 1) : '' };
+    });
+    const addLevel = () => {
+      const ls = levels.map((y) => Object.assign({}, y));
+      const seq = this.state.seq;
+      if (!ls.length) {
+        ls.push({ id: 'N' + seq, name: 'Level 1', from: 0 });
+      } else {
+        let best = 0;
+        let bw = -1;
+        ls.forEach((l, i) => { const b = this.bounds(ls, i); if (b.hi - b.lo > bw) { bw = b.hi - b.lo; best = i; } });
+        const b = this.bounds(ls, best);
+        if (b.hi - b.lo < 1) return;
+        const mid = (b.lo + b.hi + 1) / 2;
+        const cuts = grades.map((g) => g.lo).filter((v) => v > b.lo && v <= b.hi);
+        const cut = cuts.length ? cuts.reduce((a, v) => (Math.abs(v - mid) < Math.abs(a - mid) ? v : a)) : Math.round(mid);
+        ls.splice(best, 0, { id: 'N' + seq, name: 'New level', from: cut });
+      }
+      this.setState({ levels: ls, seq: seq + 1 });
+    };
+    let levelsStatus = levels.length + ' levels · ' + levels.length + ' descriptors per criterion';
+    if (!levels.length) levelsStatus = 'Add at least 2 levels';
+    else if (levels.length === 1) levelsStatus = 'Add at least one more level';
+    else if (!levelsValid) levelsStatus = 'Fix the level marked in red';
+    const gradeMap = grades.map((g) => {
+      if (mode === 'grade') return { grade: g.g + (scale.key === 'pts' ? ' pts' : ''), range: g.lo + '–' + g.hi + '%', level: 'Own level · ' + g.label, bg: 'var(--c-primary-container)', color: 'var(--c-text)' };
+      const hits = lvlInfo.filter((x) => g.lo <= x.hi && g.hi >= x.lo);
+      const first = hits[0];
+      return {
+        grade: g.g + (scale.key === 'pts' ? ' pts' : ''),
+        range: g.lo + '–' + g.hi + '%',
+        level: !hits.length ? 'Not covered' : (hits.length === 1 ? first.l.name : ('Split: ' + hits.map((x) => x.l.name).join(' / '))),
+        bg: first ? this.shade(first.i)[0] : 'var(--c-surface-highest)',
+        color: hits.length === 1 ? 'var(--c-text)' : 'var(--c-warning)'
+      };
+    });
+
+    // ----- The level set used for descriptors -----
+    const lv = mode === 'grade'
+      ? grades.map((g, gi) => ({ id: 'G' + gi, idx: gi, badge: g.g, name: g.label, range: g.lo + '–' + g.hi + '%', short: scale.key === 'pts' ? g.label : ('grade ' + g.g) }))
+      : lvlInfo.map((x) => ({ id: x.l.id, idx: x.i, badge: String(x.i + 1), name: x.l.name, range: coverText(x), short: x.l.name }));
+    const descC = this.descCAll();
+    const getText = (leafId, l) => {
+      if (mode === 'custom') return ((descC[leafId] || {})[l.id]) || '';
+      const src = scale.key === 'de' ? this.state.desc : this.state.descP;
+      return ((src[leafId] || [])[l.idx]) || '';
+    };
+    const writeTexts = (leafId, values) => {
+      if (mode === 'custom') {
+        const d = Object.assign({}, descC);
+        d[leafId] = Object.assign({}, d[leafId] || {});
+        lv.forEach((l, i) => { if (values[i] !== undefined) d[leafId][l.id] = values[i]; });
+        return { descC: d };
+      }
+      const field = scale.key === 'de' ? 'desc' : 'descP';
+      const d = Object.assign({}, this.state[field]);
+      const arr = (d[leafId] || []).slice();
+      lv.forEach((l, i) => { if (values[i] !== undefined) arr[l.idx] = values[i]; });
+      d[leafId] = arr;
+      const out = {};
+      out[field] = d;
+      return out;
+    };
+    const writtenCount = (leafId) => lv.filter((l) => getText(leafId, l).trim()).length;
+
+    const leafDefault = m ? 'structure' : 'grammar';
+    let li = leaves.findIndex((l) => l.id === (this.state.leaf !== undefined ? this.state.leaf : leafDefault));
+    if (li < 0) li = 0;
+    const leaf = leaves[li];
+    const descRows = lv.map((l, i) => {
+      const text = leaf ? getText(leaf.id, l) : '';
+      const sh = this.shade(i);
+      const isGrade = mode === 'grade';
+      return {
+        id: 'd-' + (leaf ? leaf.id : 'x') + '-' + l.id,
+        g: l.badge, label: l.name, range: l.range,
+        text: text,
+        borderStyle: text ? 'solid' : 'dashed',
+        placeholder: isGrade ? ('What does ' + (scale.key === 'pts' ? l.name : ('a ' + l.badge)) + ' look like?') : ('What does “' + l.name + '” look like?'),
+        badgeBg: isGrade ? 'var(--c-primary-container)' : sh[0],
+        badgeFg: isGrade ? 'var(--c-on-primary-container)' : sh[1],
+        badgeRadius: isGrade ? '9999px' : '10px',
+        badgeFont: isGrade ? "Georgia, 'Times New Roman', serif" : 'inherit',
+        badgeSize: isGrade ? (l.badge.length > 1 ? '18px' : '22px') : '16px',
+        set: (e) => {
+          if (!e || !e.target || !leaf) return;
+          const vals = [];
+          vals[i] = e.target.value;
+          this.setState(writeTexts(leaf.id, vals));
+        }
+      };
+    });
+    let written = 0;
+    const missing = [];
+    leaves.forEach((l) => {
+      const empty = lv.filter((x) => !getText(l.id, x).trim());
+      written += lv.length - empty.length;
+      if (empty.length) missing.push({ leaf: l, empty: empty });
+    });
+    const totalDesc = leaves.length * lv.length;
+    const missingCount = totalDesc - written;
+    const missingParts = missing.slice(0, 3).map((x) => x.leaf.name + ': ' + (x.empty.length <= 3 ? x.empty.map((y) => y.short).join(', ') : (x.empty.length + ' empty')));
+    const missingText = missingParts.join(' · ') + (missing.length > 3 ? (' · and ' + (missing.length - 3) + ' more criteria') : '') + '. You can save now and fill them in later.';
+
+    const sheetMap = { 'None': null, 'Grading scale': 'scale', 'Criterion': 'desc', 'Share of grade': 'pie' };
+    const sheet = this.state.sheet !== undefined ? this.state.sheet : (sheetMap[this.props.sheet ?? 'None'] || null);
+    const scaleOptions = this.scales().map((s) => {
+      const on = s.key === scale.key;
+      return {
+        key: s.key, name: s.name, sub: s.sub, on: on,
+        bg: on ? 'var(--c-primary-container)' : 'var(--c-card)',
+        border: on ? 'var(--c-primary)' : 'transparent',
+        color: on ? 'var(--c-on-primary-container)' : 'var(--c-text)',
+        pick: () => this.setState({ scale: s.key, sheet: null })
+      };
+    });
+    let lastCat = null;
+    const leafOptions = leaves.map((l, i) => {
+      const n = writtenCount(l.id);
+      const on = i === li;
+      const showGroup = m && !!l.cat && l.cat !== lastCat;
+      lastCat = l.cat;
+      const catObj = cats.find((c) => c.name === l.cat);
+      return {
+        id: l.id, name: l.name, group: l.cat, groupMeta: catObj ? (catObj.w + '%') : '', showGroup: showGroup,
+        indent: (m && l.cat) ? '32px' : '16px',
+        count: n + ' of ' + lv.length + ' descriptors' + (n < lv.length ? (' · ' + (lv.length - n) + ' empty') : ''),
+        countColor: n < lv.length ? 'var(--c-error)' : 'var(--c-text-2)',
+        optLabel: ((m && l.cat) ? (l.cat + ' › ') : '') + l.name + ' (' + n + ' of ' + lv.length + ')',
+        on: on,
+        bg: on ? 'var(--c-tertiary-container)' : 'transparent',
+        color: on ? 'var(--c-on-tertiary-container)' : 'var(--c-text)',
+        pick: () => this.setState({ leaf: l.id, sheet: null, toast: null })
+      };
+    });
+    const copyOptions = leaves.filter((l, i) => i !== li).map((l) => ({
+      label: ((m && l.cat) ? (l.cat + ' › ') : '') + l.name,
+      count: writtenCount(l.id) + ' of ' + lv.length + ' written',
+      pick: () => {
+        if (!leaf) return;
+        const vals = lv.map((x) => getText(l.id, x));
+        this.setState(Object.assign(writeTexts(leaf.id, vals), { sheet: null, toast: 'Copied from ' + l.name + '. Edit the texts to fit ' + leaf.name + '.' }));
+        setTimeout(() => { if (this.state.toast && this.state.toast.indexOf('Copied') === 0) this.setState({ toast: null }); }, 3500);
+      }
+    }));
+    const showScaleSheet = phone && sheet === 'scale' && key === 'basics';
+    const showLeafSheet = phone && sheet === 'leaf' && key === 'desc';
+    const showCopySheet = phone && sheet === 'copy' && key === 'desc';
+
+    // ----- Descriptor grid -----
+    const isGradeMode = mode === 'grade';
+    const many = lv.length > 7;
+    const grid = desktop
+      ? { firstW: '200px', cellW: many ? '156px' : ('calc((100% - 200px) / ' + Math.max(1, lv.length) + ')'), innerW: many ? ((200 + lv.length * 156) + 'px') : '100%', cellH: '104px' }
+      : { firstW: '112px', cellW: '148px', innerW: (112 + lv.length * 148) + 'px', cellH: '96px' };
+    const shortRange = (x, j) => (isGradeMode ? x.range : (lvlInfo[j] ? (lvlInfo[j].lo + '–' + lvlInfo[j].hi + '%') : ''));
+    const badgeOf = (x, j) => {
+      const sh = this.shade(j);
+      return {
+        badge: x.badge,
+        badgeBg: isGradeMode ? 'var(--c-primary-container)' : sh[0],
+        badgeFg: isGradeMode ? 'var(--c-on-primary-container)' : sh[1],
+        badgeRadius: isGradeMode ? '9999px' : '8px',
+        badgeFont: isGradeMode ? "Georgia, 'Times New Roman', serif" : 'inherit',
+        badgeSize: isGradeMode ? (x.badge.length > 1 ? '14px' : '16px') : '13px'
+      };
+    };
+    const gridCols = lv.map((x, j) => Object.assign({ name: x.name, range: shortRange(x, j) }, badgeOf(x, j)));
+    const flat = [];
+    leaves.forEach((l) => lv.forEach((x, j) => flat.push({ leaf: l, x: x, j: j })));
+    const cellRaw = this.state.cell !== undefined ? this.state.cell : { leaf: 'accents', lv: Math.min(2, Math.max(0, lv.length - 1)) };
+    let ci = flat.findIndex((f) => cellRaw && f.leaf.id === cellRaw.leaf && f.j === cellRaw.lv);
+    if (ci < 0) ci = 0;
+    const cf = flat[ci];
+    const showCellSheet = phone && sheet === 'cell' && key === 'desc' && !!cf;
+    const selLeafId = showCellSheet ? cf.leaf.id : this.state.leaf;
+    const gridRows = [];
+    let lastCatG = null;
+    leaves.forEach((l) => {
+      if (m && l.cat && l.cat !== lastCatG) {
+        const co = cats.find((c) => c.name === l.cat);
+        gridRows.push({ isCat: true, isLeaf: false, name: l.cat, meta: co ? (co.w + '% of the final grade') : '', cells: [] });
+      }
+      lastCatG = l.cat;
+      const n = writtenCount(l.id);
+      gridRows.push({
+        isCat: false, isLeaf: true,
+        name: l.name.trim() ? l.name : 'Name missing', nameColor: l.name.trim() ? 'var(--c-text)' : 'var(--c-error)',
+        meta: this.fmt(l.eff) + '% · ' + n + ' of ' + lv.length,
+        metaColor: n < lv.length ? 'var(--c-warning)' : 'var(--c-text-2)',
+        indent: (m && l.cat) ? '20px' : '12px',
+        bg: l.id === selLeafId ? 'var(--c-tertiary-container)' : 'var(--c-card)',
+        cells: lv.map((x, j) => {
+          const text = getText(l.id, x);
+          const sel = showCellSheet && cf.leaf.id === l.id && cf.j === j;
+          return {
+            text: text,
+            label: text || '+ Add',
+            asButton: phone,
+            asField: desktop,
+            aria: l.name + ', ' + x.name + (text ? '' : ', empty'),
+            key: l.id + '--' + x.id,
+            placeholder: 'Empty: grading shows “' + x.name + '”',
+            border: sel ? '2px solid var(--c-primary)' : (text ? '1px solid transparent' : '1px dashed var(--c-outline)'),
+            bg: text ? 'var(--c-card)' : 'var(--c-bg)',
+            color: text ? 'var(--c-text)' : 'var(--c-primary)',
+            weight: text ? 400 : 500,
+            align: text ? 'flex-start' : 'center',
+            justify: text ? 'flex-start' : 'center',
+            fieldBg: text ? 'var(--c-card)' : 'var(--c-bg)',
+            fieldBorder: text ? 'transparent' : 'var(--c-outline)',
+            fieldBorderStyle: text ? 'solid' : 'dashed',
+            open: () => this.setState({ sheet: 'cell', cell: { leaf: l.id, lv: j }, leaf: l.id, toast: null }),
+            set: (e) => { if (!e || !e.target) return; const vals = []; vals[j] = e.target.value; this.setState(writeTexts(l.id, vals)); },
+            focus: () => { if (this.state.leaf !== l.id) this.setState({ leaf: l.id }); }
+          };
+        })
+      });
+    });
+    const goCell = (k) => { const f = flat[(k + flat.length) % flat.length]; if (f) this.setState({ cell: { leaf: f.leaf.id, lv: f.j }, leaf: f.leaf.id }); };
+    let nextEmptyIdx = -1;
+    for (let st = 1; st <= flat.length; st++) {
+      const f = flat[(ci + st) % flat.length];
+      if (!getText(f.leaf.id, f.x).trim()) { nextEmptyIdx = (ci + st) % flat.length; break; }
+    }
+    const cell = cf ? Object.assign({
+      path: ((m && cf.leaf.cat) ? (cf.leaf.cat + ' › ') : '') + cf.leaf.name + ' · ' + this.fmt(cf.leaf.eff) + '% of the final grade',
+      levelName: cf.x.name,
+      range: shortRange(cf.x, cf.j),
+      text: getText(cf.leaf.id, cf.x),
+      placeholder: isGradeMode
+        ? ('What does ' + (scale.key === 'pts' ? cf.x.name : ('a ' + cf.x.badge)) + ' look like for ' + cf.leaf.name + '?')
+        : ('What does “' + cf.x.name + '” look like for ' + cf.leaf.name + '?'),
+      pos: (isGradeMode ? 'Grade ' : 'Level ') + (cf.j + 1) + ' of ' + lv.length + ' · criterion ' + (leaves.indexOf(cf.leaf) + 1) + ' of ' + leaves.length,
+      set: (e) => { if (!e || !e.target) return; const vals = []; vals[cf.j] = e.target.value; this.setState(writeTexts(cf.leaf.id, vals)); },
+      prev: () => goCell(ci - 1),
+      next: () => goCell(ci + 1),
+      hasEmpty: nextEmptyIdx >= 0,
+      nextEmpty: () => { if (nextEmptyIdx >= 0) goCell(nextEmptyIdx); }
+    }, badgeOf(cf.x, cf.j)) : { path: '', levelName: '', range: '', text: '', placeholder: '', pos: '', hasEmpty: false };
+    // ----- Phone: descriptors as a list of criteria + a sheet per criterion -----
+    const dleafId = this.state.dleaf !== undefined ? this.state.dleaf : 'accents';
+    let dli = leaves.findIndex((l) => l.id === dleafId);
+    if (dli < 0) dli = 0;
+    const dleaf = leaves[dli];
+    const showDescSheet = phone && sheet === 'desc' && key === 'desc' && !!dleaf;
+    const descList = [];
+    let lastCatL = null;
+    leaves.forEach((l) => {
+      if (m && l.cat && l.cat !== lastCatL) {
+        const co = cats.find((c) => c.name === l.cat);
+        descList.push({ isCat: true, isLeaf: false, name: l.cat, meta: co ? (co.w + '% of the final grade') : '', dots: [] });
+      }
+      lastCatL = l.cat;
+      const n = writtenCount(l.id);
+      descList.push({
+        isCat: false, isLeaf: true,
+        name: l.name.trim() ? l.name : 'Name missing', nameColor: l.name.trim() ? 'var(--c-text)' : 'var(--c-error)',
+        meta: this.fmt(l.eff) + '% of the final grade · ' + n + ' of ' + lv.length + ' written',
+        metaColor: n < lv.length ? 'var(--c-warning)' : 'var(--c-text-2)',
+        aria: 'Edit level descriptors of ' + l.name + ', ' + n + ' of ' + lv.length + ' written',
+        indent: (m && l.cat) ? '28px' : '16px',
+        bg: (showDescSheet && dleaf.id === l.id) ? 'var(--c-tertiary-container)' : 'var(--c-card)',
+        dots: lv.map((x) => ({ bg: getText(l.id, x).trim() ? 'var(--c-primary)' : 'var(--c-surface-highest)' })),
+        open: () => this.setState({ sheet: 'desc', dleaf: l.id, toast: null })
+      });
+    });
+    const dsheet = dleaf ? {
+      path: ((m && dleaf.cat) ? (dleaf.cat + ' › ') : '') + dleaf.name,
+      meta: this.fmt(dleaf.eff) + '% of the final grade · one text per ' + (isGradeMode ? 'grade' : 'level'),
+      done: writtenCount(dleaf.id) + ' of ' + lv.length + ' written · empty ones show the scale’s name when grading',
+      next: () => this.setState({ dleaf: leaves[(dli + 1) % leaves.length].id }),
+      rows: lv.map((x, j) => {
+        const text = getText(dleaf.id, x);
+        return Object.assign({
+          id: 'pd-' + dleaf.id + '-' + x.id,
+          label: x.name, range: shortRange(x, j),
+          text: text, borderStyle: text ? 'solid' : 'dashed',
+          placeholder: 'Empty: grading shows “' + x.name + '”',
+          set: (e) => { if (!e || !e.target) return; const vals = []; vals[j] = e.target.value; this.setState(writeTexts(dleaf.id, vals)); }
+        }, badgeOf(x, j));
+      })
+    } : { path: '', meta: '', done: '', rows: [] };
+    const unit = isGradeMode ? (scale.key === 'pts' ? 'point values' : 'grades') : 'levels';
+    const gridHint = phone ? '' : (many ? ('Scroll the grid sideways to see all ' + lv.length + ' ' + unit + '.') : '');
+
+    const reviewRows = [];
+    cats.forEach((c) => {
+      if (m && c.subs.length) {
+        reviewRows.push({ name: c.name, w: c.w + '%', eff: c.w + '%', indent: '16px', weight: 500, bg: 'var(--c-surface-low)' });
+        c.subs.forEach((s) => reviewRows.push({ name: s.name, w: s.w + '%', eff: this.fmt(c.w * s.w / 100) + '%', indent: '32px', weight: 400, bg: 'var(--c-card)' }));
+      } else {
+        reviewRows.push({ name: c.name, w: c.w + '%', eff: c.w + '%', indent: '16px', weight: m ? 500 : 400, bg: m ? 'var(--c-surface-low)' : 'var(--c-card)' });
+      }
+    });
+
+    // ----- Preview: two-ring pie (inner = main criteria, outer = sub-criteria) -----
+    const piePal = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => 'var(--c-cat-' + n + ')');
+    const tint = (hex, t) => {
+      const n = parseInt(hex.slice(1), 16);
+      return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join('');
+    };
+    const PC = 124;
+    const ppt = (r, a) => [PC + r * Math.sin(a), PC - r * Math.cos(a)];
+    const sector = (r0, r1, a0, a1) => {
+      if (a1 - a0 >= Math.PI * 2 - 1e-6) a1 = a0 + Math.PI * 2 - 1e-4;
+      const big = (a1 - a0) > Math.PI ? 1 : 0;
+      const p0 = ppt(r1, a0), p1 = ppt(r1, a1), p2 = ppt(r0, a1), p3 = ppt(r0, a0);
+      const f = (v) => v.toFixed(2);
+      return 'M' + f(p0[0]) + ' ' + f(p0[1]) + ' A' + r1 + ' ' + r1 + ' 0 ' + big + ' 1 ' + f(p1[0]) + ' ' + f(p1[1])
+        + ' L' + f(p2[0]) + ' ' + f(p2[1]) + ' A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + f(p3[0]) + ' ' + f(p3[1]) + ' Z';
+    };
+    const hov = this.state.hov || null;
+    const hovCat = hov ? hov.split(':')[1] : null;
+    const setHov = (id) => () => { if (this.state.hov !== id) this.setState({ hov: id }); };
+    const tapHov = (id) => () => this.setState({ hov: this.state.hov === id ? null : id });
+    const clearHov = () => { if (this.state.hov) this.setState({ hov: null }); };
+    const pieSegs = [];
+    const pieLegend = [];
+    const ariaParts = [];
+    let hovInfo = null;
+    const topSum = Math.max(1, this.sum(cats));
+    let acc = 0;
+    cats.forEach((c, i) => {
+      const col = piePal[i % piePal.length];
+      const a0 = acc / topSum * Math.PI * 2;
+      acc += c.w || 0;
+      const a1 = acc / topSum * Math.PI * 2;
+      const subs = m ? c.subs : [];
+      const mainId = 'c:' + c.id;
+      const mainOn = !hov || hovCat === c.id;
+      pieSegs.push({ d: sector(52, subs.length ? 84 : 120, a0, a1), fill: col, opacity: mainOn ? 1 : 0.22, enter: setHov(mainId), leave: clearHov, tap: tapHov(mainId) });
+      pieLegend.push({
+        name: c.name, note: subs.length ? (subs.length + (subs.length === 1 ? ' sub-criterion' : ' sub-criteria')) : 'graded directly',
+        pct: c.w + '%', weight: 500, swatch: col, swSize: '14px', indent: '8px', gapTop: i ? '6px' : '0px',
+        bg: (hov === mainId) ? 'var(--c-tertiary-container)' : 'transparent', on: hov === mainId, enter: setHov(mainId), leave: clearHov, tap: tapHov(mainId)
+      });
+      if (hov === mainId) hovInfo = { top: c.name, pct: c.w + '%' };
+      const subSum = Math.max(1, this.sum(subs));
+      let sacc = 0;
+      const sp = [];
+      subs.forEach((s, j) => {
+        const b0 = a0 + (a1 - a0) * (sacc / subSum);
+        sacc += s.w || 0;
+        const b1 = a0 + (a1 - a0) * (sacc / subSum);
+        const t = subs.length === 1 ? 0.3 : 0.12 + 0.5 * j / (subs.length - 1);
+        const sc = 'color-mix(in srgb, ' + col + ' ' + Math.round((1 - t) * 100) + '%, var(--c-tint-to))';
+        const subId = 's:' + c.id + ':' + s.id;
+        const eff = c.w * s.w / 100;
+        const on = !hov || hov === subId || hov === mainId;
+        pieSegs.push({ d: sector(88, 120, b0, b1), fill: sc, opacity: on ? 1 : 0.22, enter: setHov(subId), leave: clearHov, tap: tapHov(subId) });
+        pieLegend.push({
+          name: s.name, note: s.w + '% of ' + c.name, pct: this.fmt(eff) + '%', weight: 400, swatch: sc, swSize: '12px', indent: '30px', gapTop: '0px',
+          bg: (hov === subId) ? 'var(--c-tertiary-container)' : 'transparent', on: hov === subId, enter: setHov(subId), leave: clearHov, tap: tapHov(subId)
+        });
+        sp.push(s.name + ' ' + this.fmt(eff) + '%');
+        if (hov === subId) hovInfo = { top: s.name, pct: this.fmt(eff) + '%' };
+      });
+      ariaParts.push(c.name + ' ' + c.w + '%' + (sp.length ? (' (' + sp.join(', ') + ')') : ''));
+    });
+    const pieCenter = hovInfo
+      ? { top: hovInfo.top, pct: hovInfo.pct, bottom: 'of the final grade' }
+      : { top: 'Final grade', pct: topSum === 100 ? '100%' : (topSum + '%'), bottom: cats.length + ' main criteria' };
+    const pieAria = 'Share of the final grade: ' + ariaParts.join('; ');
+
+    const subsOk = cats.every((c) => !c.subs.length || this.sum(c.subs) === 100);
+    const ok = { basics: true, criteria: topTotal === 100 && cats.length > 0 && (!m || subsOk), levels: levelsOk, desc: true, review: true }[key];
+    const last = idx === keys.length - 1;
+    const G = grades.length;
+
+    return {
+      L: this.layout(desktop),
+      steps: steps,
+      stepLine: 'Step ' + (idx + 1) + ' of ' + keys.length + ' · ' + this.label(key, m),
+      isBasics: key === 'basics',
+      isCriteria: key === 'criteria',
+      m: m,
+      critTitle: 'Criteria and weights',
+      critHelp: m
+        ? 'What do you assess? Add main criteria and, where needed, split them into sub-criteria.'
+        : 'What do you assess? Add the criteria you grade.',
+      setCats: (cs) => this.setState({ cats: cs }),
+      noDescBtn: false,
+      editLeaf: (p) => {
+        if (!p || !p.id) return;
+        const st = { step: 'desc', leaf: p.id, sheet: null, toast: null };
+        if (phone) { st.sheet = 'desc'; st.dleaf = p.id; }
+        this.setState(st);
+      },
+      cats: cats,
+      treeLayout: desktop ? 'Desktop' : 'Phone',
+      treeDialog: (this.state.step === undefined) ? (this.props.treeDialog ?? 'Closed') : 'Closed',
+      isLevels: key === 'levels',
+      notLevels: key !== 'levels',
+      isDesc: key === 'desc',
+      isReview: key === 'review',
+
+      name: this.state.name,
+      subject: this.state.subject,
+      setName: (e) => { if (!e || !e.target) return; this.setState({ name: e.target.value }); },
+      setSubject: (e) => { if (!e || !e.target) return; this.setState({ subject: e.target.value }); },
+      structOptions: structOptions,
+
+      topTitle: m ? 'Categories and weights' : 'Criteria and weights',
+      topHelp: m ? 'Add the main categories and their weights, together 100%. In the next step you can split each one into sub-criteria.' : 'Add the criteria you grade and their weights. Together they must add up to 100%.',
+      topRows: topRows,
+      addTopLabel: m ? 'Add category' : 'Add criterion',
+      addTop: () => {
+        const cs = this.copyCats();
+        cs.push({ id: 'c' + this.state.seq, name: m ? 'New category' : 'New criterion', w: 0, subs: [] });
+        this.setState({ cats: cs, seq: this.state.seq + 1 });
+      },
+      splitTop: () => { const cs = this.copyCats(); this.split(cs); this.setState({ cats: cs }); },
+      topTotalText: this.totalText(topTotal),
+      topTotalColor: topTotal === 100 ? 'var(--c-primary)' : 'var(--c-error)',
+
+      catChips: catChips,
+      activeName: active ? active.name : '',
+      activeMeta: active ? (active.w + '% of the final grade') : '',
+      hasSubs: !!active && active.subs.length > 0,
+      noSubs: !!active && active.subs.length === 0,
+      noSubsText: active ? (active.name + ' has no sub-criteria, so it is graded directly with one set of descriptors. Add sub-criteria only if you want to grade parts of it separately.') : '',
+      subRows: subRows,
+      addSub: () => {
+        if (ai < 0) return;
+        const cs = this.copyCats();
+        cs[ai].subs.push({ id: 's' + this.state.seq, name: 'New sub-criterion', w: cs[ai].subs.length ? 0 : 100 });
+        this.setState({ cats: cs, seq: this.state.seq + 1 });
+      },
+      splitSub: () => { if (ai < 0) return; const cs = this.copyCats(); this.split(cs[ai].subs); this.setState({ cats: cs }); },
+      subTotalText: this.totalText(subTotal),
+      subTotalColor: subTotal === 100 ? 'var(--c-primary)' : 'var(--c-error)',
+
+      modeOptions: [{ key: 'grade', label: 'One per grade' }, { key: 'custom', label: 'Custom levels' }].map((o, i) => {
+        const on = o.key === mode;
+        return {
+          label: o.label, on: on,
+          divider: i === 0 ? 'none' : '1px solid var(--c-outline)',
+          bg: on ? 'var(--c-tertiary-container)' : 'transparent',
+          color: on ? 'var(--c-on-tertiary-container)' : 'var(--c-text)',
+          pick: () => this.setState({ levelMode: o.key })
+        };
+      }),
+      modeHelp: mode === 'grade'
+        ? (G + ' levels, one for each grade of ' + scale.name + '. You write ' + G + ' descriptors per criterion.')
+        : 'Group grades into your own levels, for example 4 levels instead of 16 grades. You write one descriptor per level.',
+      isGradeMode: mode === 'grade',
+      isCustomMode: mode === 'custom',
+      manyGrades: mode === 'grade' && G > 7,
+      manyGradesText: G + ' descriptors per criterion is a lot to write. Custom levels let you group grades.',
+      useCustom: () => this.setState({ levelMode: 'custom' }),
+      gradeLevelRows: grades.map((g) => ({ g: g.g, label: g.label, range: g.lo + '–' + g.hi + '%' })),
+      hasLevels: levels.length > 0,
+      noLevels: levels.length === 0,
+      presets: [3, 4, 5].map((n) => ({ label: n + ' levels', pick: () => this.setState({ levels: this.preset(scale, n) }) })),
+      levelRows: levelRows,
+      barSegments: barSegments,
+      barLabel: 'Levels from 0 to 100%: ' + lvlInfo.map((x) => x.l.name + ' ' + x.lo + '–' + x.hi + '%').join(', '),
+      addLevel: addLevel,
+      levelsStatus: levelsStatus,
+      levelsStatusColor: levelsOk ? 'var(--c-primary)' : 'var(--c-error)',
+      gradeMap: gradeMap,
+
+      leafPos: 'Criterion ' + (li + 1) + ' of ' + leaves.length,
+      leafName: leaf ? ((m && leaf.cat) ? (leaf.cat + ' › ' + leaf.name) : leaf.name) : '',
+      leafLine: leaf ? (this.fmt(leaf.eff) + '% of the final grade') : '',
+      prevLeaf: () => this.setState({ leaf: leaves[(li - 1 + leaves.length) % leaves.length].id, toast: null }),
+      nextLeaf: () => this.setState({ leaf: leaves[(li + 1) % leaves.length].id, toast: null }),
+      descRows: descRows,
+      descDone: written + ' of ' + totalDesc + ' descriptors written',
+      descHelp: desktop
+        ? ((isGradeMode ? 'One row per criterion, one column per grade. ' : ('One row per criterion, one column per level (' + lv.length + ' levels). ')) + 'Click a cell to write or change its descriptor. These are the texts you pick when grading; empty ones are fine, grading then shows the scale’s name.')
+        : ('Tap a criterion to write what each ' + (isGradeMode ? 'grade' : 'level') + ' means for it. Empty ones are fine: grading then shows the scale’s name.'),
+
+      summaryLine: (this.state.subject ? (this.state.subject + ' · ') : '') + scale.name,
+      structureLine: cats.length + ' main criteria · ' + leaves.length + ' criteria to grade',
+      levelsLine: mode === 'grade' ? ('One level per grade · ' + G + ' levels') : (lvlInfo.length + ' custom levels: ' + lvlInfo.map((x) => x.l.name + ' ' + x.lo + '–' + x.hi + '%').join(' · ')),
+      reviewRows: reviewRows,
+      hasMissing: missingCount > 0,
+      allWritten: missingCount === 0,
+      missingTitle: missingCount === 1 ? '1 descriptor is still empty' : (missingCount + ' descriptors are still empty'),
+      missingText: missingText,
+      fillIn: () => {
+        if (!missing.length) return;
+        const id = missing[0].leaf.id;
+        const cellKey = id + '--' + missing[0].empty[0].id;
+        this.setState({ step: 'desc', leaf: id, dleaf: id, sheet: phone ? 'desc' : null, toast: null });
+        setTimeout(() => {
+          const sel = phone ? ('#pd-' + id + '-' + missing[0].empty[0].id) : ('[data-cell="' + cellKey + '"]');
+          const el = document.querySelector(sel);
+          if (el) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center', inline: 'center' }); }
+        }, 120);
+      },
+      allWrittenText: 'All ' + totalDesc + ' descriptors written.',
+
+      pieSegs: pieSegs,
+      pieLegend: pieLegend,
+      pieCenter: pieCenter,
+      pieAria: pieAria,
+      nameMissing: !this.state.name.trim(),
+      nameBorder: this.state.name.trim() ? '1px solid var(--c-outline)' : '2px solid var(--c-error)',
+      showToast: !!this.state.toast,
+      showLeave: !!this.state.leave,
+      rubricTitle: this.state.name || 'New rubric',
+      askCancel: () => this.setState({ leave: true, sheet: null, toast: null }),
+      keepEditing: () => this.setState({ leave: false }),
+      discard: () => this.setState({ leave: false, toast: 'Discarded. The app goes back to your rubrics.' }),
+      saveDraft: () => {
+        this.setState({ leave: false, sheet: null, toast: 'Draft saved. Find it under Rubrics › Drafts.' });
+        setTimeout(() => { if (this.state.toast && this.state.toast.indexOf('Draft saved') === 0) this.setState({ toast: null }); }, 4000);
+      },
+      toastText: this.state.toast || '',
+
+      scaleOptions: scaleOptions,
+      scaleKey: scale.key,
+      scaleName: scale.name,
+      scaleHelp: scale.help,
+      pickScaleEvt: (e) => { if (!e || !e.target || e.target.value === 'new') return; this.setState({ scale: e.target.value }); },
+      openScaleSheet: () => this.setState({ sheet: 'scale' }),
+      newScale: () => this.setState({ sheet: null }),
+
+      leafOptions: leafOptions,
+      leafId: leaf ? leaf.id : '',
+      leafShort: leaf ? leaf.name : '',
+      pickLeafEvt: (e) => { if (!e || !e.target) return; this.setState({ leaf: e.target.value, toast: null }); },
+      openLeafSheet: () => this.setState({ sheet: 'leaf' }),
+
+      copyOptions: copyOptions,
+      copyMenuOpen: desktop && sheet === 'copy' && key === 'desc',
+      copyPopup: desktop ? 'menu' : 'dialog',
+      openCopy: () => this.setState({ sheet: (desktop && sheet === 'copy') ? null : 'copy' }),
+
+      showScrim: showScaleSheet || showDescSheet,
+      showDescSheet: showDescSheet,
+      descList: descList,
+      dsheet: dsheet,
+      treePie: (phone && sheet === 'pie' && key === 'criteria') ? 'Open' : 'Closed',
+      openPie: () => this.setState({ sheet: 'pie', hov: null }),
+      showCellSheet: showCellSheet,
+      cell: cell,
+      grid: grid,
+      gridCols: gridCols,
+      gridRows: gridRows,
+      gridHint: gridHint,
+      showGridHint: !!gridHint,
+      showAside: desktop && key !== 'desc',
+      mainMaxW: (desktop && key === 'desc') ? 'none' : this.layout(desktop).mainMaxW,
+      showScaleSheet: showScaleSheet,
+      showLeafSheet: showLeafSheet,
+      showCopySheet: showCopySheet,
+      closeSheet: () => this.setState({ sheet: null }),
+
+      canBack: idx > 0,
+      back: () => { if (idx > 0) this.setState({ step: keys[idx - 1], sheet: null, toast: null }); },
+      next: () => {
+        if (!ok) return;
+        if (last) { this.setState({ sheet: null, toast: 'Rubric saved. You can now use it for an evaluation.' }); return; }
+        this.setState({ step: keys[idx + 1], sheet: null, toast: null });
+      },
+      nextLabel: last ? 'Save rubric' : (desktop ? ('Next: ' + this.label(keys[idx + 1], m)) : 'Next'),
+      nextDisabled: ok ? 'false' : 'true',
+      nextBg: ok ? 'var(--c-primary)' : 'var(--c-surface-highest)',
+      nextColor: ok ? 'var(--c-on-primary)' : 'var(--c-text-2)',
+      nextCursor: ok ? 'pointer' : 'not-allowed'
+    };
+  }
+}
+</script>
+</body>
+</html>

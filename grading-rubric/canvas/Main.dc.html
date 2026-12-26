@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grade a student – desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{color-scheme:light;--c-tint-to:#ffffff;--c-bg:#f9faef;--c-surface-low:#f3f4e9;--c-surface:#eeefe3;--c-surface-highest:#e2e3d8;--c-card:#ffffff;--c-text:#1a1c16;--c-text-2:#44483d;--c-outline:#75796c;--c-outline-2:#c5c8ba;--c-primary:#006a60;--c-on-primary:#ffffff;--c-primary-container:#a9efe8;--c-on-primary-container:#00201d;--c-inverse-primary:#a9efe8;--c-tertiary-container:#ffebcd;--c-on-tertiary-container:#2c1a00;--c-error:#ba1a1a;--c-warning:#7e5700;--c-inverse-surface:#2f312a;--c-inverse-on-surface:#f1f1e6;--c-cat-1:#257de0;--c-cat-2:#f47230;--c-cat-3:#00b894;--c-cat-4:#f2a600;--c-cat-5:#ee7fac;--c-cat-6:#008a17;--c-cat-7:#6a4ce2;--c-cat-8:#ec4647;--c-ramp-1:#00504a;--c-ramp-1-on:#ffffff;--c-ramp-2:#006a60;--c-ramp-2-on:#ffffff;--c-ramp-3:#3b9b8f;--c-ramp-3-on:#00201d;--c-ramp-4:#7cc7bc;--c-ramp-4-on:#00201d;--c-ramp-5:#b9e6df;--c-ramp-5-on:#00201d;--c-ramp-6:#dff3ef;--c-ramp-6-on:#00201d}
+.theme-dark{color-scheme:dark;--c-tint-to:#e2e3d8;--c-bg:#121410;--c-surface-low:#1a1c16;--c-surface:#1e201a;--c-surface-highest:#3a3d35;--c-card:#33362e;--c-text:#e2e3d8;--c-text-2:#c5c8ba;--c-outline:#8f9285;--c-outline-2:#44483d;--c-primary:#84d5c9;--c-on-primary:#003731;--c-primary-container:#005048;--c-on-primary-container:#a0f2e5;--c-inverse-primary:#006a60;--c-tertiary-container:#5c4300;--c-on-tertiary-container:#ffdeab;--c-error:#ffb4ab;--c-warning:#f5bd48;--c-inverse-surface:#e2e3d8;--c-inverse-on-surface:#2f312a;--c-cat-1:#338ced;--c-cat-2:#e76624;--c-cat-3:#00a888;--c-cat-4:#d28e05;--c-cat-5:#e24d8b;--c-cat-6:#0aac23;--c-cat-7:#9887ef;--c-cat-8:#eb6263;--c-ramp-1:#a0f2e5;--c-ramp-1-on:#00201d;--c-ramp-2:#84d5c9;--c-ramp-2-on:#00201d;--c-ramp-3:#4fa89c;--c-ramp-3-on:#00201d;--c-ramp-4:#2a7a70;--c-ramp-4-on:#e0fff9;--c-ramp-5:#1d554e;--c-ramp-5-on:#c8f5ee;--c-ramp-6:#173a36;--c-ramp-6-on:#a0f2e5}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: var(--c-bg); color: var(--c-text); font-family: system-ui, Roboto, 'Helvetica Neue', sans-serif; font-size: 14px; line-height: 20px; display: flex; flex-direction: column">
+
+<header style="position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; min-height: 72px; box-sizing: border-box; background: var(--c-bg); border-bottom: 1px solid var(--c-outline-2)">
+<button type="button" aria-label="Back to evaluations" style="width: 48px; height: 48px; border: none; background: transparent; border-radius: 9999px; color: var(--c-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="M12 19l-7-7 7-7"></path></svg>
+</button>
+<div style="display: flex; flex-direction: column; flex: 0 1 auto; min-width: 200px">
+<h1 style="margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; line-height: 32px; font-weight: 400">Spanish oral exam</h1>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Class 9b · Rubric “Oral exam, year 9” · {{scaleShort}}</span>
+</div>
+<div style="position: relative; flex: 0 1 300px; min-width: 220px">
+<button type="button" onClick="{{toggleMenu}}" aria-haspopup="listbox" aria-expanded="{{menuOpen}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; box-sizing: border-box; padding: 4px 12px 4px 16px; border: 1px solid var(--c-outline); border-radius: 4px; background: transparent; color: var(--c-text); text-align: left; cursor: pointer">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Student · {{position}}</span>
+<span style="font-size: 18px; line-height: 24px">{{studentName}}</span>
+</span>
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; top: 60px; left: 0; z-index: 10; width: 100%; min-width: 280px; box-sizing: border-box; padding: 8px 0; background: var(--c-surface); border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column">
+<div style="padding: 4px 16px 8px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">CLASS 9B · {{doneText}}</div>
+<sc-for list="{{students}}" as="s" hint-placeholder-count="6">
+<button type="button" onClick="{{s.pick}}" aria-pressed="{{s.active}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 16px; border: none; text-align: left; cursor: pointer; background: {{s.bg}}; color: {{s.color}}">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 16px; line-height: 24px">{{s.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{s.status}}</span>
+</span>
+<span style="font-family: Georgia, 'Times New Roman', serif; font-size: 22px; line-height: 28px; min-width: 20px; text-align: right">{{s.grade}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<button type="button" onClick="{{prev}}" style="height: 40px; padding: 0 16px 0 10px; border: none; background: var(--c-tertiary-container); color: var(--c-on-tertiary-container); border-radius: 9999px; font-size: 14px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 4px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>Previous</button>
+<button type="button" onClick="{{next}}" style="height: 40px; padding: 0 10px 0 16px; border: none; background: var(--c-tertiary-container); color: var(--c-on-tertiary-container); border-radius: 9999px; font-size: 14px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 4px">Next student<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+<span role="status" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--c-text-2)">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+Saved
+</span>
+<span style="flex: 1 1 0px"></span>
+<span role="status" aria-label="{{headAria}}" title="The calculation is below the table" style="display: inline-flex; align-items: center; gap: 10px; height: 44px; box-sizing: border-box; padding: 0 5px 0 14px; border-radius: 9999px; background: {{headBg}}; color: {{headFg}}">
+<span aria-hidden="true" style="display: flex; flex-direction: column">
+<span style="font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.5px">{{resultLabel}}</span>
+<span style="font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums">{{headSub}}</span>
+</span>
+<span aria-hidden="true" style="min-width: 34px; height: 34px; box-sizing: border-box; padding: 0 6px; border-radius: 9999px; background: var(--c-card); color: var(--c-text); display: inline-flex; align-items: center; justify-content: center; font-family: Georgia, 'Times New Roman', serif; font-size: 20px">{{gradeText}}</span>
+</span>
+<button type="button" onClick="{{toggleAxis}}" style="height: 40px; padding: 0 16px 0 12px; border: 1px solid var(--c-outline); background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 8px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13l-3-3"></path><path d="M20 15H7l3 3"></path></svg>
+Swap axes
+</button>
+<button type="button" style="height: 40px; padding: 0 20px 0 14px; border: none; background: var(--c-primary); border-radius: 9999px; color: var(--c-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 8px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"></path><path d="M7 11l5 5 5-5"></path><path d="M5 20h14"></path></svg>
+Export
+</button>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex-grow: 1; align-items: flex-start">
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 16px">
+
+<sc-if value="{{manyCols}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: center; gap: 8px; margin-bottom: -8px; font-size: 12px; line-height: 16px; color: var(--c-text-2)">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5"></path><path d="M16 7l5 5-5 5"></path><path d="M3 12h18"></path></svg>
+<span>{{manyColsText}}</span>
+</div>
+</sc-if>
+<div style="overflow-x: auto; border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card)">
+<div style="min-width: {{tableMinW}}; display: flex; flex-direction: column">
+
+<div style="display: grid; grid-template-columns: {{gridCols}}; background: var(--c-surface); border-bottom: 1px solid var(--c-outline-2)">
+<div style="position: sticky; left: 0; z-index: 2; align-self: stretch; display: flex; align-items: flex-end; padding: 12px 16px; background: var(--c-surface); box-shadow: {{stickyShadow}}; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">{{cornerText}}</div>
+<sc-for list="{{headers}}" as="h" hint-placeholder-count="6">
+<div style="padding: 10px 12px; display: flex; flex-direction: column; border-left: 1px solid var(--c-outline-2)">
+<span style="font-size: 16px; line-height: 24px; font-weight: 500">{{h.title}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{h.sub}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{h.meta}}</span>
+<sc-if value="{{h.canClear}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{h.clear}}" aria-label="{{h.clearLabel}}" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 28px; margin: 4px 0 0 -8px; padding: 0 8px; border: none; background: transparent; border-radius: 9999px; color: var(--c-text-2); font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>Clear</button></sc-if>
+</div>
+</sc-for>
+</div>
+
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="8">
+<sc-if value="{{row.isGroup}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: baseline; gap: 12px; padding: 8px 16px; background: var(--c-surface-low); border-bottom: 1px solid var(--c-outline-2)">
+<span style="position: sticky; left: 16px; display: inline-flex; align-items: baseline; gap: 12px">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500">{{row.title}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{row.meta}}</span>
+</span>
+<span style="flex: 1"></span>
+<sc-if value="{{row.isGroup}}" hint-placeholder-val="{{false}}">
+<span style="position: sticky; right: 16px; display: inline-flex; align-items: baseline; gap: 12px">
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Subtotal</span>
+<span style="font-size: 14px; line-height: 20px; font-weight: 500; color: {{row.subtotalColor}}">{{row.subtotal}}</span>
+</span>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{row.isLeaf}}" hint-placeholder-val="{{true}}">
+<div style="display: grid; grid-template-columns: {{gridCols}}; border-bottom: 1px solid var(--c-outline-2)">
+<div style="position: sticky; left: 0; z-index: 1; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; background: var(--c-card); box-shadow: {{stickyShadow}}">
+<span style="font-size: 16px; line-height: 24px">{{row.title}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{row.sub}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{row.meta}}</span>
+<sc-if value="{{row.canClear}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{row.clear}}" aria-label="{{row.clearLabel}}" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 28px; margin: 4px 0 0 -8px; padding: 0 8px; border: none; background: transparent; border-radius: 9999px; color: var(--c-text-2); font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>Clear</button></sc-if>
+</div>
+<sc-for list="{{row.cells}}" as="cell" hint-placeholder-count="6">
+<div style="padding: 6px; border-left: 1px solid var(--c-outline-2); display: flex">
+<button type="button" onClick="{{cell.pick}}" aria-pressed="{{cell.pressed}}" style="flex: 1; min-height: 72px; padding: 8px 10px; text-align: left; font-size: 13px; line-height: 18px; border-radius: 8px; cursor: pointer; border: 2px solid {{cell.border}}; background: {{cell.bg}}; color: {{cell.color}}; font-weight: {{cell.weight}}; font-style: {{cell.fontStyle}}">{{cell.text}}<sc-if value="{{cell.isFallback}}" hint-placeholder-val="{{false}}"><span style="display: block; margin-top: 4px; font-size: 11px; line-height: 14px; font-style: normal; font-weight: 400; color: var(--c-text-2)">from the grade scale</span></sc-if></button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</sc-for>
+
+</div>
+</div>
+
+<section aria-label="Calculation" style="overflow-x: auto; border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); padding: 4px 16px">
+<div style="min-width: 460px; display: flex; flex-direction: column">
+<div style="display: grid; grid-template-columns: minmax(140px, 1fr) 170px 90px 90px; gap: 12px; padding: 10px 0 6px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">
+<span>CALCULATION</span>
+<span style="text-align: right">RESULT</span>
+<span style="text-align: right">WEIGHT</span>
+<span style="text-align: right">POINTS</span>
+</div>
+<sc-for list="{{calc}}" as="c" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: minmax(140px, 1fr) 170px 90px 90px; gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--c-outline-2)">
+<span style="font-size: 16px; line-height: 24px">{{c.name}}</span>
+<span style="text-align: right; color: var(--c-text-2)">{{c.result}}</span>
+<span style="text-align: right; color: var(--c-text-2)">{{c.weightText}}</span>
+<span style="text-align: right; font-size: 16px; line-height: 24px; font-weight: 500">{{c.points}}</span>
+</div>
+</sc-for>
+<div style="display: grid; grid-template-columns: minmax(140px, 1fr) 170px 90px 90px; gap: 12px; align-items: baseline; padding: 8px 0 10px; border-top: 2px solid var(--c-text)">
+<span style="font-size: 16px; line-height: 24px; font-weight: 500">Total</span>
+<span></span>
+<span style="text-align: right; color: var(--c-text-2)">100%</span>
+<span style="text-align: right; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--c-primary)">{{totalPoints}}</span>
+</div>
+</div>
+</section>
+
+<section aria-label="Result" style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 16px 24px; border-radius: 16px; background: var(--c-primary-container); color: var(--c-on-primary-container)">
+<div style="display: flex; flex-direction: column; flex: 1 1 220px">
+<span style="font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px">{{resultLabel}}</span>
+<span style="font-size: 14px; line-height: 20px">{{progressText}}</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end">
+<span style="font-size: 12px; line-height: 16px">Weighted result</span>
+<span style="font-size: 28px; line-height: 36px">{{pctText}}</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; min-width: 120px">
+<span style="font-size: 12px; line-height: 16px">{{gradeLabel}}</span>
+<span style="font-family: Georgia, 'Times New Roman', serif; font-size: 57px; line-height: 64px">{{gradeText}}</span>
+</div>
+</section>
+
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scale":{"editor":"enum","options":["German grades 1–6","Points 0–15"],"default":"German grades 1–6"},"rubric":{"editor":"enum","options":["Nested","Flat"],"default":"Nested"},"axis":{"editor":"enum","options":["Criteria in rows","Levels in rows"],"default":"Criteria in rows"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  state = {
+    student: 0,
+    swapped: null,
+    sel: {
+      0: { range: 1, accuracy: 0, accents: 1, conj: 2, structure: 1, exec: 0, vocab: 1, grammar: 1, execf: 0 },
+      1: { range: 2, accuracy: 2, accents: 3, conj: 2, structure: 3, exec: 1, vocab: 2, grammar: 3, execf: 1 },
+      2: { range: 0, accuracy: 1, accents: 1, vocab: 0, grammar: 1, execf: 1 }
+    }
+  };
+  cats(sel) {
+    const grades = this.grades();
+    const out = [];
+    this.leaves().forEach((l) => {
+      const key = l.group || l.id;
+      let c = out.find((x) => x.key === key);
+      if (!c) {
+        c = { key: key, name: l.group || l.name, weight: l.gw, weightText: '× ' + l.gw + '%', n: 0, total: 0, sum: 0 };
+        out.push(c);
+      }
+      c.total += 1;
+      const i = sel ? sel[l.id] : undefined;
+      if (i === undefined || i === null) return;
+      c.n += 1;
+      c.sum += l.w * (grades[i].lo + grades[i].hi) / 2 / 100;
+    });
+    out.forEach((c) => {
+      const done = c.n === c.total;
+      const r = Math.round(c.sum);
+      const grade = grades.find((g) => r >= g.lo) || grades[5];
+      c.result = done ? ('Grade ' + grade.g + ' · ' + c.sum.toFixed(1) + '%') : (c.n ? (c.n + ' of ' + c.total + ' graded') : 'Not graded yet');
+      c.resultColor = done ? 'var(--c-primary)' : 'var(--c-text-2)';
+      c.done = done;
+      c.short = done ? (c.sum.toFixed(1) + '% · ' + grade.g) : (c.n + ' of ' + c.total);
+      c.points = done ? ('= ' + (c.sum * c.weight / 100).toFixed(1)) : '–';
+    });
+    return out;
+  }
+  isPts() {
+    return this.props.scale === 'Points 0–15';
+  }
+  descFor(l, gi) {
+    if (!this.isPts()) return l.d[gi];
+    const g = this.grades()[gi];
+    const mid = (g.lo + g.hi) / 2;
+    const de = [92, 81, 67, 50, 30, 0];
+    const idx = de.findIndex((lo) => mid >= lo);
+    return l.d[idx < 0 ? 5 : idx];
+  }
+  grades() {
+    if (this.isPts()) {
+      const pts = [[15, 95, 100], [14, 90, 94], [13, 85, 89], [12, 80, 84], [11, 75, 79], [10, 70, 74], [9, 65, 69], [8, 60, 64], [7, 55, 59], [6, 50, 54], [5, 45, 49], [4, 40, 44], [3, 33, 39], [2, 27, 32], [1, 20, 26], [0, 0, 19]];
+      return pts.map((p) => ({ g: String(p[0]), label: p[0] === 1 ? '1 point' : (p[0] + ' points'), lo: p[1], hi: p[2] }));
+    }
+    return [
+      { g: '1', label: 'Very good', lo: 92, hi: 100 },
+      { g: '2', label: 'Good', lo: 81, hi: 91 },
+      { g: '3', label: 'Satisfactory', lo: 67, hi: 80 },
+      { g: '4', label: 'Sufficient', lo: 50, hi: 66 },
+      { g: '5', label: 'Poor', lo: 30, hi: 49 },
+      { g: '6', label: 'Insufficient', lo: 0, hi: 29 }
+    ];
+  }
+  leaves() {
+    if (this.props.rubric === 'Flat') {
+      return [
+        { id: 'vocab', group: '', gw: 30, name: 'Vocabulary', w: 100, d: ['Wide, precise, topic-specific vocabulary', 'Broad vocabulary, few gaps', 'Adequate vocabulary, some repetition', 'Basic vocabulary, noticeable gaps', 'Very limited, frequent word searching', 'Vocabulary insufficient to communicate'] },
+        { id: 'grammar', group: '', gw: 40, name: 'Grammar', w: 100, d: ['Almost no errors, complex structures', 'Few errors, mostly in complex structures', 'Basics correct, errors in complex structures', 'Frequent errors, meaning mostly clear', 'Errors often obscure meaning', 'No correct structures'] },
+        { id: 'execf', group: '', gw: 30, name: 'Execution', w: 100, d: ['Fluent, natural, task fully covered', 'Fluent with short pauses, task covered', 'Some hesitation, task mostly covered', 'Halting, task partly covered', 'Long pauses, task barely addressed', 'Task not addressed'] }
+      ];
+    }
+    return [
+      { id: 'range', group: 'Vocabulary', gw: 30, name: 'Range', w: 60, d: ['Wide, precise, topic-specific vocabulary', 'Broad vocabulary, few gaps', 'Adequate vocabulary, some repetition', 'Basic vocabulary, noticeable gaps', 'Very limited, frequent word searching', 'Vocabulary insufficient to communicate'] },
+      { id: 'accuracy', group: 'Vocabulary', gw: 30, name: 'Word choice', w: 40, d: ['Words always used correctly', 'Rare wrong word choices', 'Some wrong choices, meaning clear', 'Frequent wrong choices, meaning mostly clear', 'Wrong choices often obscure meaning', 'Meaning cannot be understood'] },
+      { id: 'accents', group: 'Grammar', gw: 40, name: 'Accents', w: 25, d: ['No accent errors', 'Some slight errors', 'Several errors, none change meaning', 'Many errors, a few change meaning', 'Accents mostly missing or wrong', 'Accents not used'] },
+      { id: 'conj', group: 'Grammar', gw: 40, name: 'Conjugation', w: 50, d: ['All tenses and persons correct', 'Slips in irregular verbs only', 'Regular forms correct, irregular often wrong', 'Errors in regular forms too', 'Mostly infinitives or wrong person', 'No correct conjugated forms'] },
+      { id: 'structure', group: 'Grammar', gw: 40, name: 'Sentence structure', w: 25, d: ['Complex sentences, correct word order', 'Some complex sentences, minor slips', 'Simple sentences, mostly correct', 'Simple sentences with frequent errors', '', ''] },
+      { id: 'exec', group: '', gw: 30, name: 'Execution', w: 100, d: ['Fluent, natural, task fully covered', 'Fluent with short pauses, task covered', 'Some hesitation, task mostly covered', 'Halting, task partly covered', 'Long pauses, task barely addressed', 'Task not addressed'] }
+    ];
+  }
+  compute(sel) {
+    const grades = this.grades();
+    let sum = 0, wsum = 0, n = 0;
+    this.leaves().forEach((l) => {
+      const i = sel ? sel[l.id] : undefined;
+      if (i === undefined || i === null) return;
+      const eff = l.gw * l.w / 100;
+      sum += eff * (grades[i].lo + grades[i].hi) / 2;
+      wsum += eff;
+      n += 1;
+    });
+    if (!n) return { n: 0, pct: null, grade: null };
+    const pct = sum / wsum;
+    const r = Math.round(pct);
+    const grade = grades.find((g) => r >= g.lo) || grades[5];
+    return { n: n, pct: pct, grade: grade };
+  }
+  renderVals() {
+    const names = ['Anna Becker', 'Jonas Weber', 'Lena Hoffmann', 'Paul Schneider', 'Mia Koch', 'Emre Yilmaz'];
+    const grades = this.grades();
+    const leaves = this.leaves();
+    const cur = this.state.student;
+    const sel = this.state.sel[cur] || {};
+    const cats = this.cats(sel);
+    const swapped = this.state.swapped === null ? (this.props.axis === 'Levels in rows') : this.state.swapped;
+    const pick = (leafId, gi) => () => {
+      const mine = Object.assign({}, this.state.sel[cur] || {});
+      mine[leafId] = gi;
+      this.setState({ sel: Object.assign({}, this.state.sel, { [cur]: mine }) });
+    };
+    const clearOf = (l) => () => {
+      const mine = Object.assign({}, this.state.sel[cur] || {});
+      delete mine[l.id];
+      this.setState({ sel: Object.assign({}, this.state.sel, { [cur]: mine }) });
+    };
+    const cell = (l, gi) => {
+      const on = sel[l.id] === gi;
+      return {
+        text: this.descFor(l, gi) || this.grades()[gi].label,
+        isFallback: !this.descFor(l, gi),
+        fontStyle: this.descFor(l, gi) ? 'normal' : 'italic',
+        pressed: on, pick: pick(l.id, gi),
+        bg: on ? 'var(--c-primary-container)' : 'var(--c-card)',
+        border: on ? 'var(--c-primary)' : 'transparent',
+        color: on ? 'var(--c-on-primary-container)' : 'var(--c-text-2)',
+        weight: on ? 500 : 400
+      };
+    };
+    const eff = (l) => (l.gw * l.w / 100) + '% of final grade';
+    let headers, rows;
+    if (!swapped) {
+      headers = grades.map((g) => ({ title: g.g, sub: this.isPts() ? 'points' : g.label, meta: g.lo + '–' + g.hi + '%', canClear: false, clear: () => {}, clearLabel: '' }));
+      rows = [];
+      let last = null;
+      leaves.forEach((l) => {
+        if (l.group && l.group !== last) {
+          rows.push({ isGroup: true, isLeaf: false, title: l.group, meta: l.gw + '% of final grade', subtotal: (cats.find((c) => c.key === l.group) || {}).result, subtotalColor: (cats.find((c) => c.key === l.group) || {}).resultColor || 'var(--c-text-2)', subtotalDone: !!(cats.find((c) => c.key === l.group) || {}).done });
+        }
+        last = l.group;
+        rows.push({
+          isGroup: false, isLeaf: true, title: l.name,
+          sub: l.group ? (l.w + '% of ' + l.group) : '',
+          meta: eff(l),
+          canClear: sel[l.id] !== undefined, clear: clearOf(l), clearLabel: 'Clear the grade of ' + l.name,
+          cells: grades.map((g, gi) => cell(l, gi))
+        });
+      });
+    } else {
+      headers = leaves.map((l) => ({ title: l.name, sub: l.group || 'Top level', meta: eff(l), canClear: sel[l.id] !== undefined, clear: clearOf(l), clearLabel: 'Clear the grade of ' + l.name }));
+      rows = grades.map((g, gi) => ({
+        isGroup: false, isLeaf: true, title: this.isPts() ? g.label : (g.g + ' · ' + g.label), sub: g.lo + '–' + g.hi + '%', meta: '', canClear: false, clear: () => {}, clearLabel: '',
+        cells: leaves.map((l) => cell(l, gi))
+      }));
+    }
+    let done = 0;
+    const students = names.map((name, i) => {
+      const c = this.compute(this.state.sel[i]);
+      const complete = c.n === leaves.length;
+      if (complete) done += 1;
+      return {
+        name: name,
+        status: complete ? (c.pct.toFixed(1) + '%') : (c.n ? (c.n + ' of ' + leaves.length + ' graded') : 'Not started'),
+        grade: complete ? c.grade.g : '',
+        active: i === cur,
+        bg: i === cur ? 'var(--c-tertiary-container)' : 'transparent',
+        color: i === cur ? 'var(--c-on-tertiary-container)' : 'var(--c-text)',
+        pick: () => this.setState({ student: i, menu: false })
+      };
+    });
+    const res = this.compute(sel);
+    const complete = res.n === leaves.length;
+    return {
+      students: students,
+      doneText: done + ' of ' + names.length + ' done',
+      studentName: names[cur],
+      position: (cur + 1) + ' of ' + names.length,
+      menuOpen: !!this.state.menu,
+      toggleMenu: () => this.setState({ menu: !this.state.menu }),
+      cornerText: swapped ? 'LEVEL / CRITERION' : 'CRITERION / LEVEL',
+      headers: headers,
+      rows: rows,
+      calc: cats,
+      totalPoints: complete ? ('= ' + res.pct.toFixed(1) + '%') : '–',
+      gridCols: '190px repeat(' + headers.length + ', minmax(140px, 1fr))',
+      manyCols: headers.length > 7,
+      manyColsText: headers.length + ' levels · scroll sideways to see them all. The criterion column stays in place.',
+      stickyShadow: headers.length > 7 ? '6px 0 8px -6px rgba(0, 0, 0, 0.35)' : 'none',
+      scaleShort: this.isPts() ? 'Scale 0–15 points' : 'Scale 1–6',
+      tableMinW: (190 + headers.length * 148) + 'px',
+      resultLabel: complete ? 'FINAL RESULT' : 'PROVISIONAL',
+      headSub: complete ? (res.pct.toFixed(1) + '%') : (res.n + ' of ' + leaves.length + ' graded'),
+      headBg: complete ? 'var(--c-primary-container)' : 'var(--c-surface)',
+      headFg: complete ? 'var(--c-on-primary-container)' : 'var(--c-text-2)',
+      headAria: complete ? ('Final result ' + res.pct.toFixed(1) + '%, grade ' + res.grade.g + ' ' + res.grade.label) : ('Provisional: ' + res.n + ' of ' + leaves.length + ' criteria graded' + (res.grade ? (', currently grade ' + res.grade.g) : '')),
+      progressText: res.n + ' of ' + leaves.length + ' criteria graded',
+      pctText: res.pct === null ? '–' : (res.pct.toFixed(1) + '%'),
+      gradeLabel: res.grade ? ('Grade · ' + res.grade.label) : 'Grade',
+      gradeText: res.grade ? res.grade.g : '–',
+      toggleAxis: () => this.setState({ swapped: !swapped }),
+      prev: () => this.setState({ student: (cur + names.length - 1) % names.length }),
+      next: () => this.setState({ student: (cur + 1) % names.length })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Classes &amp; students – desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{color-scheme:light;--c-tint-to:#ffffff;--c-bg:#f9faef;--c-surface-low:#f3f4e9;--c-surface:#eeefe3;--c-surface-highest:#e2e3d8;--c-card:#ffffff;--c-text:#1a1c16;--c-text-2:#44483d;--c-outline:#75796c;--c-outline-2:#c5c8ba;--c-primary:#006a60;--c-on-primary:#ffffff;--c-primary-container:#a9efe8;--c-on-primary-container:#00201d;--c-inverse-primary:#a9efe8;--c-tertiary-container:#ffebcd;--c-on-tertiary-container:#2c1a00;--c-error:#ba1a1a;--c-warning:#7e5700;--c-inverse-surface:#2f312a;--c-inverse-on-surface:#f1f1e6;--c-cat-1:#257de0;--c-cat-2:#f47230;--c-cat-3:#00b894;--c-cat-4:#f2a600;--c-cat-5:#ee7fac;--c-cat-6:#008a17;--c-cat-7:#6a4ce2;--c-cat-8:#ec4647;--c-ramp-1:#00504a;--c-ramp-1-on:#ffffff;--c-ramp-2:#006a60;--c-ramp-2-on:#ffffff;--c-ramp-3:#3b9b8f;--c-ramp-3-on:#00201d;--c-ramp-4:#7cc7bc;--c-ramp-4-on:#00201d;--c-ramp-5:#b9e6df;--c-ramp-5-on:#00201d;--c-ramp-6:#dff3ef;--c-ramp-6-on:#00201d}
+.theme-dark{color-scheme:dark;--c-tint-to:#e2e3d8;--c-bg:#121410;--c-surface-low:#1a1c16;--c-surface:#1e201a;--c-surface-highest:#3a3d35;--c-card:#33362e;--c-text:#e2e3d8;--c-text-2:#c5c8ba;--c-outline:#8f9285;--c-outline-2:#44483d;--c-primary:#84d5c9;--c-on-primary:#003731;--c-primary-container:#005048;--c-on-primary-container:#a0f2e5;--c-inverse-primary:#006a60;--c-tertiary-container:#5c4300;--c-on-tertiary-container:#ffdeab;--c-error:#ffb4ab;--c-warning:#f5bd48;--c-inverse-surface:#e2e3d8;--c-inverse-on-surface:#2f312a;--c-cat-1:#338ced;--c-cat-2:#e76624;--c-cat-3:#00a888;--c-cat-4:#d28e05;--c-cat-5:#e24d8b;--c-cat-6:#0aac23;--c-cat-7:#9887ef;--c-cat-8:#eb6263;--c-ramp-1:#a0f2e5;--c-ramp-1-on:#00201d;--c-ramp-2:#84d5c9;--c-ramp-2-on:#00201d;--c-ramp-3:#4fa89c;--c-ramp-3-on:#00201d;--c-ramp-4:#2a7a70;--c-ramp-4-on:#e0fff9;--c-ramp-5:#1d554e;--c-ramp-5-on:#c8f5ee;--c-ramp-6:#173a36;--c-ramp-6-on:#a0f2e5}
+.dc-qa:focus-within{border-color:var(--c-primary) !important;box-shadow:0 0 0 1px var(--c-primary)}
+.dc-qa input{outline:none}
+.dc-row:hover{background:var(--c-surface-low)}
+.dc-nav:hover{background:var(--c-surface)}
+input[aria-invalid="true"]::placeholder{color:var(--c-error);opacity:1}
+</style>
+</helmet>
+<div style="position: {{rootPos}}; inset: 0; min-height: 100vh; box-sizing: border-box; background: {{rootBg}}; pointer-events: {{rootPe}}; color: var(--c-text); font-family: system-ui, Roboto, 'Helvetica Neue', sans-serif; font-size: 14px; line-height: 20px; display: flex; flex-direction: column">
+
+<sc-if value="{{showPage}}" hint-placeholder-val="{{true}}">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px 8px 24px; min-height: 64px; box-sizing: border-box; border-bottom: 1px solid var(--c-outline-2)">
+<h1 style="margin: 0; flex: 1 1 240px; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; line-height: 32px; font-weight: 400">Classes</h1>
+<button type="button" onClick="{{openNew}}" aria-haspopup="dialog" style="height: 40px; padding: 0 20px 0 14px; border: none; background: var(--c-primary); border-radius: 9999px; color: var(--c-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-family: inherit"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>New class</button>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex-grow: 1; align-items: stretch">
+
+<nav aria-label="Classes" style="flex: 1 0 260px; max-width: 300px; box-sizing: border-box; padding: 16px 12px; border-right: 1px solid var(--c-outline-2); display: flex; flex-direction: column; gap: 2px">
+<span style="padding: 4px 16px 8px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">CLASSES</span>
+<sc-for list="{{navClasses}}" as="c" hint-placeholder-count="3">
+<button type="button" class="dc-nav" onClick="{{c.open}}" aria-current="{{c.current}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; box-sizing: border-box; padding: 6px 16px; border: none; border-radius: 9999px; background: {{c.bg}}; color: {{c.color}}; text-align: left; cursor: pointer; font-family: inherit">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 16px; line-height: 24px; font-weight: {{c.weight}}; font-style: {{c.nameStyle}}">{{c.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{c.meta}}</span>
+</span>
+</button>
+</sc-for>
+<span aria-hidden="true" style="height: 1px; margin: 8px 16px; background: var(--c-outline-2)"></span>
+<button type="button" class="dc-nav" onClick="{{openAll}}" aria-current="{{allCurrent}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; box-sizing: border-box; padding: 6px 16px; border: none; border-radius: 9999px; background: {{allBg}}; color: {{allColor}}; text-align: left; cursor: pointer; font-family: inherit">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path><circle cx="17" cy="9" r="2.8"></circle><path d="M16.5 14.2c3 .2 5 2.3 5 5.3"></path></svg>
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 16px; line-height: 24px">All students</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{allMeta}}</span>
+</span>
+</button>
+<sc-if value="{{hasArchived}}" hint-placeholder-val="{{true}}">
+<button type="button" onClick="{{toggleArchived}}" aria-expanded="{{showArchived}}" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 8px 0 0 4px; padding: 0 12px 0 8px; border: none; background: transparent; border-radius: 9999px; color: var(--c-text-2); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform: {{archivedRot}}"><path d="M9 6l6 6-6 6"></path></svg>{{archivedLabel}}</button>
+</sc-if>
+<sc-if value="{{showArchived}}" hint-placeholder-val="{{false}}">
+<sc-for list="{{navArchived}}" as="c" hint-placeholder-count="1">
+<button type="button" class="dc-nav" onClick="{{c.open}}" aria-current="{{c.current}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; box-sizing: border-box; padding: 6px 16px; border: none; border-radius: 9999px; background: {{c.bg}}; color: {{c.color}}; text-align: left; cursor: pointer; font-family: inherit">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 14px; line-height: 20px">{{c.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{c.meta}}</span>
+</span>
+</button>
+</sc-for>
+</sc-if>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+
+<sc-if value="{{viewClass}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 0 1 320px; min-width: 220px">
+<label for="dc-name" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Class name</label>
+<input id="dc-name" type="text" value="{{clsName}}" placeholder="Name missing" aria-invalid="{{clsNameMissing}}" onInput="{{setClsName}}" style="height: 56px; box-sizing: border-box; padding: 0 16px; border: {{clsNameBorder}}; border-radius: 4px; background: transparent; color: var(--c-text); font-size: 16px; font-family: inherit">
+</div>
+<span style="display: flex; flex-direction: column; padding-bottom: 8px">
+<span style="font-size: 14px; line-height: 20px">{{clsMeta}}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--c-text-2)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>Saved</span>
+</span>
+<span style="flex: 1 1 0px"></span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px">
+<button type="button" onClick="{{copyClass}}" aria-haspopup="dialog" style="height: 40px; padding: 0 16px; border: 1px solid var(--c-outline); background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Copy to a new class</button>
+<button type="button" onClick="{{archiveClass}}" title="{{archiveSub}}" style="height: 40px; padding: 0 16px; border: 1px solid var(--c-outline); background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">{{archiveLabel}}</button>
+<sc-if value="{{canDelete}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{deleteClass}}" style="height: 40px; padding: 0 16px; border: 1px solid var(--c-outline); background: transparent; border-radius: 9999px; color: var(--c-error); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Delete class</button></sc-if>
+<button type="button" onClick="{{openAdd}}" aria-haspopup="dialog" style="height: 40px; padding: 0 20px 0 14px; border: none; background: var(--c-primary); border-radius: 9999px; color: var(--c-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-family: inherit"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Add students</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<section aria-label="Students of {{clsTitle}}" style="flex: 2 1 520px; min-width: 0; border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); display: flex; flex-direction: column; overflow: hidden">
+<div style="display: grid; grid-template-columns: minmax(200px, 1.2fr) minmax(140px, 1fr) 48px; align-items: center; gap: 0 12px; min-height: 44px; padding: 0 8px 0 16px; background: var(--c-surface); border-bottom: 1px solid var(--c-outline-2); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">
+<span>{{memberHead}}</span>
+<span>ALSO IN</span>
+<span></span>
+</div>
+<sc-for list="{{members}}" as="s" hint-placeholder-count="6">
+<div class="dc-row" style="display: grid; grid-template-columns: minmax(200px, 1.2fr) minmax(140px, 1fr) 48px; align-items: center; gap: 0 12px; min-height: 56px; padding: 4px 8px 4px 16px; border-top: {{s.rule}}">
+<span style="display: flex; align-items: center; gap: 12px; min-width: 0">
+<span aria-hidden="true" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 9999px; background: var(--c-surface); color: var(--c-text-2); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500">{{s.initials}}</span>
+<span style="font-size: 16px; line-height: 24px; overflow-wrap: break-word; min-width: 0">{{s.name}}</span>
+</span>
+<span style="font-size: 14px; line-height: 20px; color: var(--c-text-2)">{{s.also}}</span>
+<button type="button" onClick="{{s.remove}}" aria-label="Remove {{s.name}} from {{clsTitle}}" title="Remove from {{clsTitle}}" style="width: 40px; height: 40px; border: none; background: transparent; border-radius: 9999px; color: var(--c-text-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+</div>
+</sc-for>
+<sc-if value="{{noMembers}}" hint-placeholder-val="{{false}}"><span style="padding: 20px 16px; color: var(--c-text-2)">No students yet. Type a name below, or use Add students to paste a list or pick students from other classes.</span></sc-if>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 12px; border-top: 1px solid var(--c-outline-2); background: var(--c-surface-low)">
+<div class="dc-qa" style="display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; padding: 0 8px 0 12px; border: 1px solid var(--c-outline); border-radius: 4px; background: var(--c-card)">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--c-text-2)"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+<input type="text" value="{{quick}}" onInput="{{setQuick}}" onKeyDown="{{quickKey}}" aria-label="Add a student to {{clsTitle}}" aria-describedby="dc-qa-hint" placeholder="Add a student: type a name and press Enter" style="flex: 1; min-width: 0; height: 46px; border: none; background: transparent; color: var(--c-text); font-size: 16px; font-family: inherit; padding: 0">
+</div>
+<sc-if value="{{hasQuick}}" hint-placeholder-val="{{false}}">
+<div role="list" aria-label="Suggestions" style="display: flex; flex-direction: column; border: 1px solid var(--c-outline-2); border-radius: 8px; background: var(--c-card); overflow: hidden">
+<sc-for list="{{suggestions}}" as="g" hint-placeholder-count="1">
+<div role="listitem" style="display: flex">
+<button type="button" class="dc-row" onClick="{{g.add}}" style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 48px; padding: 4px 16px 4px 12px; border: none; background: transparent; color: var(--c-text); text-align: left; cursor: pointer; font-family: inherit">
+<span style="font-size: 16px; line-height: 24px">{{g.name}}</span>
+<span style="flex: 1; font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{g.classes}}</span>
+<span style="font-size: 14px; font-weight: 500; color: var(--c-primary)">Add</span>
+</button>
+</div>
+</sc-for>
+<div role="listitem" style="display: flex; border-top: 1px solid var(--c-outline-2)">
+<button type="button" class="dc-row" onClick="{{addQuickNew}}" style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 48px; padding: 4px 16px 4px 12px; border: none; background: transparent; color: var(--c-primary); text-align: left; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>{{quickNewLabel}}</button>
+</div>
+</div>
+</sc-if>
+<span id="dc-qa-hint" style="padding: 0 4px; font-size: 12px; line-height: 16px; color: {{quickHintColor}}">{{quickHint}}</span>
+</div>
+</section>
+
+<section aria-label="Evaluations with {{clsTitle}}" style="flex: 1 1 300px; min-width: 260px; padding: 12px 8px 8px; border: 1px solid var(--c-outline-2); border-radius: 16px; background: var(--c-surface); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 8px; padding: 0 8px">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Evaluations</h2>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{evalCount}}</span>
+</div>
+<sc-for list="{{evals}}" as="e" hint-placeholder-count="2">
+<button type="button" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; box-sizing: border-box; padding: 8px 8px 8px 16px; border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); color: var(--c-text); text-align: left; cursor: pointer; font-family: inherit">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 16px; line-height: 24px">{{e.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{e.meta}}</span>
+</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--c-text-2); flex-shrink: 0"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</sc-for>
+<span style="padding: 0 8px 4px; font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{evalNote}}</span>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{viewAll}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px">
+<div class="dc-qa" style="flex: 0 1 420px; min-width: 240px; display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; padding: 0 8px 0 16px; border: 1px solid var(--c-outline); border-radius: 9999px; background: var(--c-card)">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--c-text-2)"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg>
+<input type="search" value="{{search}}" onInput="{{setSearch}}" aria-label="Search students" placeholder="Search students" style="flex: 1; min-width: 0; height: 46px; border: none; background: transparent; color: var(--c-text); font-size: 16px; font-family: inherit; padding: 0">
+</div>
+<span style="flex: 1 1 300px; font-size: 12px; line-height: 16px; color: var(--c-text-2)">Students are added through their classes. Each one is stored once, however many classes they are in.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<section aria-label="All students" style="flex: 2 1 480px; min-width: 0; border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); display: flex; flex-direction: column; overflow: hidden">
+<div style="display: grid; grid-template-columns: minmax(200px, 1fr) minmax(160px, 1fr); align-items: center; gap: 0 12px; min-height: 44px; padding: 0 16px; background: var(--c-surface); border-bottom: 1px solid var(--c-outline-2); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">
+<span>{{allHead}}</span>
+<span>CLASSES</span>
+</div>
+<sc-for list="{{allRows}}" as="s" hint-placeholder-count="8">
+<button type="button" class="dc-row" onClick="{{s.open}}" aria-pressed="{{s.on}}" style="display: grid; grid-template-columns: minmax(200px, 1fr) minmax(160px, 1fr); align-items: center; gap: 0 12px; width: 100%; min-height: 52px; padding: 4px 16px; border: none; border-top: {{s.rule}}; background: {{s.bg}}; color: {{s.color}}; text-align: left; cursor: pointer; font-family: inherit">
+<span style="display: flex; align-items: center; gap: 12px; min-width: 0">
+<span aria-hidden="true" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 9999px; background: var(--c-surface); color: var(--c-text-2); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500">{{s.initials}}</span>
+<span style="font-size: 16px; line-height: 24px">{{s.name}}</span>
+</span>
+<span style="font-size: 14px; line-height: 20px; color: var(--c-text-2)">{{s.classes}}</span>
+</button>
+</sc-for>
+<sc-if value="{{noAllRows}}" hint-placeholder-val="{{false}}"><span style="padding: 16px; color: var(--c-text-2)">No student matches “{{search}}”.</span></sc-if>
+</section>
+
+<section aria-label="{{stTitle}}" style="flex: 1 1 340px; min-width: 300px; box-sizing: border-box; padding: 20px; border: 1px solid var(--c-outline-2); border-radius: 16px; background: var(--c-surface-low); display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">{{stTitle}}</h2>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{stMeta}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dc-st-name" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Name</label>
+<input id="dc-st-name" type="text" value="{{stName}}" onInput="{{setStName}}" placeholder="Name missing" aria-invalid="{{stNameMissing}}" aria-describedby="dc-st-hint" style="height: 56px; box-sizing: border-box; padding: 0 16px; border: {{stNameBorder}}; border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+<span id="dc-st-hint" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Changes the name in every class and evaluation.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500">Classes</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<sc-for list="{{stChips}}" as="k" hint-placeholder-count="2">
+<span style="display: inline-flex; align-items: center; gap: 2px; height: 32px; box-sizing: border-box; padding: 0 2px 0 12px; border: 1px solid var(--c-outline); border-radius: 8px; background: var(--c-card); font-size: 14px; line-height: 18px; font-weight: 500">{{k.name}}<button type="button" onClick="{{k.remove}}" aria-label="Remove {{stName}} from {{k.name}}" title="Remove from {{k.name}}" style="width: 28px; height: 28px; border: none; background: transparent; border-radius: 9999px; color: var(--c-text-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button></span>
+</sc-for>
+<select aria-label="Add {{stName}} to a class" value="" onChange="{{addToEvt}}" style="height: 32px; box-sizing: border-box; padding: 0 8px; border: 1px dashed var(--c-outline); border-radius: 8px; background: transparent; color: var(--c-primary); font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer">
+<option value="">+ Add to a class</option>
+<sc-for list="{{addToOptions}}" as="o" hint-placeholder-count="2"><option value="{{o.id}}">{{o.name}}</option></sc-for>
+</select>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500; padding-bottom: 4px">Evaluations</span>
+<sc-for list="{{stGrades}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 56px; box-sizing: border-box; padding: 6px 16px; border-radius: 12px; background: var(--c-card)">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500">{{g.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{g.meta}}</span>
+</span>
+<span style="color: var(--c-text-2)">{{g.pct}}</span>
+<span style="min-width: 18px; text-align: right; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; line-height: 28px">{{g.grade}}</span>
+</div>
+</sc-for>
+</div>
+<button type="button" onClick="{{askDeleteStudent}}" style="align-self: flex-start; height: 40px; padding: 0 16px; border: 1px solid var(--c-outline); background: transparent; border-radius: 9999px; color: var(--c-error); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Delete student</button>
+</section>
+</div>
+</sc-if>
+
+</main>
+</div>
+</sc-if>
+
+<sc-if value="{{showSnack}}" hint-placeholder-val="{{false}}">
+<div role="status" style="position: fixed; z-index: 45; left: 24px; bottom: 24px; max-width: 560px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 8px 4px 16px; border-radius: 4px; background: var(--c-inverse-surface); color: var(--c-inverse-on-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); pointer-events: auto">
+<span style="flex: 1; min-width: 0; font-size: 14px; line-height: 20px">{{snackText}}</span>
+<button type="button" onClick="{{snackUndo}}" style="height: 40px; padding: 0 12px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-inverse-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Undo</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showDialog}}" hint-placeholder-val="{{false}}">
+<div style="position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; background: rgba(0, 0, 0, 0.32); pointer-events: auto">
+
+<sc-if value="{{showAdd}}" hint-placeholder-val="{{false}}">
+<section role="dialog" aria-modal="true" aria-labelledby="dc-add-title" style="width: 100%; max-width: 860px; max-height: calc(100vh - 48px); box-sizing: border-box; border-radius: 28px; background: var(--c-surface); color: var(--c-text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 20px 16px 8px 24px">
+<div style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+<h2 id="dc-add-title" style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400">Add students to {{clsTitle}}</h2>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{memberCount}} now</span>
+</div>
+<button type="button" onClick="{{closeDialog}}" aria-label="Close" style="width: 48px; height: 48px; flex-shrink: 0; border: none; background: transparent; border-radius: 9999px; color: var(--c-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+</div>
+<div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 24px 16px; display: flex; flex-direction: column; gap: 16px">
+<div role="group" aria-label="How to add students" style="align-self: flex-start; width: 100%; max-width: 440px; display: flex; border: 1px solid var(--c-outline); border-radius: 9999px; overflow: hidden">
+<sc-for list="{{tabs}}" as="o" hint-placeholder-count="2">
+<button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="flex: 1 1 0px; min-width: 0; height: 40px; padding: 0 12px; border: none; border-left: {{o.divider}}; background: {{o.bg}}; color: {{o.color}}; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px">
+<sc-if value="{{o.on}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+{{o.label}}
+</button>
+</sc-for>
+</div>
+
+<sc-if value="{{tabPaste}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<label for="dc-paste" style="font-size: 14px; line-height: 20px; font-weight: 500">Names, one per line</label>
+<textarea id="dc-paste" value="{{paste}}" onInput="{{setPaste}}" placeholder="Type names or paste a list" aria-describedby="dc-paste-hint" style="min-height: 300px; box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; line-height: 24px; font-family: inherit; resize: vertical"></textarea>
+<span id="dc-paste-hint" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Copy a column from a spreadsheet or your school's system. Blank lines are skipped.</span>
+</div>
+<div role="region" aria-label="Preview" aria-live="polite" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="padding: 4px 4px 6px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">{{pasteSummary}}</span>
+<sc-for list="{{pasteRows}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 56px; box-sizing: border-box; padding: 6px 8px 6px 16px; border-radius: 12px; background: var(--c-card)">
+<span style="display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0">
+<span style="font-size: 16px; line-height: 24px; color: {{r.nameColor}}">{{r.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{r.note}}</span>
+<sc-if value="{{r.canToggle}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{r.toggle}}" style="height: 32px; margin: 0 0 -4px -8px; padding: 0 8px; border: none; background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; white-space: nowrap">{{r.toggleText}}</button></sc-if>
+</span>
+<span style="display: inline-flex; align-items: center; height: 28px; box-sizing: border-box; padding: 0 10px; border-radius: 9999px; background: {{r.badgeBg}}; color: {{r.badgeFg}}; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap">{{r.badge}}</span>
+</div>
+</sc-for>
+<sc-if value="{{noPaste}}" hint-placeholder-val="{{false}}"><span style="padding: 16px; border-radius: 12px; border: 1px dashed var(--c-outline); color: var(--c-text-2)">The names appear here as you type, marked New, Existing or Skipped.</span></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{tabExisting}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<div role="radiogroup" aria-label="Show students from" style="flex: 0 1 220px; min-width: 180px; display: flex; flex-direction: column; gap: 2px">
+<span style="padding: 4px 16px 6px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; color: var(--c-text-2)">SHOW STUDENTS FROM</span>
+<sc-for list="{{chips}}" as="k" hint-placeholder-count="4">
+<button type="button" role="radio" class="dc-nav" onClick="{{k.pick}}" aria-checked="{{k.on}}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 4px 16px; border: none; border-radius: 9999px; background: {{k.bg}}; color: {{k.color}}; text-align: left; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: {{k.weight}}"><span style="flex: 1; min-width: 0">{{k.label}}</span><span style="font-size: 12px; color: var(--c-text-2)">{{k.count}}</span></button>
+</sc-for>
+</div>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div class="dc-qa" style="display: flex; align-items: center; gap: 8px; height: 44px; box-sizing: border-box; padding: 0 8px 0 16px; border: 1px solid var(--c-outline); border-radius: 9999px; background: var(--c-card)">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--c-text-2)"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg>
+<input type="search" value="{{query}}" onInput="{{setQuery}}" aria-label="Search your students" placeholder="Search your students" style="flex: 1; min-width: 0; height: 42px; border: none; background: transparent; color: var(--c-text); font-size: 14px; font-family: inherit; padding: 0">
+</div>
+<div style="border: 1px solid var(--c-outline-2); border-radius: 12px; background: var(--c-card); display: flex; flex-direction: column; overflow: hidden">
+<sc-if value="{{canSelectAll}}" hint-placeholder-val="{{false}}">
+<label style="display: flex; align-items: center; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 4px 16px; background: var(--c-surface-low); border-bottom: 1px solid var(--c-outline-2); cursor: pointer; font-size: 14px; line-height: 20px; font-weight: 500">
+<input type="checkbox" checked="{{allPicked}}" onChange="{{toggleAll}}" style="width: 18px; height: 18px; margin: 0; accent-color: var(--c-primary); cursor: pointer">
+<span>{{selectAllLabel}}</span>
+</label>
+</sc-if>
+<sc-for list="{{cands}}" as="c" hint-placeholder-count="6">
+<label class="dc-row" style="display: flex; align-items: center; gap: 12px; min-height: 52px; box-sizing: border-box; padding: 4px 16px; border-top: {{c.rule}}; background: {{c.bg}}; cursor: pointer">
+<input type="checkbox" checked="{{c.on}}" onChange="{{c.toggle}}" style="width: 18px; height: 18px; margin: 0; accent-color: var(--c-primary); cursor: pointer">
+<span style="flex: 1; min-width: 0; font-size: 16px; line-height: 24px; color: {{c.color}}">{{c.name}}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{c.classes}}</span>
+</label>
+</sc-for>
+<sc-if value="{{noCands}}" hint-placeholder-val="{{false}}"><span style="padding: 16px; color: var(--c-text-2)">{{noCandsText}}</span></sc-if>
+</div>
+<span style="padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{hiddenNote}}</span>
+</div>
+</div>
+</sc-if>
+</div>
+<div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 16px 24px 20px; border-top: 1px solid var(--c-outline-2)">
+<button type="button" onClick="{{closeDialog}}" style="height: 40px; padding: 0 16px; border: none; background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Cancel</button>
+<button type="button" onClick="{{confirmAdd}}" aria-disabled="{{addDisabled}}" style="height: 40px; padding: 0 24px; border: none; background: {{addBg}}; border-radius: 9999px; color: {{addFg}}; font-size: 14px; font-weight: 500; cursor: {{addCursor}}; font-family: inherit">{{addLabel}}</button>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{showNew}}" hint-placeholder-val="{{false}}">
+<section role="dialog" aria-modal="true" aria-labelledby="dc-new-title" style="width: 100%; max-width: 560px; max-height: calc(100vh - 48px); overflow-y: auto; box-sizing: border-box; padding: 24px; border-radius: 28px; background: var(--c-surface); color: var(--c-text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; gap: 20px">
+<h2 id="dc-new-title" style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400">New class</h2>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dc-new-name" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Class name</label>
+<input id="dc-new-name" type="text" value="{{newName}}" onInput="{{setNewName}}" placeholder="e.g. 10b or Spanish club" style="height: 56px; box-sizing: border-box; padding: 0 16px; border: 1px solid var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+</div>
+<div role="radiogroup" aria-label="Students" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500">Students</span>
+<sc-for list="{{newModes}}" as="m" hint-placeholder-count="2">
+<button type="button" role="radio" onClick="{{m.pick}}" aria-checked="{{m.on}}" style="display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 60px; box-sizing: border-box; padding: 10px 14px; border: 2px solid {{m.border}}; border-radius: 12px; background: {{m.bg}}; color: {{m.color}}; text-align: left; cursor: pointer; font-family: inherit">
+<span aria-hidden="true" style="width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px; box-sizing: border-box; border-radius: 9999px; border: 2px solid {{m.ring}}; display: inline-flex; align-items: center; justify-content: center"><span style="width: 10px; height: 10px; border-radius: 9999px; background: {{m.dot}}"></span></span>
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="font-size: 16px; line-height: 24px; font-weight: 500">{{m.label}}</span><span style="font-size: 12px; line-height: 16px">{{m.sub}}</span></span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{newCopy}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: -8px">
+<label for="dc-new-from" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Copy the students of</label>
+<select id="dc-new-from" value="{{newFrom}}" onChange="{{setNewFrom}}" style="height: 56px; box-sizing: border-box; padding: 0 16px; border: 1px solid var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+<sc-for list="{{newFromOptions}}" as="f" hint-placeholder-count="4"><option value="{{f.id}}">{{f.label}}</option></sc-for>
+</select>
+</div>
+</sc-if>
+<div style="display: flex; justify-content: flex-end; gap: 8px">
+<button type="button" onClick="{{closeDialog}}" style="height: 40px; padding: 0 16px; border: none; background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Cancel</button>
+<button type="button" onClick="{{createClass}}" style="height: 40px; padding: 0 24px; border: none; background: var(--c-primary); border-radius: 9999px; color: var(--c-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">{{createLabel}}</button>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{showEval}}" hint-placeholder-val="{{false}}">
+<section role="dialog" aria-modal="true" aria-labelledby="dc-eval-title" style="width: 100%; max-width: 560px; max-height: calc(100vh - 48px); overflow-y: auto; box-sizing: border-box; padding: 24px; border-radius: 28px; background: var(--c-surface); color: var(--c-text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column">
+<h2 id="dc-eval-title" style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400">New evaluation</h2>
+<span style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Rubric “Oral exam, year 9”</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dc-eval-name" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Evaluation name</label>
+<input id="dc-eval-name" type="text" value="{{evalName}}" onInput="{{setEvalName}}" placeholder="Name missing" aria-invalid="{{evalNameMissing}}" style="height: 56px; box-sizing: border-box; padding: 0 16px; border: {{evalNameBorder}}; border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dc-eval-class" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">Class</label>
+<select id="dc-eval-class" value="{{evalClass}}" onChange="{{setEvalClass}}" aria-describedby="dc-eval-who" style="height: 56px; box-sizing: border-box; padding: 0 16px; border: 1px solid var(--c-outline); border-radius: 4px; background: var(--c-card); color: var(--c-text); font-size: 16px; font-family: inherit">
+<sc-for list="{{evalClassOptions}}" as="o" hint-placeholder-count="3"><option value="{{o.id}}">{{o.label}}</option></sc-for>
+<option value="__new">+ New class…</option>
+</select>
+<span id="dc-eval-who" style="font-size: 12px; line-height: 16px; color: var(--c-text-2)">{{evalWho}}</span>
+</div>
+<div role="note" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--c-surface-low); font-size: 12px; line-height: 16px; color: var(--c-text-2)">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 7.5v.5"></path></svg>
+<span>The evaluation uses the class's students. Students you add to the class later show up here too, as “Not started”.</span>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 8px">
+<button type="button" onClick="{{closeDialog}}" style="height: 40px; padding: 0 16px; border: none; background: transparent; border-radius: 9999px; color: var(--c-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Cancel</button>
+<button type="button" onClick="{{startGrading}}" style="height: 40px; padding: 0 24px; border: none; background: var(--c-primary); border-radius: 9999px; color: var(--c-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Start grading</button>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{showDelStudent}}" hint-placeholder-val="{{false}}">
+<section role="alertdialog" aria-modal="true" aria-labelledby="dc-del-title" aria-describedby="dc-del-body" style="width: 100%; max-width: 480px; box-sizing: border-box; padding: 24px; border-radius: 28px; background: var(--c-surface); color: var(--c-text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; gap: 12px">
+<h2 id="dc-del-title" style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400">{{delTitle}}</h2>
+<p id="dc-del-body" style="margin: 0; font-size: 14px; line-height: 20px; color: var(--c-text-2)">{{delBody}}</p>
+<div style="display: flex; gap: 8px; margin-top: 8px">
+<button type="button" onClick="{{confirmDeleteStudent}}" style="height: 40px; padding: 0 16px; border: 1px solid var(--c-outline); background: transparent; border-radius: 9999px; color: var(--c-error); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Delete student</button>
+<span style="flex: 1"></span>
+<button type="button" onClick="{{closeDialog}}" style="height: 40px; padding: 0 24px; border: none; background: var(--c-primary); border-radius: 9999px; color: var(--c-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit">Cancel</button>
+</div>
+</section>
+</sc-if>
+
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["Class","Add · type or paste","Add · from other classes","New class","All students","Use for an evaluation"],"default":"Class"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  state = {};
+  base() {
+    const S = [['anna', 'Anna Becker'], ['emre', 'Emre Yilmaz'], ['jonas', 'Jonas Weber'], ['lena', 'Lena Hoffmann'], ['mia', 'Mia Koch'], ['paul', 'Paul Schneider'], ['clara', 'Clara Neumann'], ['david', 'David Fischer'], ['ella', 'Ella Wagner'], ['finn', 'Finn Schulz'], ['hannah', 'Hannah Braun'], ['luca', 'Luca Richter'], ['sofia', 'Sofia Wolf'], ['tim', 'Tim Krüger']].map((p) => ({ id: p[0], name: p[1] }));
+    const C = [
+      { id: '9b', name: '9b', members: ['anna', 'emre', 'jonas', 'lena', 'mia', 'paul'], evals: [{ name: 'Spanish oral exam', rubric: 'Oral exam, year 9', done: '4 of 6 done' }, { name: 'Vocabulary test', rubric: 'Vocabulary, year 9', done: 'not started' }] },
+      { id: '9a', name: '9a', members: ['clara', 'david', 'ella', 'finn', 'hannah', 'luca', 'sofia'], evals: [{ name: 'Spanish oral exam', rubric: 'Oral exam, year 9', done: '7 of 7 done' }] },
+      { id: 'club', name: 'Spanish club', members: ['anna', 'clara', 'lena', 'sofia', 'tim'], evals: [] },
+      { id: '8b', name: '8b · 2025/26', archived: true, members: ['anna', 'emre', 'jonas', 'lena', 'mia', 'paul'], evals: [{ name: 'Final oral exam', rubric: 'Oral exam, year 8', done: '6 of 6 done' }] }
+    ];
+    return { S: S, C: C };
+  }
+  view() { return this.props.view ?? 'Class'; }
+  defaults() {
+    const vw = this.view();
+    const d = { page: 'class', cls: '9b', dialog: null, tab: 'paste', paste: '', filter: 'all', picks: [], query: '', quick: '', newName: '', newMode: 'empty', newFrom: '9b', newReturn: null, evalName: 'Spanish oral exam', evalClass: '9b', snack: null, studentId: 'lena', notSame: [], showArchived: false, search: '', overlay: false };
+    if (vw === 'Add · type or paste') Object.assign(d, { dialog: 'add', tab: 'paste', paste: 'Nina Hartmann\nOle Peters\nSofia Wolf\nJonas Weber' });
+    if (vw === 'Add · from other classes') Object.assign(d, { dialog: 'add', tab: 'existing', filter: 'club', picks: ['sofia', 'tim'] });
+    if (vw === 'New class') Object.assign(d, { dialog: 'new', newName: '10b', newMode: 'copy', newFrom: '9b' });
+    if (vw === 'All students') d.page = 'all';
+    if (vw === 'Use for an evaluation') Object.assign(d, { overlay: true, dialog: 'eval' });
+    return d;
+  }
+  v(k) { return this.state[k] !== undefined ? this.state[k] : this.defaults()[k]; }
+  data() { return this.state.data || this.base(); }
+  commit(D, extra, snackText) {
+    const patch = Object.assign({ data: D }, extra || {});
+    if (snackText) {
+      patch.snack = { text: snackText, before: this.data() };
+      if (this._t) clearTimeout(this._t);
+      this._t = setTimeout(() => this.setState({ snack: null }), 9000);
+    }
+    this.setState(patch);
+  }
+  cname(c) { return ((c && c.name) || '').trim() || 'Name missing'; }
+  sname(D, id) { const s = D.S.find((x) => x.id === id); return s ? (s.name.trim() || 'Name missing') : ''; }
+  initials(n) { const p = String(n || '').trim().split(/\s+/).filter(Boolean); if (!p.length) return '?'; return (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
+  byName(a, b) { return String(a.name).localeCompare(String(b.name), 'de', { numeric: true }); }
+  classesOf(D, id, exceptId) { return D.C.filter((c) => !c.archived && c.id !== exceptId && c.members.includes(id)).map((c) => this.cname(c)); }
+  plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  pasteRows(D, cls, text, notSame) {
+    const names = String(text || '').split(/\r\n|\n|\r/).map((t) => t.trim()).filter(Boolean);
+    const used = {};
+    return names.map((n, i) => {
+      const key = n.toLowerCase();
+      if (cls.members.some((id) => this.sname(D, id).toLowerCase() === key)) return { i: i, name: n, kind: 'skip' };
+      const match = D.S.find((s) => s.name.toLowerCase() === key && !cls.members.includes(s.id) && !used[s.id]);
+      if (match && !notSame.includes(i)) { used[match.id] = true; return { i: i, name: n, kind: 'reuse', id: match.id }; }
+      return { i: i, name: n, kind: 'new', wasMatch: !!match };
+    });
+  }
+  gradeRows(D, id) {
+    if (id === 'lena') {
+      return [
+        { name: 'Spanish oral exam', meta: '9b · Oral exam, year 9', pct: '84.0%', grade: '2', graded: true },
+        { name: 'Vocabulary test', meta: '9b · Vocabulary, year 9', pct: 'Not started', grade: '', graded: false },
+        { name: 'Final oral exam', meta: '8b · 2025/26 · Oral exam, year 8', pct: '78.5%', grade: '3', graded: true }
+      ];
+    }
+    const out = [];
+    D.C.forEach((c) => {
+      if (!c.members.includes(id)) return;
+      c.evals.forEach((e) => { const graded = e.done !== 'not started'; out.push({ name: e.name, meta: this.cname(c) + ' · ' + e.rubric, pct: graded ? 'Graded' : 'Not started', grade: '', graded: graded }); });
+    });
+    return out;
+  }
+  renderVals() {
+    const D = this.data();
+    const page = this.v('page');
+    const dialog = this.v('dialog');
+    const overlay = this.v('overlay');
+    const cls = D.C.find((c) => c.id === this.v('cls')) || D.C[0];
+    const clsTitle = this.cname(cls);
+    const nameOf = (id) => this.sname(D, id);
+    const active = D.C.filter((c) => !c.archived).sort((a, b) => this.byName(a, b));
+    const archived = D.C.filter((c) => c.archived);
+    const openClass = (id) => () => this.setState({ page: 'class', cls: id, quick: '', snack: null });
+    const used = cls.evals.length > 0;
+    const newId = (k) => 'n' + Date.now().toString(36) + k;
+
+    const memberIds = cls.members.slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'de'));
+    const removeMember = (id) => () => {
+      const C = D.C.map((c) => (c.id === cls.id ? Object.assign({}, c, { members: c.members.filter((m) => m !== id) }) : c));
+      const graded = cls.evals.some((e) => e.done !== 'not started');
+      this.commit({ S: D.S, C: C }, null, nameOf(id) + ' removed from ' + clsTitle + '.' + (graded ? ' Their grades stay in the evaluations.' : ''));
+    };
+    const addIds = (ids, extraS, text) => {
+      const C = D.C.map((c) => (c.id === cls.id ? Object.assign({}, c, { members: c.members.concat(ids.filter((x) => !c.members.includes(x))) }) : c));
+      this.commit({ S: D.S.concat(extraS || []), C: C }, { dialog: null, quick: '', paste: '', picks: [], notSame: [], query: '' }, text);
+    };
+
+    const quick = this.v('quick');
+    const q = quick.trim();
+    const ql = q.toLowerCase();
+    const sugg = q ? D.S.filter((s) => !cls.members.includes(s.id) && s.name.toLowerCase().includes(ql)).sort((a, b) => this.byName(a, b)).slice(0, 4) : [];
+    const exactIn = q && cls.members.some((id) => nameOf(id).toLowerCase() === ql);
+    const exactOut = q ? D.S.find((s) => !cls.members.includes(s.id) && s.name.toLowerCase() === ql) : null;
+    const addExisting = (s) => () => addIds([s.id], [], s.name + ' added to ' + clsTitle + '.');
+    const addNew = () => { if (!q || exactIn) return; const id = newId('q'); addIds([id], [{ id: id, name: q }], q + ' added to ' + clsTitle + ' as a new student.'); };
+
+    const notSame = this.v('notSame');
+    const rows = this.pasteRows(D, cls, this.v('paste'), notSame);
+    const nNew = rows.filter((r) => r.kind === 'new').length;
+    const nReuse = rows.filter((r) => r.kind === 'reuse').length;
+    const nSkip = rows.filter((r) => r.kind === 'skip').length;
+    const bits = [];
+    if (nNew) bits.push(nNew + ' NEW');
+    if (nReuse) bits.push(nReuse + ' EXISTING');
+    if (nSkip) bits.push(nSkip + ' SKIPPED');
+
+    const filter = this.v('filter');
+    const fc = D.C.find((c) => c.id === filter);
+    const qq = this.v('query').trim().toLowerCase();
+    const picks = this.v('picks');
+    const notIn = D.S.filter((s) => !cls.members.includes(s.id));
+    const candS = notIn.filter((s) => !fc || fc.members.includes(s.id)).filter((s) => !qq || s.name.toLowerCase().includes(qq)).sort((a, b) => this.byName(a, b));
+    const allPicked = candS.length > 0 && candS.every((s) => picks.includes(s.id));
+    const tab = this.v('tab');
+    const addCount = tab === 'paste' ? (nNew + nReuse) : picks.length;
+    const confirmAdd = () => {
+      if (!addCount) return;
+      if (tab === 'paste') {
+        const ids = []; const extra = [];
+        rows.forEach((r) => { if (r.kind === 'reuse') ids.push(r.id); if (r.kind === 'new') { const id = newId('p' + r.i); extra.push({ id: id, name: r.name }); ids.push(id); } });
+        addIds(ids, extra, this.plural(ids.length, 'student', 'students') + ' added to ' + clsTitle + '.');
+      } else addIds(picks.slice(), [], this.plural(picks.length, 'student', 'students') + ' added to ' + clsTitle + '.');
+    };
+
+    const newMode = this.v('newMode');
+    const from = D.C.find((c) => c.id === this.v('newFrom')) || D.C[0];
+    const createClass = () => {
+      const id = 'c' + Date.now().toString(36);
+      const nm = this.v('newName').trim();
+      const members = newMode === 'copy' ? from.members.slice() : [];
+      const C = D.C.concat([{ id: id, name: nm, members: members, evals: [] }]);
+      const label = nm || 'The class';
+      const text = newMode === 'copy' ? ('“' + label + '” created with ' + this.plural(members.length, 'student', 'students') + ' from ' + this.cname(from) + '.') : ('“' + label + '” created. Now add its students.');
+      if (this.v('newReturn') === 'eval') this.commit({ S: D.S, C: C }, { dialog: 'eval', evalClass: id, newReturn: null, newName: '' }, text);
+      else this.commit({ S: D.S, C: C }, { page: 'class', cls: id, dialog: null, newName: '' }, text);
+    };
+
+    const st = D.S.find((s) => s.id === this.v('studentId')) || D.S[0];
+    const stIn = D.C.filter((c) => !c.archived && c.members.includes(st.id)).sort((a, b) => this.byName(a, b));
+    const stGrades = this.gradeRows(D, st.id);
+    const gradedCount = stGrades.filter((g) => g.graded && g.grade).length;
+    const sq = this.v('search').trim().toLowerCase();
+    const allFiltered = D.S.slice().sort((a, b) => this.byName(a, b)).filter((s) => !sq || s.name.toLowerCase().includes(sq));
+    const sn = this.v('snack');
+    const evalClass = this.v('evalClass');
+    const ec = D.C.find((c) => c.id === evalClass);
+    const evalName = this.v('evalName');
+    const stNameRaw = st.name;
+
+    return {
+      rootPos: overlay ? 'absolute' : 'relative',
+      rootBg: overlay ? 'transparent' : 'var(--c-bg)',
+      rootPe: overlay && !dialog ? 'none' : 'auto',
+      showPage: !overlay,
+      openNew: () => this.setState({ dialog: 'new', newMode: 'empty', newName: '', newReturn: null }),
+      navClasses: active.map((c) => {
+        const on = page === 'class' && c.id === cls.id;
+        return { name: this.cname(c), nameStyle: c.name.trim() ? 'normal' : 'italic', meta: this.plural(c.members.length, 'student', 'students') + (c.evals.length ? (' · ' + this.plural(c.evals.length, 'evaluation', 'evaluations')) : ''), current: on ? 'page' : 'false', weight: on ? 500 : 400, bg: on ? 'var(--c-tertiary-container)' : 'transparent', color: on ? 'var(--c-on-tertiary-container)' : 'var(--c-text)', open: openClass(c.id) };
+      }),
+      navArchived: archived.map((c) => {
+        const on = page === 'class' && c.id === cls.id;
+        return { name: this.cname(c), meta: this.plural(c.members.length, 'student', 'students'), current: on ? 'page' : 'false', bg: on ? 'var(--c-tertiary-container)' : 'transparent', color: on ? 'var(--c-on-tertiary-container)' : 'var(--c-text)', open: openClass(c.id) };
+      }),
+      allCurrent: page === 'all' ? 'page' : 'false',
+      allBg: page === 'all' ? 'var(--c-tertiary-container)' : 'transparent',
+      allColor: page === 'all' ? 'var(--c-on-tertiary-container)' : 'var(--c-text)',
+      allMeta: this.plural(D.S.length, 'student', 'students'),
+      openAll: () => this.setState({ page: 'all', snack: null }),
+      hasArchived: archived.length > 0,
+      showArchived: this.v('showArchived'),
+      toggleArchived: () => this.setState({ showArchived: !this.v('showArchived') }),
+      archivedRot: this.v('showArchived') ? 'rotate(90deg)' : 'none',
+      archivedLabel: 'Archived (' + archived.length + ')',
+
+      viewClass: page === 'class',
+      viewAll: page === 'all',
+      clsTitle: clsTitle,
+      clsName: cls.name,
+      clsNameMissing: !cls.name.trim(),
+      clsNameBorder: cls.name.trim() ? '1px solid var(--c-outline)' : '2px solid var(--c-error)',
+      setClsName: (e) => { if (!e || !e.target) return; const C = D.C.map((c) => (c.id === cls.id ? Object.assign({}, c, { name: e.target.value }) : c)); this.setState({ data: { S: D.S, C: C } }); },
+      clsMeta: this.plural(cls.members.length, 'student', 'students') + ' · ' + (cls.archived ? 'archived' : (used ? ('used by ' + this.plural(cls.evals.length, 'evaluation', 'evaluations')) : 'no evaluations yet')),
+      copyClass: () => this.setState({ dialog: 'new', newMode: 'copy', newFrom: cls.id, newName: '', newReturn: null }),
+      archiveLabel: cls.archived ? 'Restore' : 'Archive',
+      archiveSub: cls.archived ? 'Show it in lists and pickers again' : 'Hide it from lists and pickers. Evaluations and grades stay.',
+      archiveClass: () => { const C = D.C.map((c) => (c.id === cls.id ? Object.assign({}, c, { archived: !cls.archived }) : c)); const next = active.find((c) => c.id !== cls.id) || cls; this.commit({ S: D.S, C: C }, cls.archived ? null : { cls: next.id }, clsTitle + (cls.archived ? ' restored.' : ' archived. You find it under Archived.')); },
+      canDelete: !used,
+      deleteClass: () => { if (used) return; const next = active.find((c) => c.id !== cls.id); this.commit({ S: D.S, C: D.C.filter((c) => c.id !== cls.id) }, { cls: next ? next.id : cls.id }, clsTitle + ' deleted. Its students stay in All students.'); },
+      openAdd: () => this.setState({ dialog: 'add', snack: null }),
+      memberHead: 'NAME · ' + cls.members.length,
+      memberCount: this.plural(cls.members.length, 'student', 'students'),
+      members: memberIds.map((id, i) => { const also = this.classesOf(D, id, cls.id); return { name: nameOf(id), initials: this.initials(nameOf(id)), also: also.length ? also.join(', ') : '–', rule: i === 0 ? 'none' : '1px solid var(--c-outline-2)', remove: removeMember(id) }; }),
+      noMembers: cls.members.length === 0,
+      quick: quick,
+      setQuick: (e) => { if (!e || !e.target) return; this.setState({ quick: e.target.value }); },
+      quickKey: (e) => { if (!e || e.key !== 'Enter') return; if (e.preventDefault) e.preventDefault(); if (exactOut) addExisting(exactOut)(); else addNew(); },
+      hasQuick: !!q,
+      suggestions: sugg.map((s) => ({ name: s.name, classes: (this.classesOf(D, s.id, cls.id).join(' · ') || 'In no class') + ' · already a student', add: addExisting(s) })),
+      quickNewLabel: exactIn ? ('“' + q + '” is already in ' + clsTitle) : ('Add “' + q + '” as a new student'),
+      addQuickNew: addNew,
+      quickHint: !q ? 'Students you already have are suggested as you type, so nobody is stored twice.' : (exactIn ? ('Already in ' + clsTitle + '.') : (exactOut ? ('Enter adds the existing ' + exactOut.name + '.') : 'Enter adds a new student.')),
+      quickHintColor: exactIn ? 'var(--c-warning)' : 'var(--c-text-2)',
+      evals: cls.evals.map((e) => ({ name: e.name, meta: 'Rubric “' + e.rubric + '” · ' + e.done })),
+      evalCount: used ? String(cls.evals.length) : 'none yet',
+      evalNote: used ? ('Students you add to ' + clsTitle + ' show up in these evaluations as “Not started”. Removing a student keeps their grades.') : 'Use this class from a rubric with “Use for an evaluation”.',
+
+      search: this.v('search'),
+      setSearch: (e) => { if (!e || !e.target) return; this.setState({ search: e.target.value }); },
+      allHead: 'NAME · ' + allFiltered.length,
+      allRows: allFiltered.map((s, i) => { const on = s.id === st.id; const inC = this.classesOf(D, s.id, null); return { name: s.name, initials: this.initials(s.name), classes: inC.length ? inC.join(' · ') : 'No class', on: on, rule: i === 0 ? 'none' : '1px solid var(--c-outline-2)', bg: on ? 'var(--c-tertiary-container)' : 'transparent', color: on ? 'var(--c-on-tertiary-container)' : 'var(--c-text)', open: () => this.setState({ studentId: s.id }) }; }),
+      noAllRows: allFiltered.length === 0,
+      stTitle: stNameRaw.trim() || 'Name missing',
+      stName: stNameRaw,
+      stNameMissing: !stNameRaw.trim(),
+      stNameBorder: stNameRaw.trim() ? '1px solid var(--c-outline)' : '2px solid var(--c-error)',
+      stMeta: (stIn.length ? ('In ' + this.plural(stIn.length, 'class', 'classes')) : 'In no class') + ' · ' + (gradedCount ? ('grades in ' + this.plural(gradedCount, 'evaluation', 'evaluations')) : 'no grades yet'),
+      setStName: (e) => { if (!e || !e.target) return; const S = D.S.map((s) => (s.id === st.id ? Object.assign({}, s, { name: e.target.value }) : s)); this.setState({ data: { S: S, C: D.C } }); },
+      stChips: stIn.map((c) => ({ name: this.cname(c), remove: () => { const C = D.C.map((x) => (x.id === c.id ? Object.assign({}, x, { members: x.members.filter((m) => m !== st.id) }) : x)); this.commit({ S: D.S, C: C }, null, nameOf(st.id) + ' removed from ' + this.cname(c) + '. Their grades stay.'); } })),
+      addToOptions: active.filter((c) => !c.members.includes(st.id)).map((c) => ({ id: c.id, name: this.cname(c) })),
+      addToEvt: (e) => { if (!e || !e.target || !e.target.value) return; const c = D.C.find((x) => x.id === e.target.value); if (!c) return; const C = D.C.map((x) => (x.id === c.id ? Object.assign({}, x, { members: x.members.concat([st.id]) }) : x)); this.commit({ S: D.S, C: C }, null, nameOf(st.id) + ' added to ' + this.cname(c) + '.'); },
+      stGrades: stGrades.map((g) => ({ name: g.name, meta: g.meta, pct: g.pct, grade: g.grade })),
+      askDeleteStudent: () => this.setState({ dialog: 'delStudent' }),
+
+      showSnack: !!sn && !dialog,
+      snackText: sn ? sn.text : '',
+      snackUndo: () => { if (!sn) return; if (this._t) clearTimeout(this._t); this.setState({ data: sn.before, snack: null }); },
+
+      showDialog: !!dialog,
+      closeDialog: () => this.setState({ dialog: (dialog === 'new' && this.v('newReturn') === 'eval') ? 'eval' : null, newReturn: null }),
+      showAdd: dialog === 'add',
+      tabs: [{ key: 'paste', label: 'Type or paste' }, { key: 'existing', label: 'Other classes' }].map((o, i) => { const on = o.key === tab; return { label: o.label, on: on, divider: i === 0 ? 'none' : '1px solid var(--c-outline)', bg: on ? 'var(--c-tertiary-container)' : 'transparent', color: on ? 'var(--c-on-tertiary-container)' : 'var(--c-text)', pick: () => this.setState({ tab: o.key }) }; }),
+      tabPaste: tab === 'paste',
+      tabExisting: tab === 'existing',
+      paste: this.v('paste'),
+      setPaste: (e) => { if (!e || !e.target) return; this.setState({ paste: e.target.value, notSame: [] }); },
+      noPaste: rows.length === 0,
+      pasteSummary: rows.length ? ('PREVIEW · ' + rows.length + ' NAMES · ' + bits.join(' · ')) : 'PREVIEW',
+      pasteRows: rows.map((r) => {
+        const toggle = () => this.setState({ notSame: notSame.includes(r.i) ? notSame.filter((x) => x !== r.i) : notSame.concat([r.i]) });
+        if (r.kind === 'skip') return { name: r.name, note: 'Already in ' + clsTitle + ', skipped', badge: 'Skipped', badgeBg: 'var(--c-surface-highest)', badgeFg: 'var(--c-text-2)', nameColor: 'var(--c-text-2)', canToggle: false, toggleText: '', toggle: toggle };
+        if (r.kind === 'reuse') { const inC = this.classesOf(D, r.id, cls.id); return { name: r.name, note: inC.length ? ('Already a student, in ' + inC.join(', ')) : 'Already a student, in no class', badge: 'Existing', badgeBg: 'var(--c-tertiary-container)', badgeFg: 'var(--c-on-tertiary-container)', nameColor: 'var(--c-text)', canToggle: true, toggleText: 'Different person?', toggle: toggle }; }
+        return { name: r.name, note: r.wasMatch ? 'A new student with the same name' : 'New student', badge: 'New', badgeBg: 'var(--c-primary-container)', badgeFg: 'var(--c-on-primary-container)', nameColor: 'var(--c-text)', canToggle: r.wasMatch, toggleText: 'Same person', toggle: toggle };
+      }),
+      query: this.v('query'),
+      setQuery: (e) => { if (!e || !e.target) return; this.setState({ query: e.target.value }); },
+      chips: [{ key: 'all', label: 'All classes', n: notIn.length }].concat(D.C.filter((c) => c.id !== cls.id).sort((a, b) => (a.archived ? 1 : 0) - (b.archived ? 1 : 0) || this.byName(a, b)).map((c) => ({ key: c.id, label: this.cname(c) + (c.archived ? ' (archived)' : ''), n: c.members.filter((m) => !cls.members.includes(m)).length }))).map((k) => { const on = k.key === filter; return { label: k.label, count: String(k.n), on: on, weight: on ? 500 : 400, bg: on ? 'var(--c-tertiary-container)' : 'transparent', color: on ? 'var(--c-on-tertiary-container)' : 'var(--c-text)', pick: () => this.setState({ filter: k.key }) }; }),
+      canSelectAll: !!fc && candS.length > 1,
+      allPicked: allPicked,
+      selectAllLabel: 'Select all from ' + (fc ? this.cname(fc) : '') + ' (' + candS.length + ')',
+      toggleAll: () => { const ids = candS.map((s) => s.id); this.setState({ picks: allPicked ? picks.filter((p) => !ids.includes(p)) : picks.concat(ids.filter((x) => !picks.includes(x))) }); },
+      cands: candS.map((s, i) => { const on = picks.includes(s.id); const inC = this.classesOf(D, s.id, cls.id); const inArch = D.C.filter((c) => c.archived && c.members.includes(s.id)).map((c) => this.cname(c)); return { name: s.name, classes: inC.length ? inC.join(' · ') : (inArch.length ? ('Only in ' + inArch.join(', ')) : 'In no class'), on: on, rule: i === 0 ? 'none' : '1px solid var(--c-outline-2)', bg: on ? 'var(--c-primary-container)' : 'transparent', color: on ? 'var(--c-on-primary-container)' : 'var(--c-text)', toggle: () => this.setState({ picks: on ? picks.filter((p) => p !== s.id) : picks.concat([s.id]) }) }; }),
+      noCands: candS.length === 0,
+      noCandsText: qq ? ('No student matches “' + this.v('query').trim() + '”.') : ('Everyone here is already in ' + clsTitle + '.'),
+      hiddenNote: this.plural(cls.members.length, 'student', 'students') + ' already in ' + clsTitle + ' are not shown.',
+      addLabel: addCount ? ('Add ' + this.plural(addCount, 'student', 'students')) : 'Add students',
+      addDisabled: addCount ? 'false' : 'true',
+      addBg: addCount ? 'var(--c-primary)' : 'var(--c-surface-highest)',
+      addFg: addCount ? 'var(--c-on-primary)' : 'var(--c-text-2)',
+      addCursor: addCount ? 'pointer' : 'not-allowed',
+      confirmAdd: confirmAdd,
+
+      showNew: dialog === 'new',
+      newName: this.v('newName'),
+      setNewName: (e) => { if (!e || !e.target) return; this.setState({ newName: e.target.value }); },
+      newModes: [{ key: 'empty', label: 'Start empty', sub: 'Add students afterwards: type, paste or pick them.' }, { key: 'copy', label: 'Copy the students of a class', sub: 'Same students under a new name, e.g. next school year.' }].map((m) => { const on = m.key === newMode; return { label: m.label, sub: m.sub, on: on, border: on ? 'var(--c-primary)' : 'transparent', bg: on ? 'var(--c-primary-container)' : 'var(--c-card)', color: on ? 'var(--c-on-primary-container)' : 'var(--c-text)', ring: on ? 'var(--c-primary)' : 'var(--c-outline)', dot: on ? 'var(--c-primary)' : 'transparent', pick: () => this.setState({ newMode: m.key }) }; }),
+      newCopy: newMode === 'copy',
+      newFrom: from.id,
+      setNewFrom: (e) => { if (!e || !e.target) return; this.setState({ newFrom: e.target.value }); },
+      newFromOptions: active.concat(archived).map((c) => ({ id: c.id, label: this.cname(c) + ' · ' + this.plural(c.members.length, 'student', 'students') + (c.archived ? ' · archived' : '') })),
+      createLabel: newMode === 'copy' ? ('Create with ' + this.plural(from.members.length, 'student', 'students')) : 'Create class',
+      createClass: createClass,
+
+      showEval: dialog === 'eval',
+      evalName: evalName,
+      evalNameMissing: !evalName.trim(),
+      evalNameBorder: evalName.trim() ? '1px solid var(--c-outline)' : '2px solid var(--c-error)',
+      setEvalName: (e) => { if (!e || !e.target) return; this.setState({ evalName: e.target.value }); },
+      evalClass: evalClass,
+      setEvalClass: (e) => { if (!e || !e.target) return; if (e.target.value === '__new') { this.setState({ dialog: 'new', newReturn: 'eval', newMode: 'empty', newName: '' }); return; } this.setState({ evalClass: e.target.value }); },
+      evalClassOptions: active.map((c) => ({ id: c.id, label: this.cname(c) + ' · ' + this.plural(c.members.length, 'student', 'students') })),
+      evalWho: ec ? (ec.members.length ? (this.plural(ec.members.length, 'student', 'students') + ': ' + ec.members.map(nameOf).sort((a, b) => a.localeCompare(b, 'de')).join(', ')) : 'No students yet. You can add them later in Classes.') : '',
+      startGrading: () => this.setState({ dialog: null }),
+
+      showDelStudent: dialog === 'delStudent',
+      delTitle: 'Delete ' + (stNameRaw.trim() || 'this student') + '?',
+      delBody: (stNameRaw.trim() || 'The student') + ' is removed from ' + (stIn.length ? stIn.map((c) => this.cname(c)).join(' and ') : 'all classes') + (gradedCount ? (', and their grades in ' + this.plural(gradedCount, 'evaluation', 'evaluations') + ' are deleted.') : '.') + ' To keep the grades, only remove them from a class.',
+      confirmDeleteStudent: () => { const C = D.C.map((c) => Object.assign({}, c, { members: c.members.filter((m) => m !== st.id) })); const rest = D.S.filter((s) => s.id !== st.id); this.commit({ S: rest, C: C }, { dialog: null, studentId: (rest[0] || {}).id }, (stNameRaw.trim() || 'Student') + ' deleted.'); }
+    };
+  }
+}
+</script>
+</body>
+</html>

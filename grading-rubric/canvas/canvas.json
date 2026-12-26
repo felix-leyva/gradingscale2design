@@ -1,0 +1,808 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "DesktopEditor.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · Edit rubric",
+   "w": 1440,
+   "x": 1520,
+   "y": 1300
+  },
+  "DesktopManyLevels.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · Grade a student · 16 levels (scrolls)",
+   "w": 1440,
+   "x": 3040,
+   "y": 1300
+  },
+  "DesktopWeights.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · Edit rubric · weights dialog (open)",
+   "w": 1440,
+   "x": 4560,
+   "y": 1300
+  },
+  "Main.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · Grade a student",
+   "w": 1440,
+   "x": 0,
+   "y": 1300
+  },
+  "PhoneGrading.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Grade a student",
+   "w": 390,
+   "x": 0,
+   "y": 0
+  },
+  "PhoneLevel.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Choose a level (sheet)",
+   "w": 390,
+   "x": 470,
+   "y": 0
+  },
+  "PhoneResult.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Calculation (sheet)",
+   "w": 390,
+   "x": 1410,
+   "y": 0
+  },
+  "PhoneStudents.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Choose a student (sheet)",
+   "w": 390,
+   "x": 940,
+   "y": 0
+  },
+  "RubricWizard.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · 1 Basics",
+   "w": 390,
+   "x": 0,
+   "y": 2940
+  },
+  "WizardCustomDesc.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Descriptors per custom level",
+   "w": 390,
+   "x": 1410,
+   "y": 5864
+  },
+  "WizardCustomEmpty.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Custom levels, start empty",
+   "w": 390,
+   "x": 470,
+   "y": 5864
+  },
+  "WizardCustomGrade.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · One per grade: 16 levels",
+   "w": 390,
+   "x": 0,
+   "y": 5864
+  },
+  "WizardCustomLevels.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Custom levels, 4 suggested",
+   "w": 390,
+   "x": 940,
+   "y": 5864
+  },
+  "WizardDesktopLevels.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · Custom levels with grade preview",
+   "w": 1440,
+   "x": 1880,
+   "y": 5864
+  },
+  "WizardDesktopMulti.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · Create a rubric (opens at step 2)",
+   "w": 1440,
+   "x": 0,
+   "y": 4384
+  },
+  "WizardLevels.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · 3 Levels",
+   "w": 390,
+   "x": 2350,
+   "y": 2940
+  },
+  "WizardMulti1Sheet.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · 1 Basics · scale (sheet)",
+   "w": 390,
+   "x": 470,
+   "y": 2940
+  },
+  "WizardMulti2.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · 2 Criteria",
+   "w": 390,
+   "x": 940,
+   "y": 2940
+  },
+  "WizardMulti3.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · 2 Criteria · weights (sheet)",
+   "w": 390,
+   "x": 1410,
+   "y": 2940
+  },
+  "WizardMulti4.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · 4 Descriptors (list)",
+   "w": 390,
+   "x": 2820,
+   "y": 2940
+  },
+  "WizardMulti4Sheet.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · 4 Descriptors · one criterion (sheet)",
+   "w": 390,
+   "x": 3290,
+   "y": 2940
+  },
+  "WizardMulti5.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · 5 Review",
+   "w": 390,
+   "x": 3760,
+   "y": 2940
+  },
+  "PhoneEditor.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Edit rubric",
+   "w": 390,
+   "x": 0,
+   "y": 7504
+  },
+  "PhoneEditorWeights.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Edit rubric · weights (sheet)",
+   "w": 390,
+   "x": 470,
+   "y": 7504
+  },
+  "PhoneEditorDesc.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Edit rubric · descriptors of one criterion (sheet)",
+   "w": 390,
+   "x": 1410,
+   "y": 7504
+  },
+  "RubricTree.dc.html": {
+   "h": 760,
+   "is_interactive": true,
+   "title": "Component · Criteria tree (used by the editor and the wizard)",
+   "w": 640,
+   "x": 1880,
+   "y": 7504
+  },
+  "WizardDesktopDesc.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · Create a rubric · 4 Descriptors (grid)",
+   "w": 1440,
+   "x": 1520,
+   "y": 4384
+  },
+  "PhoneLevelFallback.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Choose a level · empty descriptors use the scale",
+   "w": 390,
+   "x": 1880,
+   "y": 0
+  },
+  "WizardMulti2Pie.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · 2 Criteria · share of the grade (sheet)",
+   "w": 390,
+   "x": 1880,
+   "y": 2940
+  },
+  "DesktopEditorDescEdit.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · Edit rubric · descriptors in edit mode",
+   "w": 1440,
+   "x": 6080,
+   "y": 1300
+  },
+  "PhoneEditorDescList.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Edit rubric · descriptors mode (list)",
+   "w": 390,
+   "x": 940,
+   "y": 7504
+  },
+  "DarkPhoneGrading.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Dark · Phone · Grade a student",
+   "w": 390,
+   "x": 0,
+   "y": 9000
+  },
+  "DarkPhoneLevel.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Dark · Phone · Choose a level (sheet)",
+   "w": 390,
+   "x": 470,
+   "y": 9000
+  },
+  "DarkPhoneEditor.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Dark · Phone · Edit rubric",
+   "w": 390,
+   "x": 940,
+   "y": 9000
+  },
+  "DarkPhoneWeights.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Dark · Phone · Edit rubric · weights (sheet)",
+   "w": 390,
+   "x": 1410,
+   "y": 9000
+  },
+  "DarkWizardPie.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Dark · Phone · 2 Criteria · share of the grade (sheet)",
+   "w": 390,
+   "x": 1880,
+   "y": 9000
+  },
+  "DarkWizardReview.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Dark · Phone · 5 Review",
+   "w": 390,
+   "x": 2350,
+   "y": 9000
+  },
+  "DarkDesktopGrading.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Dark · Desktop · Grade a student",
+   "w": 1440,
+   "x": 0,
+   "y": 10200
+  },
+  "DarkDesktopEditor.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Dark · Desktop · Edit rubric",
+   "w": 1440,
+   "x": 1520,
+   "y": 10200
+  },
+  "DarkWizardDesktop.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Dark · Desktop · Create a rubric (step 2)",
+   "w": 1440,
+   "x": 3040,
+   "y": 10200
+  },
+  "ErrPhoneTooHigh.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Weights · value too high",
+   "w": 390,
+   "x": 0,
+   "y": 11900
+  },
+  "ErrPhoneOneUnlocked.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Weights · only one unlocked",
+   "w": 390,
+   "x": 470,
+   "y": 11900
+  },
+  "ErrPhoneInUse.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Edit rubric · in use (scale locked)",
+   "w": 390,
+   "x": 940,
+   "y": 11900
+  },
+  "ErrPhoneInUseWeights.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · In use · weights (warning)",
+   "w": 390,
+   "x": 1410,
+   "y": 11900
+  },
+  "ErrPhoneDelete.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · In use · delete a criterion (sheet)",
+   "w": 390,
+   "x": 1880,
+   "y": 11900
+  },
+  "ErrPhoneNameMissing.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Phone · Edit rubric · name missing (marked only)",
+   "w": 390,
+   "x": 2350,
+   "y": 11900
+  },
+  "ErrDesktopInUse.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · Edit rubric · in use (scale locked, name missing)",
+   "w": 1440,
+   "x": 0,
+   "y": 13100
+  },
+  "ErrDesktopWeights.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · In use · weights (warning + value too high)",
+   "w": 1440,
+   "x": 1520,
+   "y": 13100
+  },
+  "ErrDesktopDelete.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "is_interactive": true,
+   "title": "Desktop · In use · delete a criterion (dialog)",
+   "w": 1440,
+   "x": 3040,
+   "y": 13100
+  },
+  "PhoneClasses.dc.html": {
+   "x": 0,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · Classes",
+   "is_interactive": true
+  },
+  "ClsPhoneNew.dc.html": {
+   "x": 470,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · New class (sheet)",
+   "is_interactive": true
+  },
+  "ClsPhoneClass.dc.html": {
+   "x": 940,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · Class 9b",
+   "is_interactive": true
+  },
+  "ClsPhoneQuickAdd.dc.html": {
+   "x": 1410,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · Class · add one student (suggestions)",
+   "is_interactive": true
+  },
+  "ClsPhoneAddPaste.dc.html": {
+   "x": 1880,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · Add students · type or paste (sheet)",
+   "is_interactive": true
+  },
+  "ClsPhoneAddExisting.dc.html": {
+   "x": 2350,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · Add students · from other classes (sheet)",
+   "is_interactive": true
+  },
+  "ClsPhoneRemoved.dc.html": {
+   "x": 2820,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · Class · student removed (undo)",
+   "is_interactive": true
+  },
+  "ClsPhoneActions.dc.html": {
+   "x": 3290,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · Class · more actions (sheet)",
+   "is_interactive": true
+  },
+  "ClsPhoneAll.dc.html": {
+   "x": 3760,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · All students",
+   "is_interactive": true
+  },
+  "ClsPhoneStudent.dc.html": {
+   "x": 4230,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · One student (sheet)",
+   "is_interactive": true
+  },
+  "ClsPhoneEval.dc.html": {
+   "x": 4700,
+   "y": 14740,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · Use for evaluation · choose a class (sheet)",
+   "is_interactive": true
+  },
+  "DesktopClasses.dc.html": {
+   "x": 0,
+   "y": 16184,
+   "w": 1440,
+   "h": 1040,
+   "title": "Desktop · Classes · class 9b",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ClsDesktopAddPaste.dc.html": {
+   "x": 1520,
+   "y": 16184,
+   "w": 1440,
+   "h": 1040,
+   "title": "Desktop · Add students · type or paste (dialog)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ClsDesktopAddExisting.dc.html": {
+   "x": 3040,
+   "y": 16184,
+   "w": 1440,
+   "h": 1040,
+   "title": "Desktop · Add students · from other classes (dialog)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ClsDesktopNew.dc.html": {
+   "x": 4560,
+   "y": 16184,
+   "w": 1440,
+   "h": 1040,
+   "title": "Desktop · New class · copy the students of 9b (dialog)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ClsDesktopAll.dc.html": {
+   "x": 6080,
+   "y": 16184,
+   "w": 1440,
+   "h": 1040,
+   "title": "Desktop · All students · one student open",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ClsDesktopEval.dc.html": {
+   "x": 7600,
+   "y": 16184,
+   "w": 1440,
+   "h": 1040,
+   "title": "Desktop · Use for an evaluation · choose a class (dialog)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ClsDarkPhoneClass.dc.html": {
+   "x": 0,
+   "y": 17824,
+   "w": 390,
+   "h": 844,
+   "title": "Dark · Phone · Class 9b",
+   "is_interactive": true
+  },
+  "ClsDarkPhoneAddPaste.dc.html": {
+   "x": 470,
+   "y": 17824,
+   "w": 390,
+   "h": 844,
+   "title": "Dark · Phone · Add students · type or paste (sheet)",
+   "is_interactive": true
+  },
+  "ClsDarkDesktopClass.dc.html": {
+   "x": 940,
+   "y": 17824,
+   "w": 1440,
+   "h": 1040,
+   "title": "Dark · Desktop · Classes · class 9b",
+   "is_interactive": true,
+   "expand": "fill"
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-11-11T12:00:00Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "view": "canvas"
+ },
+ "noteOrder": [
+  "t-phone",
+  "t-desktop",
+  "t-wiz-multi",
+  "t-wiz-desktop",
+  "t-levels",
+  "t-edit-phone",
+  "n-empty-desc",
+  "t-dark",
+  "n-dark",
+  "t-errors",
+  "n-errors",
+  "t-classes-phone",
+  "t-classes-desktop",
+  "t-classes-dark",
+  "n-classes",
+  "n-classes-app"
+ ],
+ "notes": {
+  "t-desktop": {
+   "kind": "title1",
+   "maxW": 7520,
+   "text": "Desktop",
+   "w": 240,
+   "x": 0,
+   "y": 1000
+  },
+  "t-levels": {
+   "kind": "title1",
+   "maxW": 3320,
+   "text": "Levels · many grades, e.g. 0–15 points",
+   "w": 240,
+   "x": 0,
+   "y": 5564
+  },
+  "t-phone": {
+   "kind": "title1",
+   "maxW": 2270,
+   "text": "Phone",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t-wiz-desktop": {
+   "kind": "title1",
+   "maxW": 2960,
+   "text": "Create a rubric · desktop",
+   "w": 240,
+   "x": 0,
+   "y": 4084
+  },
+  "t-wiz-multi": {
+   "kind": "title1",
+   "maxW": 4150,
+   "text": "Create a rubric · phone",
+   "w": 240,
+   "x": 0,
+   "y": 2640
+  },
+  "t-edit-phone": {
+   "kind": "title1",
+   "maxW": 2520,
+   "text": "Edit rubric · phone",
+   "w": 240,
+   "x": 0,
+   "y": 7204
+  },
+  "n-empty-desc": {
+   "x": 3040,
+   "y": 4384,
+   "w": 460,
+   "fill": "teal",
+   "size": "m",
+   "text": "Empty descriptors are fine\n\nTeachers don't have to write every descriptor (step 4 of the wizard, or the descriptor table in Edit rubric). When a cell stays empty, grading shows the grade scale's own name for that level instead, in italics with \"from the grade scale\" (e.g. \"Insufficient\", or \"4 points\" on a points scale).\n\nSo a teacher can write a detailed text per criterion and level, or simply keep the scale's names, and fill in more later.\n\nShown in: Desktop · Grade a student (Sentence structure, grades 5 and 6) and Phone · Choose a level · empty descriptors use the scale."
+  },
+  "t-dark": {
+   "kind": "title1",
+   "maxW": 4560,
+   "text": "Dark mode",
+   "w": 240,
+   "x": 0,
+   "y": 8700
+  },
+  "n-dark": {
+   "x": 2820,
+   "y": 9000,
+   "w": 460,
+   "fill": "teal",
+   "size": "m",
+   "text": "Dark mode = same screens, other colour roles\n\nEvery colour is now a Material 3 role (--c-primary, --c-surface, --c-card …) with a light and a dark value, so in Compose it maps 1:1 to MaterialTheme.colorScheme.\n\n· Tappable cards are lighter than the card around them (raised = lighter in dark), so “grey main criterion, tappable card inside” still reads.\n· Criterion colours keep the same 8 hues, stepped for the dark surface (checked for contrast and colour blindness).\n· Sub-criterion slices stay lighter tints of their main criterion in both modes.\n· Selected = teal container, amber = current/attention, red = errors: same meaning in both modes."
+  },
+  "t-errors": {
+   "kind": "title1",
+   "maxW": 4560,
+   "text": "Error states",
+   "w": 240,
+   "x": 0,
+   "y": 11600
+  },
+  "n-errors": {
+   "x": 2820,
+   "y": 11900,
+   "w": 460,
+   "fill": "yellow",
+   "size": "m",
+   "text": "Error states · the rules\n\nWeights\n· A wrong value turns the field red and says why at once. After 1.5 s, or when leaving the field, it goes back to the previous value and the reason stays under it.\n· The maximum respects locks: “Max. 75 % · 25 % is locked”.\n· The only unlocked weight cannot change, and says so: “Unlock another one to change it.”\n\nRubric already used for grading\n· Banner on top: in use, 2 evaluations · 34 students.\n· Weights dialog warns before Apply that final grades are recalculated.\n· Deleting a criterion with grades asks first. New criteria still delete at once, with Undo.\n· Scale is locked while the levels come from it. Way out: duplicate the rubric.\n\nMissing things\n· Only marked (red outline, “Name missing”). They never block Next or Save."
+  },
+  "t-classes-phone": {
+   "kind": "title1",
+   "text": "Classes & students · phone",
+   "x": 0,
+   "y": 14440,
+   "w": 240,
+   "maxW": 6290
+  },
+  "t-classes-desktop": {
+   "kind": "title1",
+   "text": "Classes & students · desktop",
+   "x": 0,
+   "y": 15884,
+   "w": 240,
+   "maxW": 9040
+  },
+  "t-classes-dark": {
+   "kind": "title1",
+   "text": "Classes & students · dark",
+   "x": 0,
+   "y": 17524,
+   "w": 240,
+   "maxW": 2380
+  },
+  "n-classes": {
+   "x": 5170,
+   "y": 14740,
+   "w": 520,
+   "fill": "yellow",
+   "size": "m",
+   "text": "Classes & students · how it works\n\n· A student is stored once. The same student can be in several classes (Lena: 9b and Spanish club). Renaming changes the name everywhere.\n· A class is a name plus a list of students. An evaluation uses a class: students added to it later show up there as “Not started”.\n· Three ways to add students: type one name (students you already have are suggested), paste a list (one per line), or tick them in other classes.\n· A pasted name that matches a stored student reuses them (“Existing”). “Different person?” makes a new one. Names already in the class are skipped.\n· New class: start empty, or copy the students of another class (next school year: 9b → 10b).\n· Removing a student from a class never deletes grades. Undo in the snackbar.\n· A class used by an evaluation can be archived, not deleted. Deleting a student with grades asks first.\n· Minimal validation: blank lines skipped, missing names marked red, two students may share a name."
+  },
+  "n-classes-app": {
+   "x": 5770,
+   "y": 14740,
+   "w": 520,
+   "fill": "teal",
+   "size": "m",
+   "text": "What changes in the app\n\nToday an evaluation keeps a free-text group name and its own copy of the students. With this design:\n· New top-level destination “Classes”: the classes, All students, Archived.\n· “Use for evaluation” picks a class instead of typing one, with “New class” right there.\n· The evaluation stores the class. Its students = the class's students + anyone who already has grades in it (shown as “No longer in 9b”).\n· Migration: one class per existing group name; its students become stored students, matched by exact name within that group."
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "DesktopEditor.dc.html",
+  "PhoneGrading.dc.html",
+  "PhoneLevel.dc.html",
+  "PhoneStudents.dc.html",
+  "PhoneResult.dc.html",
+  "RubricWizard.dc.html",
+  "WizardMulti2.dc.html",
+  "WizardMulti3.dc.html",
+  "WizardMulti4.dc.html",
+  "WizardMulti5.dc.html",
+  "WizardDesktopMulti.dc.html",
+  "WizardMulti1Sheet.dc.html",
+  "WizardMulti4Sheet.dc.html",
+  "WizardLevels.dc.html",
+  "WizardCustomGrade.dc.html",
+  "WizardCustomEmpty.dc.html",
+  "WizardCustomLevels.dc.html",
+  "WizardCustomDesc.dc.html",
+  "WizardDesktopLevels.dc.html",
+  "DesktopManyLevels.dc.html",
+  "DesktopWeights.dc.html",
+  "PhoneEditor.dc.html",
+  "PhoneEditorWeights.dc.html",
+  "PhoneEditorDesc.dc.html",
+  "RubricTree.dc.html",
+  "WizardDesktopDesc.dc.html",
+  "PhoneLevelFallback.dc.html",
+  "WizardMulti2Pie.dc.html",
+  "DesktopEditorDescEdit.dc.html",
+  "PhoneEditorDescList.dc.html",
+  "DarkPhoneGrading.dc.html",
+  "DarkPhoneLevel.dc.html",
+  "DarkPhoneEditor.dc.html",
+  "DarkPhoneWeights.dc.html",
+  "DarkWizardPie.dc.html",
+  "DarkWizardReview.dc.html",
+  "DarkDesktopGrading.dc.html",
+  "DarkDesktopEditor.dc.html",
+  "DarkWizardDesktop.dc.html",
+  "ErrPhoneTooHigh.dc.html",
+  "ErrPhoneOneUnlocked.dc.html",
+  "ErrPhoneInUse.dc.html",
+  "ErrPhoneInUseWeights.dc.html",
+  "ErrPhoneDelete.dc.html",
+  "ErrPhoneNameMissing.dc.html",
+  "ErrDesktopInUse.dc.html",
+  "ErrDesktopWeights.dc.html",
+  "ErrDesktopDelete.dc.html",
+  "PhoneClasses.dc.html",
+  "ClsPhoneNew.dc.html",
+  "ClsPhoneClass.dc.html",
+  "ClsPhoneQuickAdd.dc.html",
+  "ClsPhoneAddPaste.dc.html",
+  "ClsPhoneAddExisting.dc.html",
+  "ClsPhoneRemoved.dc.html",
+  "ClsPhoneActions.dc.html",
+  "ClsPhoneAll.dc.html",
+  "ClsPhoneStudent.dc.html",
+  "ClsPhoneEval.dc.html",
+  "DesktopClasses.dc.html",
+  "ClsDesktopAddPaste.dc.html",
+  "ClsDesktopAddExisting.dc.html",
+  "ClsDesktopNew.dc.html",
+  "ClsDesktopAll.dc.html",
+  "ClsDesktopEval.dc.html",
+  "ClsDarkPhoneClass.dc.html",
+  "ClsDarkPhoneAddPaste.dc.html",
+  "ClsDarkDesktopClass.dc.html"
+ ],
+ "pages": [],
+ "title": "Grading Rubric – Phone & Desktop"
+}
