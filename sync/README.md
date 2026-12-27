@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-27 with the rules deployed to the test instance (gradingscale2#108).
+> Last updated 2026-12-27 with Q-S7 decided (an unconfirmed email address shares without review).
 
 ## What this is about
 
@@ -19,7 +19,7 @@ Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: thi
 | 1 | [`sync-options.md`](sync-options.md) | Options compared, **decisions (§0.1)**, recommended architecture, auth per platform, rules sketch, risks, **§9 Facts the UX design needs**, research on desktop sign-in (§11) and web SQLite (§12) | canonical, 2026-12-25 |
 | 2 | [`sync-engine-architecture.md`](sync-engine-architecture.md) | The engine mechanism: syncables, lifecycle, worker, applier, deletes, local-only mode, migrations (§14), backups (§15), where each review finding went (§17). Current diagrams are at its end; the artifact https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt still shows v0.3 | draft v0.5, 2026-12-26: review incorporated, blocking questions decided (§12), spike S0 results (§11.2) |
 | 3 | [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) | Independent review: 6 blockers, 12 major findings, what to test in the spike, the proposed changes for v0.4 | **binding**: its blockers come before any ticket |
-| 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.5, 2026-12-27 |
+| 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.7, 2026-12-27 |
 | 5 | [`ux.md`](ux.md) | Screens for accounts, sync notices, sharing and import: both canvases, pictures, rules, source of each screen, what the machinery must add | v1.0, 2026-12-26: screens approved, except "Export my data" (proposed) |
 | – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
 
@@ -45,6 +45,7 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 - **"Grade Importer" is renamed "Import"** (Felix, 2026-12-26), because it also holds shared rubrics.
 - **Sharing, descriptors (Q-S6)** (Felix, 2026-12-26): included by default; the teacher can leave them out.
 - **Sharing, author (Q-S1)** (Felix, 2026-12-26): shown only if the teacher fills in "Shared by".
+- **Sharing, unconfirmed email (Q-S7)** (Felix, 2026-12-27): what an email account with an unconfirmed address shares appears in search at once, without review. Sync still waits for the confirmed address.
 
 ## Current state and the next steps (in this order)
 
@@ -78,8 +79,7 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
   - **Q-S3** link domain?
   - **Q-S4** moderation?
   - **Q-S5** mirror the curated catalogue?
-  - **Q-S7** review what an email account with an unconfirmed address shares? (provisionally yes, in the rules)
-  - (Q-S1 and Q-S6 are decided above.)
+  - (Q-S1, Q-S6 and Q-S7 are decided above.)
 
 ## Rules for sessions and agents working here
 

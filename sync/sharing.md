@@ -1,6 +1,6 @@
 # Sharing grade scales and rubrics: public copies
 
-> Status: draft v0.6, 2026-12-27 (the review script of gradingscale2#140; v0.5: payload format and client behaviour from gradingscale2#127; v0.4: sharing without signing in; spike S0 results; rules completed in gradingscale2#126; unconfirmed email addresses, provisional: Q-S7) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
+> Status: draft v0.7, 2026-12-27 (Q-S7 decided: an unconfirmed email address shares without review; v0.6: the review script of gradingscale2#140; v0.5: payload format and client behaviour from gradingscale2#127; v0.4: sharing without signing in; spike S0 results; rules completed in gradingscale2#126) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
 > Answers **Q9** of [`sync-options.md`](sync-options.md) ("is an export/sharing feature planned?"): yes. Felix, 2026-12-26: teachers share a grade scale or a rubric as a **copy**, findable by country (city optional), later also via a link that opens the app.
 > Builds on the canonical decisions in `sync-options.md` §0.1 and [`sync-engine-architecture.md`](sync-engine-architecture.md): RTDB via REST in `europe-west1` (Blaze), with the public catalogue moving to that instance. It also takes into account review findings B1 (key encoding) and B2 (seeded scale ids) from [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md).
 
@@ -90,7 +90,7 @@ rubrics:     { "rubricId", "rubric": <the synced rubric body>, "gradeScale": <as
   - Or move search to a real index (Algolia or Typesense) without touching `items`.
 
 **Publish.**
-- One multi-path `PATCH` on `/shared/v1` (atomic): `items/{id}`, `index/{type}/{id}` (signed in) or `pending/{id}` (anonymous, or an unconfirmed email address, §4), `owners/{id}`, `byOwner/{uid}/{id}` and `rate/{uid}`. `{type}` is `gradeScales` or `rubrics`.
+- One multi-path `PATCH` on `/shared/v1` (atomic): `items/{id}`, `index/{type}/{id}` (signed in) or `pending/{id}` (anonymous), `owners/{id}`, `byOwner/{uid}/{id}` and `rate/{uid}`. `{type}` is `gradeScales` or `rubrics`.
 - `index` or `pending` and `byOwner` are built from the same `meta` as the item. The rules refuse an entry that says something else, or leaves out a city or subject the item has.
 - The rules of §4 passed spike S0 after one change on `items` (§4). The emulator ran them as they are; the real test instance ran a part, before that change (architecture §11.2).
 
@@ -108,7 +108,7 @@ rubrics:     { "rubricId", "rubric": <the synced rubric body>, "gradeScale": <as
 
 ## 4. Security rules sketch
 
-These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2). Everything added since then ran on the emulator only: the two clauses on deleting and creating `items` (review of S0), and the field rules, the comparison of entries, the item a report needs and the guard on `owners` (gradingscale2#126), and the clause on unconfirmed email addresses.
+These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2). Everything added since then ran on the emulator only: the two clauses on deleting and creating `items` (review of S0), and the field rules, the comparison of entries, the item a report needs and the guard on `owners` (gradingscale2#126).
 
 ```json
 {
@@ -121,7 +121,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
         "items": {
           "$id": {
             ".read": "auth != null",
-            ".write": "auth != null && ((!data.exists() && newData.exists() && !root.child('shared/v1/index/gradeScales/' + $id).exists() && !root.child('shared/v1/index/rubrics/' + $id).exists() && !root.child('shared/v1/pending/' + $id).exists() && root.child('config/sharing/enabled').val() !== false && ((auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true)) || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && !newData.parent().parent().child('index/gradeScales/' + $id).exists() && !newData.parent().parent().child('index/rubrics/' + $id).exists() && !newData.parent().parent().child('pending/' + $id).exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
+            ".write": "auth != null && ((!data.exists() && newData.exists() && !root.child('shared/v1/index/gradeScales/' + $id).exists() && !root.child('shared/v1/index/rubrics/' + $id).exists() && !root.child('shared/v1/pending/' + $id).exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && !newData.parent().parent().child('index/gradeScales/' + $id).exists() && !newData.parent().parent().child('index/rubrics/' + $id).exists() && !newData.parent().parent().child('pending/' + $id).exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
             ".validate": "newData.getPriority() === null && $id.matches(/^[A-Za-z0-9_-]{22}$/) && newData.hasChildren(['type', 'meta', 'payload', 'v', 'createdAt', 'listed'])",
             "type": { ".validate": "newData.getPriority() === null && newData.val().matches(/^(gradeScales|rubrics)$/)" },
             "meta": {
@@ -140,7 +140,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
             "payload": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 200000" },
             "v": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0" },
             "createdAt": { ".validate": "newData.getPriority() === null && newData.val() === now" },
-            "listed": { ".validate": "newData.getPriority() === null && newData.isBoolean() && ((auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true)) || newData.val() === false)" },
+            "listed": { ".validate": "newData.getPriority() === null && newData.isBoolean() && (auth.token.firebase.sign_in_provider !== 'anonymous' || newData.val() === false)" },
             "$other": { ".validate": false }
           }
         },
@@ -149,7 +149,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
             ".read": "auth != null",
             ".indexOn": ["country"],
             "$id": {
-              ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.parent().parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().parent().child('items/' + $id + '/type').val() === $type))",
+              ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.parent().parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().parent().child('items/' + $id + '/type').val() === $type))",
               ".validate": "newData.getPriority() === null && newData.hasChildren(['country', 'name', 'createdAt']) && newData.child('city').val() === newData.parent().parent().parent().child('items/' + $id + '/meta/city').val() && newData.child('subject').val() === newData.parent().parent().parent().child('items/' + $id + '/meta/subject').val()",
               "country": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/meta/country').val()" },
               "name": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/meta/name').val()" },
@@ -242,7 +242,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 
 **Review before search** (Felix, 2026-12-26). What an anonymous user shares appears in search **only after Felix approves it**. What a signed-in user shares appears at once.
 
-- A publish that needs review (anonymous or unconfirmed address) writes `pending/{shareId}` (the future search entry plus `type`) instead of `index/…`, with `listed: false`. The rules refuse an index entry or `listed: true` from these sessions.
+- A publish that needs review (anonymous) writes `pending/{shareId}` (the future search entry plus `type`) instead of `index/…`, with `listed: false`. The rules refuse an index entry or `listed: true` from these sessions.
 - Clients cannot read `pending`. Felix reviews with a small Admin SDK script on his computer. The script shows `meta` **and** `payload` of the item, not only the pending entry: the entry says nothing about the content. **Approve:** if the item's `createdAt` is still the one shown, write `index/{type}/{id}` built from the item, set `items/{id}/listed: true`, delete `pending/{id}`. **Reject:** the takedown above. A script is enough; no moderator view in the app (Felix, 2026-12-26).
 - The script is `firebase/review` in `gradingscale2`. While it decides, it holds `owners/{id}` at a value no uid equals, so the owner's changes, stop sharing included, are refused for that moment. An approved entry carries none of the three search keys: the app computes them itself.
 - The script also lists items with `listed: false` and no `pending` entry: the rules do not require one, and the owner may delete it. Such an item is not in search.
@@ -251,28 +251,26 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 - Until approval the item can be read only by someone who knows its id, which no screen hands out. Phase 2 links must not be offered for unapproved items.
 - Handing shares over at sign-in does not approve them: they stay pending until Felix decides.
 
-**Unconfirmed email address: provisional, not decided** (Q-S7; Felix confirms or changes it before release). An email account whose address is not confirmed shares like an anonymous user: into `pending`, with `listed: false`, and only while `anonymousEnabled` is on. Otherwise an invented address would be enough to skip the review.
+**An unconfirmed email address is not reviewed** (Q-S7; Felix, 2026-12-27). What an email account with an unconfirmed address shares goes straight into search, like every account share. Only shares made without an account are reviewed.
 
-- The rules test `sign_in_provider` `'password'` with `email_verified` other than `true`. Google and Apple accounts are not affected, whatever their email claim says.
-- The claim is in the ID token. After the address is confirmed, the app gets a **new token** (forced refresh) before it publishes into search; the old token is treated as unconfirmed until it expires (one hour).
-- Confirming does not approve what is already waiting: it stays pending until Felix decides. The owner can stop sharing it and share it again.
-- Hand-over and stop sharing do not depend on it.
-- After a change of address the account may count as unconfirmed again, until the new one is confirmed. Items already in search stay there.
+- No `/shared` rule reads `email_verified`, and the app publishes with the token it has.
+- This is about sharing only: the address is still confirmed before **sync** starts (architecture §6.4).
+- An address nobody has checked is therefore enough to share without review. What remains against abuse is listed under "Other limits".
 
 **Before the deploy to the real instance:**
 
 - Felix sets `/config/sharing/enabled` to `false`. A missing switch means "on", so publishing would otherwise be open to every client the moment the rules are there.
 - The review script checks that the item is still the version it showed (`createdAt`): an id is free again after a full removal (gradingscale2#140).
-- The test instance has these rules since 2026-12-27 with the switch off (architecture §6.4); only signed-out requests were tried there. String lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
+- The test instance has these rules since 2026-12-27 with the switch off (architecture §6.4); only signed-out requests were tried there. That was before the Q-S7 change: until the next deploy, `/shared` there still holds an unconfirmed email address for review. String lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
 
 The list for `/accountState` and `/users` is in architecture §6.4 (owner gradingscale2#108).
 
-**Other limits.** A limit per uid stops accidents, not an attacker, because anonymous users can be created at will. It now protects the review queue and storage, not the search results:
+**Other limits.** A limit per uid stops accidents, not an attacker, because anonymous users, and email accounts with an invented address, can be created at will. It protects the review queue and storage against anonymous users; it does not protect the search results against accounts:
 
 - one item per 30 s and per uid, and only one item per request;
 - no search, pending or owner entry without an item;
 - payload at most 200,000 characters, short `meta` fields, nothing else stored (§3);
-- `anonymousEnabled: false` stops anonymous publishing (and that of unconfirmed email addresses, provisional) within seconds, `enabled: false` all of it. A missing switch means "on". Stop sharing works while they are off;
+- `anonymousEnabled: false` stops anonymous publishing within seconds, `enabled: false` all of it (no switch stops accounts alone). A missing switch means "on". Stop sharing works while they are off;
 - "Report" on every item; Felix removes it.
 
 If the queue is flooded: publish through a Cloud Function (Blaze) that limits by address, and Firebase App Check (not yet checked whether it covers RTDB **REST** and the desktop app).
@@ -330,7 +328,7 @@ If the queue is flooded: publish through a Cloud Function (Blaze) that limits by
   - Phase 2: "Public in search" / "Only people with the link".
   - Copy notice: "You're sharing a copy. Later changes to your rubric won't change the shared copy." Plus "Visible to everyone; don't include student names."
 - **Not signed in → "Share"** shares right away. The form says once: "You're not signed in. It appears in search after a review, and you can only remove it from this installation." with an optional "Sign in".
-- **Signed in, email address not confirmed → "Share"** (provisional, Q-S7): the form says that it appears in search after a review, or at once when the address is confirmed first.
+- **Signed in, email address not confirmed → "Share"**: the same as any signed-in user. It appears in search at once, and the form says nothing about a review (Q-S7).
 - **Search results:** name, city, subject, number of grades or criteria/levels, share date, "official" badge for curated items. Country filter first, then text filter.
 - **Preview** (read-only rubric/scale) → "Import". After import: "Imported — you have your own copy", with a provenance line on the item ("Imported from a shared rubric · DE · München").
 - Already imported → "You already have this" + "Open".
@@ -362,7 +360,7 @@ If the queue is flooded: publish through a Cloud Function (Blaze) that limits by
 - **Q-S4** Moderation at the start = "Report" + deleting in the Firebase console?
 - **Q-S5** Curated catalogue: mirror it into `/shared` (proposal) or keep separate?
 - **Q-S6** Decided (Felix, 2026-12-26): descriptors are included by default, and the teacher can leave them out.
-- **Q-S7** Does an email account with an unconfirmed address share straight into search? Provisional: no, it is reviewed like an anonymous share (§4). To be confirmed by Felix before release (gradingscale2#135).
+- **Q-S7** Decided (Felix, 2026-12-27): an email account with an unconfirmed address shares straight into search; only shares made without an account are reviewed (§4).
 
 ## Sources
 
