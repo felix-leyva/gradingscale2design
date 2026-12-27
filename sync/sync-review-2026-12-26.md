@@ -6,6 +6,8 @@
 
 Legend: **[F]** found by Fable, **[O]** by Opus, **[F+O]** both. **✔ verified** = re-checked in the code by the sync-machinery session.
 
+**Apple sign-in is deferred** (Felix, 2026-12-27; [README](README.md), "Decided"): the Apple points in this review wait until then.
+
 ## Blockers
 
 | # | Finding | Failure | Fix |
