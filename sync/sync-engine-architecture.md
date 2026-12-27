@@ -1,6 +1,7 @@
 # Sync engine: architecture (draft v0.5)
 
 > Status: draft v0.5, 2026-12-26. Incorporates the independent review [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) (B1–B6, M1–M12); §17 says where each finding went. v0.5 adds the measured results of spike S0 (§11.2, verdict **go**; gradingscale2#94). The three blocking questions are decided (§12); what is left open does not block (§16).
+> **Apple sign-in is deferred** (Felix, 2026-12-27; README, "Decided"): skip every Apple part of this document, diagrams included.
 > Builds on [`sync-options.md`](sync-options.md). Where the two differ on engine mechanics, this document wins (list in §12).
 > The diagram artifact (https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt) still shows v0.3. The Mermaid diagrams at the end of this file are current.
 > Goal: agree on the **mechanism** before any ticket is written. Spike S0 (§11.2) was the go/no-go.
@@ -680,6 +681,8 @@ The page `/desktop-signin` gets these changes. S0 checked the way back: from an 
 - nginx uses `location ^~ /__/auth/`, otherwise its regex rules catch the scripts first.
 
 ### 13.5 More than one provider (M8)
+
+Apple sign-in is deferred (Felix, 2026-12-27); the rules below apply to Google and email.
 
 Apple on the iPhone and Google on Android give two accounts and split the data without warning. Needed: handle `account-exists-with-different-credential` (sign in with the existing provider, then link), offer "Link another sign-in method" in settings, and always show the account's e-mail next to the sync status. How this looks is open (UX session).
 

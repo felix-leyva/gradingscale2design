@@ -18,6 +18,7 @@
 - **Firebase Realtime Database via REST + own sync engine**, Firebase Authentication.
 - **Everything in the EU**: user data in an RTDB instance in `europe-west1` (Belgium). The existing catalogue database is a legacy `*.firebaseio.com` instance (= `us-central1`); RTDB locations cannot be changed, and a second instance needs the **Blaze** plan → either Blaze + a second instance, or a new EU-only project (open question Q-A in the architecture doc). Firebase Authentication itself is not region-pinned; it only holds the teacher's account (email, provider ids), never pupil data.
 - **Providers: Google, Apple, email.** On desktop, Apple **and** Google go through the "desktop sign-in" page of the web app (§11); email/password stays native.
+  - **Changed 2026-12-27 (Felix): Apple is deferred** (no paid Apple Developer membership), so the providers are Google and email. Everything about Apple in this document (§6, §11 and elsewhere) is the plan for later.
 - **Firebase Blaze plan, EU from the start** (Felix, 2026-12-25): create a new RTDB instance in `europe-west1` in the existing Firebase project for user data, **and move the public grade-scale catalogue there too** (it holds no personal data, so the move is a plain export/import). Then switch `GRADINGSCALE_BASE_URL` to the new instance and retire the old `*.firebaseio.com` (US) instance. Staying in the same project keeps the existing auth users, app registrations and provider setup. A fully EU stack including authentication (e.g. Supabase or an own server behind `SyncTransport`) only if the app grows a lot.
 - **Merge on write (variant B)** for the sync engine; schema migrations and backups are first-class parts of the plan (architecture §14, §15).
 - **EU region + Google's data-processing terms now; client-side encryption of pupil data later**, possibly as a paid tier.
@@ -258,7 +259,7 @@ Notes: `.write` grants cascade downward, `.validate` does not cascade and does n
 
 Decision suggested for JVM: **replace `firebase-java-sdk` with a small REST auth client** (Identity Toolkit + Secure Token) in common code — it is a handful of endpoints, fixes the in-memory-session bug, and is fully testable with MockEngine. Android/iOS/web keep their SDKs behind the existing `AuthGateway` seam.
 
-Apple App Store guideline: if Google sign-in is offered on iOS, an equivalent privacy-focused option (Sign in with Apple) must also be offered. In-app account deletion is mandatory there.
+Apple App Store guideline: if Google sign-in is offered on iOS, an equivalent privacy-focused option (Sign in with Apple) must also be offered. In-app account deletion is mandatory there. (Apple is deferred since 2026-12-27: this applies before any App Store release.)
 
 Anonymous users: still created on first launch (needed for the public catalogue today). Sync requires a linked provider (rules above deny anonymous access to `/users`), so unlinked users never upload student data.
 

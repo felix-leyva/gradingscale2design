@@ -3,6 +3,8 @@
 > Status: v1.0, 2026-12-26; text on account shares updated 2026-12-27 (`sharing.md` Q-S7). "Sync · v1" and v2 screens 01 to 43 are approved (Felix). "Export my data" (v2 44 to 56 and its links) is proposed.
 > Written against architecture v0.4. No tickets yet: they come after this review.
 
+**Apple sign-in is deferred** (Felix, 2026-12-27; [README](README.md), "Decided"). Where a screen or a text here shows Apple, build it without Apple. The pictures stay as they are.
+
 ## 1. Where the designs are
 
 | Canvas | Holds | Status |
