@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-27: Apple sign-in deferred (Felix).
+> Last updated 2026-12-27: Apple sign-in deferred; accounts keep only the email (Felix).
 
 ## What this is about
 
@@ -31,6 +31,7 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 - **EU:** user data, and the public catalogue, in a new RTDB instance in **`europe-west1`** in the same Firebase project. The old US instance is retired once the catalogue has been copied, but stays readable for a while for installed apps.
 - **Auth data in the US is acceptable**. It holds only the teacher account; pupil data never goes there. An EU-only stack, client-side encryption or a paid tier only if the app grows or schools require it.
 - **Providers:** Google and email (Felix, 2026-12-27; replaces "Google, Apple, email"). On desktop, Google goes through the web app's sign-in page (`sync-options.md` §11, hardening in review M7).
+- **Accounts keep only the email** (Felix, 2026-12-27, [gradingscale2#279](https://github.com/felix-leyva/gradingscale2/issues/279)): no name or picture of the teacher, also not from Google. Android therefore opens Google's page in a browser tab instead of using Credential Manager, which always sends both (replaces Credential Manager in the Android row of `sync-options.md` §6).
 - **Sign in with Apple is deferred** (Felix, 2026-12-27): it needs a paid Apple Developer membership, which Felix does not want for now. Without it the app cannot be published on the App Store either, so iOS stays unpublished. Android, web and desktop can still be released; on macOS the desktop app cannot be notarized without the membership, so users see a security warning. What these documents say about Apple stays as the plan for later: skip it until Felix takes the membership.
 - **Engine:** Felix's "syncables" model with **merge on write** (variant B). The UI keeps reading the local tables reactively (SQLDelight `Flow`s). The server nudges via an SSE stream, the engine fetches the changes, and the DB notifies the UI. Polling is only a fallback (Felix, 2026-12-26): every 10 minutes as a safety net, and every 30 seconds in the foreground only where the stream does not work.
 - **Web storage** moves from `localStorage` to **persistent SQLite** (OPFS), the same SQLDelight code as the other platforms.

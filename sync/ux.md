@@ -5,6 +5,8 @@
 
 **Apple sign-in is deferred** (Felix, 2026-12-27; [README](README.md), "Decided"). Where a screen or a text here shows Apple, build it without Apple. The pictures stay as they are.
 
+**Accounts keep only the email** (Felix, 2026-12-27; [README](README.md), "Decided"). Where a screen or a text here shows the teacher's name or says "name and email", build it with the email only. The pictures stay as they are.
+
 ## 1. Where the designs are
 
 | Canvas | Holds | Status |
@@ -162,7 +164,7 @@ The pictures show the layout; colours, type and spacing are the app's (the deskt
 |---|---|---|
 | Sync continues also when you close the app | The engine runs only while the app is open | "within seconds while the app is open" |
 | Only you can see them | Data is not encrypted for the teacher alone | removed |
-| (nothing about where the sign-in is stored) | Firebase Auth may store name and email in the US | said on the sign-in screen |
+| (nothing about where the sign-in is stored) | Firebase Auth may store the email address in the US | said on the sign-in screen |
 | (desktop sign-in without a code) | The hand-off needs a code to compare (review M7) | v2 34 and 35 |
 
 ## 6. Differences with the other documents
