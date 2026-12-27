@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-27: Apple sign-in deferred (Felix).
+> Last updated 2026-12-27: Apple sign-in deferred; accounts keep only the email (Felix).
 
 ## What this is about
 

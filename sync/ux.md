@@ -5,6 +5,8 @@
 
 **Apple sign-in is deferred** (Felix, 2026-12-27; [README](README.md), "Decided"). Where a screen or a text here shows Apple, build it without Apple. The pictures stay as they are.
 
+**Accounts keep only the email** (Felix, 2026-12-27; [README](README.md), "Decided"). Where a screen or a text here shows the teacher's name or says "name and email", build it with the email only. The pictures stay as they are.
+
 ## 1. Where the designs are
 
 | Canvas | Holds | Status |
