@@ -191,9 +191,9 @@ What follows from 5 (`sharing.md` v0.2):
 - **An anonymous share appears in search only after Felix approves it** (Felix, 2026-12-26). Account shares appear at once, also with an unconfirmed email address (Felix, 2026-12-27; `sharing.md` Q-S7). Approval is a script; there is no moderator screen. A rejected item disappears from "My shared items".
 - The limits against spam are weak without an account.
 
-## Open: contact address
+## Contact address
 
-`contact@example.com` on v2 31 and 32 is a **placeholder**. Felix thinks he already has an address for the app and will look it up. Apple guideline 1.2 needs it before sharing is released.
+The app's contact address is `gradingscaleapp@gmail.com` (Felix, 2026-12-27). The screens v2 31 and 32 still draw `contact@example.com`.
 
 ## 9. Checked and not checked
 
