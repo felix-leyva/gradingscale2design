@@ -180,7 +180,7 @@ Also approved: "Also stop sharing" is ticked by default when the account is dele
 
 ## 7. What the machinery must add
 
-- **Name and kind per device** (`meta/devices/{deviceId}`), with the time it was last seen. It has its place in architecture §6.1; what an app writes there by default is open (gradingscale2#119). Needed by v1 11, v2 06 and every notice that names a device.
+- **Name and kind per device** (`meta/devices/{deviceId}`), with the time it was last seen. It has its place in architecture §6.1. By default an app writes the model or system ("Pixel 8", "Windows", "Firefox"), never a name a person gave the device, to avoid identifying anyone (gradingscale2#119; decided by the project coordinator, 2026-12-27, and easy to change). This differs from the approved screens (v1 11, v2 06, v2 14), which show "Felix's laptop": a teacher reads "Deleted on Windows", and two Windows computers look the same. Letting the teacher name a device later needs no change to the server rules. Needed by v1 11, v2 06 and every notice that names a device.
   Notices find the device through the row's `by` field, which already holds the device id. If the name is missing, the text falls back to "on another device".
 - **A list of notices** that survives a restart and has a "seen" mark. `DISCARDED` syncables and `sync_parked` cover part of it; "class is back" and "rubric combined" have no row today.
 - **Account deletion asks whether to stop sharing** (architecture §13.3). The screen preselects yes, because items left online cannot be removed in the app afterwards.
