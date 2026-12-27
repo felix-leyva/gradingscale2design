@@ -132,7 +132,7 @@ Proposed instead:
 - Each export is one CSV file (opens in Excel) or "Copy for Word / Docs".
 - **Later, not now:** a printable PDF or Word file with the rubric. Rubric export and import is left to sync.
 
-**Data portability.** While data stays on the device (2.0), no export is required. Once accounts sync, a teacher may ask for a copy of their account data (GDPR art. 15 and 20, answered within one month). Proposed without a button: the privacy policy names a contact address, and a script on Felix's computer exports one account. Deleting an account does not depend on export. Until sync ships, classes and grades have no backup.
+**Data portability.** While data stays on the device (2.0), class data never reaches Felix, so there is nothing to hand over. Once accounts sync, a teacher may ask for a copy of their account data (GDPR art. 15 and 20, answered within one month). Proposed without a button: the privacy policy names a contact address, and a script on Felix's computer exports one account. Deleting an account does not depend on export. Until sync ships, classes and grades have no backup.
 
 ## 5. Texts of v1 that must change
 
