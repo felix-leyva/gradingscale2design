@@ -144,15 +144,15 @@ Felix tried the full export the same day and decided against it: a teacher does 
 
 Rules:
 
-- **One evaluation** is exported only from inside that evaluation, never from the Evaluations list. One row per student: one column per criterion (the "Criteria" chip, on at first, leaves them out), then percentage and grade. Unfinished students stay empty.
-- **A class**: step 1 lists its evaluations with all of them ticked, a count, "Select all", "Deselect all" and a scrolling list, without a table preview. "Continue" needs at least one. Step 2 saves or copies, and "Back" returns. One row per student, two columns per chosen evaluation: grade and percentage.
-- **Percentages are always in the file**, with no switch.
+- **One evaluation** is exported only from inside that evaluation, never from the Evaluations list. One row per student: one column per criterion (the "Criteria" chip, on at first, leaves them out), then percentage and grade. Unfinished students keep the criteria already graded; percentage and grade stay empty (in a class file both cells are empty).
+- **A class**: step 1 lists its evaluations with all of them ticked, a count, "Select all", "Deselect all" and a scrolling list, without a table preview. "Continue" needs at least one (author default). Step 2 saves or copies, and "Back" returns. One row per student, two columns per chosen evaluation: grade and percentage.
+- **Percentages are always in the file** for one evaluation and for a class, with no switch. The grade table keeps its "Include percentage" chip, which also applies to its file.
 - **Grade table by points**: the existing "Export Exam Table" dialog gets a file button. Its other options and buttons stay.
 - Each export is **one** CSV file (opens in Excel) or "Copy for Word / Docs".
-- Classes are archived, never deleted (ticket [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269)). An archived class can still have evaluations, so its export stays.
+- Felix decided that classes will only be archived, not deleted (ticket [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269), not built yet). An archived class can still have evaluations, so its export stays.
 - **Later, not now:** a printable PDF or Word file with the rubric. Rubric export and import is left to sync.
 
-The pictures show the layout; colours, type and spacing are the app's (the desktop grade list behind E16 is a sketch).
+The pictures show the layout; colours, type and spacing are the app's (the desktop grade list behind E16 is a sketch, and E6 and E16 leave out the existing "Highest grade first" chip, which stays).
 
 **Data portability.** While data stays on the device (2.0), class data never reaches Felix, so there is nothing to hand over. Once accounts sync, a teacher may ask for a copy of their account data (GDPR art. 15 and 20, answered within one month). This is answered without a button: the privacy policy names a contact address, and a script on Felix's computer exports one account (the script is not written yet). Deleting an account does not depend on export. Until sync ships, classes and grades have no backup.
 
