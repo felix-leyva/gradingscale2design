@@ -68,7 +68,7 @@
 
 `count` in an entry is `criteriaCount` of a rubric or `gradeCount` of a grade scale.
 
-**Reports.** A report needs an item that already exists and the server time as `at`. The same user can report an id again only when it holds a newer item than their report. Nobody can delete a report.
+**Reports.** A report needs an item that already exists and the server time as `at`. The same user can report an id again only when it holds a newer item than their report. Nobody can delete a report. The app (gradingscale2#131) sends `person` (names a student or another person), `offensive` or `other` as `reason`, always with the anonymous session, and the review script walks the `person` reports first.
 
 **Payload** (gradingscale2#127, `core/domain` package `entities/sharing`; golden files in `src/jvmTest/resources/sharing/v1/`). One JSON object as a string:
 
@@ -109,7 +109,7 @@ rubrics:     { "rubricId", "rubric": <the synced rubric body>, "gradeScale": <as
 
 ## 4. Security rules sketch
 
-These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2). Everything added since then ran on the emulator only: the two clauses on deleting and creating `items` (review of S0), and the field rules, the comparison of entries, the item a report needs and the guard on `owners` (gradingscale2#126).
+These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2). Everything added since then ran on the emulator only: the two clauses on deleting and creating `items` (review of S0), and the field rules, the comparison of entries, the item a report needs and the guard on `owners` (gradingscale2#126), and the ban clause (gradingscale2#139).
 
 ```json
 {
@@ -232,7 +232,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 }
 ```
 
-- **Banned uids** (gradingscale2#139): `/banned/{uid}` stops that uid from creating an item, and with it any new entry. Stop sharing and reports stay. No client reads or writes the list; Felix sets it in the console. It is of little use against anonymous users, who get a new uid at will.
+- **Banned uids** (gradingscale2#139): `/banned/{uid}` stops that uid from creating an item, and with it any new entry. Stop sharing and reports stay. No client reads or writes the list; Felix sets it in the console ("Ban a user" in `firebase/review/README.md` of `gradingscale2`). It is of little use against anonymous users, who get a new uid at will.
 - **Immutable:** an item can only be created or deleted (by its owner), never changed. "Replace my earlier share" publishes new and deletes old.
 - **Named fields only:** every node lists its fields, each with its own limit (§3), and `$other` refuses the rest. That also refuses `curated` from a client.
 - **No priorities:** every `.validate` refuses an RTDB priority. It is stored beside a value, in any size, and `$other` does not see it.
@@ -263,7 +263,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 
 - Felix sets `/config/sharing/enabled` to `false`. A missing switch means "on", so publishing would otherwise be open to every client the moment the rules are there.
 - The review script checks that the item is still the version it showed (`createdAt`): an id is free again after a full removal (gradingscale2#140).
-- The test instance has these rules since 2026-12-27 with the switch off (architecture §6.4); only signed-out requests were tried there. That includes the Q-S7 change (deployed again after gradingscale2#214). String lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
+- The test instance has these rules, without the ban clause, since 2026-12-27 with the switch off (architecture §6.4); only signed-out requests were tried there. That includes the Q-S7 change (deployed again after gradingscale2#214). String lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
 
 The list for `/accountState` and `/users` is in architecture §6.4 (owner gradingscale2#108).
 
