@@ -237,13 +237,13 @@ The rubric editor saves a whole draft, which would silently undo a change that a
     epoch                         1, written with the first push; raised only by admin scripts
     lastWrite                     doorbell
     acks/{deviceId}               { seq, batch, at, epoch }
-    devices/{deviceId}            { name?, kind?, lastSeen }        for "on Felix's laptop"
+    devices/{deviceId}            { name?, kind?, lastSeen }        for "on Windows"
   rows/{rowKey}                   { c, s, rev, updatedAt, deletedAt?, by, p1?, p2?, p3?, v: { … } }
 ```
 
 `c` = collection, `s` = schema of this row, `by` = device id, `p1..p3` = row keys of the parents.
 
-`devices/{deviceId}` names a device for the notices (`ux.md` §7): `name` ≤ 100 characters, `kind` ≤ 40, `lastSeen` = server time of the write. The worker reads it with `meta`, so it costs no extra request. Without a name the text is "on another device". A name can be personal, so the entry, unlike the ack, can be deleted. Its values and any further small field are decided in gradingscale2#119.
+`devices/{deviceId}` names a device for the notices (`ux.md` §7): `name` ≤ 100 characters, `kind` ≤ 40, `lastSeen` = server time of the write. The worker reads it with `meta`, so it costs no extra request. Without a name the text is "on another device". A name can be personal, so the entry, unlike the ack, can be deleted. What an app writes by default is in `ux.md` §7; any further small field is decided in gradingscale2#119.
 
 **Why one `rows` node.** With one node per collection, a pull is about twelve GETs, and a batch that commits in between delivers children without their parents (M3). One node gives one query and one cursor, and the index needs no wildcard path. The price is that field validation for all collections sits in one rule, switched on `c`. The rules file is written by hand: a field name means the same type in every collection, so each field has one rule, and only the required fields and the parents depend on `c`. The golden rows of `core/domain` run through the rules in their tests, so format and rules cannot drift apart. S0 found no problem with this; should one appear, the fallback is one node per collection with every GET capped by `endAt = lastWrite`. The rest of this document stays valid in that case.
 

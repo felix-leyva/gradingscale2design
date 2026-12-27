@@ -78,6 +78,7 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
 - From the review:
   - Provider linking UX (M8).
   - DPIA for minors' data.
+- **Device names** (gradingscale2#119): the model or system only (current default, `ux.md` §7), or may the teacher name a device?
 - From `sharing.md` §10:
   - **Q-S2** link-only shares?
   - **Q-S3** link domain?
