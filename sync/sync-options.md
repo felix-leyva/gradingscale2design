@@ -282,7 +282,7 @@ Anonymous users: still created on first launch (needed for the public catalogue 
 | S10 | `SyncStatus` UI model wired into bars/settings per the design session | Screens match canvas | M |
 | S11 | Tombstone compaction + full-resync fallback; `schemaVersion` migration gate | Tests with old cursor | S |
 | S12 | Web storage hardening: move the web store from `localStorage` to IndexedDB (or OPFS SQLite), remove `clearOnError` for synced data; single-tab leader (Web Locks) for the sync engine | Multi-tab test, 20 MB dataset test | M |
-| S13 | Privacy: RTDB in `europe-west1`, Firebase data-processing terms accepted, privacy policy, in-app data export; optional encryption of student names (Q6) | Checklist signed off by Felix | S–M |
+| S13 | Privacy: RTDB in `europe-west1`, Firebase data-processing terms accepted, privacy policy, a way to send a teacher their account data on request (proposed, `ux.md`); optional encryption of student names (Q6) | Checklist signed off by Felix | S–M |
 
 Order: S0 → S1 → S2 → (S3, S4) → S5 → S6 → S7 → S8 → S9 → S10; S11–S13 before public release. S12 can run in parallel any time and is worth doing first on web.
 
