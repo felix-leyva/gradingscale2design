@@ -219,6 +219,8 @@ Structural edits (weights of sibling criteria, criterion order `position`) are r
 
 ## 5. Security rules sketch (RTDB)
 
+The rules of the two catalogue nodes are in `firebase/database.rules.json` of `gradingscale2`, and `firebase/review/catalogue.mjs` there copies and compares the catalogue. The copy to the EU instance itself is pending (gradingscale2#125).
+
 ```json
 {
   "rules": {

@@ -312,7 +312,7 @@ If the queue is flooded: publish through a Cloud Function (Blaze) that limits by
 
 ## 7. Existing curated catalogue
 
-- Today: `countriesAndGrades` + `gradeScales/{country}_{name}`, which move to the EU instance per the canonical decision.
+- Today: `countriesAndGrades` + `gradeScales/{country}_{name}`, which move to the EU instance per the canonical decision. Their read rules and the copy script (`firebase/review/catalogue.mjs` in `gradingscale2`) exist; the copy itself is pending (gradingscale2#125).
 - Proposal: also copy each entry into `/shared/v1/items` with `curated: true` and show those first in search ("official"). That gives one search UI for both.
 - The old nodes stay readable for installed app versions until they age out (Q-S5).
 
