@@ -1,6 +1,6 @@
 # Sharing grade scales and rubrics: public copies
 
-> Status: draft v0.5, 2026-12-27 (payload format and client behaviour from gradingscale2#127; v0.4: sharing without signing in; spike S0 results; rules completed in gradingscale2#126; unconfirmed email addresses, provisional: Q-S7) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
+> Status: draft v0.6, 2026-12-27 (the review script of gradingscale2#140; v0.5: payload format and client behaviour from gradingscale2#127; v0.4: sharing without signing in; spike S0 results; rules completed in gradingscale2#126; unconfirmed email addresses, provisional: Q-S7) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
 > Answers **Q9** of [`sync-options.md`](sync-options.md) ("is an export/sharing feature planned?"): yes. Felix, 2026-12-26: teachers share a grade scale or a rubric as a **copy**, findable by country (city optional), later also via a link that opens the app.
 > Builds on the canonical decisions in `sync-options.md` §0.1 and [`sync-engine-architecture.md`](sync-engine-architecture.md): RTDB via REST in `europe-west1` (Blaze), with the public catalogue moving to that instance. It also takes into account review findings B1 (key encoding) and B2 (seeded scale ids) from [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md).
 
@@ -244,6 +244,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 
 - A publish that needs review (anonymous or unconfirmed address) writes `pending/{shareId}` (the future search entry plus `type`) instead of `index/…`, with `listed: false`. The rules refuse an index entry or `listed: true` from these sessions.
 - Clients cannot read `pending`. Felix reviews with a small Admin SDK script on his computer. The script shows `meta` **and** `payload` of the item, not only the pending entry: the entry says nothing about the content. **Approve:** if the item's `createdAt` is still the one shown, write `index/{type}/{id}` built from the item, set `items/{id}/listed: true`, delete `pending/{id}`. **Reject:** the takedown above. A script is enough; no moderator view in the app (Felix, 2026-12-26).
+- The script is `firebase/review` in `gradingscale2`. While it decides, it holds `owners/{id}` at a value no uid equals, so the owner's changes, stop sharing included, are refused for that moment. An approved entry carries none of the three search keys: the app computes them itself.
 - The script also lists items with `listed: false` and no `pending` entry: the rules do not require one, and the owner may delete it. Such an item is not in search.
 - When it lists reports, it ignores those older than the item's `createdAt`: they are about an earlier item under that id.
 - The app shows "Waiting for review" while its own item has no index entry, and drops it from "My shared items" if the item is gone.
