@@ -77,7 +77,7 @@ None of this is in the app's code yet.
 | 13 | [phone account with something to look at](screens/v2/13-phone-account-with-something-to-look-at.png) | Amber badge and one “Look” entry | architecture §7 |
 | 14 | [phone what sync changed](screens/v2/14-phone-what-sync-changed.png) | List of `DISCARDED`, set aside, returned and `FAILED` items | architecture §4.3, §7 |
 | 15 | [phone grades set aside](screens/v2/15-phone-grades-set-aside.png) | Grades whose criterion was lost (`sync_parked`, `LOST_CRITERION`) | architecture §7.3, §7.4 |
-| 16 | [phone class comes back](screens/v2/16-phone-class-comes-back.png) | Class in use comes back | architecture §7.2 |
+| 16 | [phone class comes back](screens/v2/16-phone-class-comes-back.png) | Class in use comes back (not needed to build: classes are only archived, gradingscale2#269) | architecture §7.2 |
 | 17 | [phone rubric combined while open](screens/v2/17-phone-rubric-combined-while-open.png) | Merge arrives while the rubric is open | architecture §5.3, §7.3 |
 | 18 | [phone a level no longer exists](screens/v2/18-phone-a-level-no-longer-exists.png) | Grade points to a level that was removed; not counted until chosen again | architecture §7.2 |
 | 19 | [phone update the app to keep syncing](screens/v2/19-phone-update-the-app-to-keep-syncing.png) | `minWriteSchema` / `minReadSchema`; local work continues | architecture §14 |
@@ -149,7 +149,7 @@ Rules:
 - **Percentages are always in the file** for one evaluation and for a class, with no switch. The grade table keeps its "Include percentage" chip, which also applies to its file.
 - **Grade table by points**: the existing "Export Exam Table" dialog gets a file button. Its other options and buttons stay.
 - Each export is **one** CSV file (opens in Excel) or "Copy for Word / Docs".
-- Felix decided that classes will only be archived, not deleted (ticket [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269), not built yet). An archived class can still have evaluations, so its export stays.
+- Felix decided that classes will only be archived, not deleted (ticket [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269)). An archived class can still have evaluations, so its export stays.
 - **Later, not now:** a printable PDF or Word file with the rubric. Rubric export and import is left to sync.
 
 The pictures show the layout; colours, type and spacing are the app's (the desktop grade list behind E16 is a sketch, and E6 and E16 leave out the existing "Highest grade first" chip, which stays).

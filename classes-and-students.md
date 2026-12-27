@@ -80,14 +80,14 @@ Use the name `SchoolClass` (not `Class`).
 - Two students may share a name (two “Anna”s are allowed).
 - Renaming a student (All students › student) renames them in every class and evaluation.
 - **Delete student:** removes them from all classes and deletes their grades. With grades → confirmation first (§7); then an Undo snackbar. Without grades → just the Undo snackbar.
-- A student in no class stays in **All students** (for example after their class was deleted) and can be added to a class again.
+- A student in no class stays in **All students** (for example after being removed from their only class) and can be added to a class again. Deleting a student is also how pupil data is erased on request, archived classes included.
 
 ### 5.2 Classes
 
 - **New class:** name + “Start empty” or “Copy the students of a class” (any class, archived included). Copying links the same student records; it never duplicates students. Typical use: next school year, copy 9b → 10b.
 - **Rename** inline (“Class name” field, saves immediately, “Saved”). Blank → red outline + placeholder “Name missing”, not blocking.
 - **Archive / Restore.** Archived classes are hidden from the Classes list (collapsed “Archived (n)”) and from “Use for evaluation”; they still appear in a student's evaluations and can be opened.
-- **Delete** only when no evaluation uses the class. Otherwise the action is disabled with the reason “Not possible: 2 evaluations use it. Archive it instead.” Deleting keeps the students (they stay in All students). Undo snackbar.
+- **No Delete** (Felix, 2026-12-27, [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269); replaces “delete an unused class”): a class can only be archived. The Undo right after **New class** still takes the new class back. The canvas boards still show “Delete class”.
 
 ### 5.3 Adding students to a class
 
@@ -131,7 +131,7 @@ The × on the student's row removes the membership only. No confirmation: snackb
 | | Phone | Desktop |
 |---|---|---|
 | Classes | List of class cards (name, “6 students · 2 evaluations”, names preview), “All students”, “Archived (n)”; footer “New class” | Left navigation: classes (selected = tertiary container), All students, Archived; header “New class” |
-| Class | Header: name, counts, “Saved”, ⋮ (Copy to a new class, Archive, Delete). Class name field; Students card (initials avatar, “Also in …”, ×) with quick add; Evaluations card; footer “Add students” | Right pane: class name field, counts, buttons Copy to a new class / Archive / Delete (only if unused) / Add students; students table (Name, Also in, ×) with quick add; Evaluations card |
+| Class | Header: name, counts, “Saved”, ⋮ (Copy to a new class, Archive). Class name field; Students card (initials avatar, “Also in …”, ×) with quick add; Evaluations card; footer “Add students” | Right pane: class name field, counts, buttons Copy to a new class / Archive / Add students; students table (Name, Also in, ×) with quick add; Evaluations card |
 | Add students | Bottom sheet; segmented “Type or paste” / “Other classes” | Dialog with the same tabs; two columns (names + preview; class filter + list) |
 | New class | Bottom sheet; copy source = list | Dialog; copy source = dropdown |
 | All students | Search + list (name, classes) → student sheet | Search + table + student panel on the right |
@@ -148,7 +148,7 @@ Navigation: new `Destinations.Classes` (icon e.g. `Icons.Default.Groups`). A cla
 |---|---|
 | Remove a student from a class | No confirmation; Undo snackbar; grades kept |
 | Delete a student who has grades | Confirmation (phone sheet / desktop dialog): “Delete Lena Hoffmann?” — “Lena Hoffmann is removed from 9b and Spanish club, and their grades in 2 evaluations are deleted. To keep the grades, only remove them from a class.” **Cancel** (primary) / **Delete student** (red). Then Undo snackbar |
-| Delete a class used by evaluations | Not possible; disabled with the reason; archive instead |
+| Get rid of a class | Archive it; there is no Delete |
 | Pasted name already in the class | Row marked “Skipped” |
 | Quick add: exact name already in the class | Hint “Already in 9b.”, nothing added |
 | Blank name | Marked only (§5.6) |
@@ -169,7 +169,7 @@ Tests: two evaluations with group “9b” → one class; blank group → own cl
 
 - **core:domain:** `SchoolClass`, global `Student`; `Evaluation.groupName` → `classId`. The student edits in `EvaluationEdit` (`AddStudents`, `RenameStudent`, `RemoveStudent`, `RestoreStudent`) move to a class editor (`SchoolClassEdit`: `Rename`, `AddStudents(ids)`, `AddNewStudents(names)`, `RemoveStudent`, `SetArchived`). Reuse `StudentNameParser`; add a pure `StudentNameMatcher` for the paste preview (New / Existing / Skipped) and the quick-add suggestions.
 - **DAOs:** `SchoolClassDao`, `StudentDao` — SQLDelight and wasmjs store, like the existing rubric DAOs. Roster sync (§5.5) inside the DAO transaction.
-- **Use cases (core:usecases):** classes with counts, get class, create (empty / copy), rename, archive/restore, delete (refuses if used), add/remove members, all students with their classes, rename/delete student (with grade count), student details (classes + evaluations), suggestions.
+- **Use cases (core:usecases):** classes with counts, get class, create (empty / copy), rename, archive/restore, delete (only the Undo of create; refuses if used), add/remove members, all students with their classes, rename/delete student (with grade count), student details (classes + evaluations), suggestions.
 - **Feature:** a new module pair `feature:classes:api` / `impl` (Classes is its own destination), same pattern as `feature:rubric`. In `feature:rubric`: `EvaluationListCommand.Create(name, groupName)` → `Create(name, classId)`; the evaluation details screen's student editing becomes a read-only roster with an “Edit class” link; the grading student pickers get the “No longer in …” group.
 - Strings in compose resources, `FormFactorPreviews`, light and dark, as in the rubric tickets.
 
