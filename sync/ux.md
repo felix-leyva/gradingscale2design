@@ -22,7 +22,7 @@ None of this is in the app's code yet.
 
 1. **Local work is never blocked.** No sync state stops grading or editing.
 2. **Sync never asks in the middle of work.** A question appears only when the teacher starts something: signing in, signing out, deleting the account. The one exception is "Your account was deleted" (v2 10).
-3. **One notice, two places.** A snackbar if the affected thing is on screen, and an entry under *Account › What sync changed*. The entry stays until the teacher presses OK.
+3. **One notice, two places.** A snackbar if the affected thing is on screen, and an entry under *Account › What sync changed*. The entry stays until the teacher presses OK. Grades set aside are the one exception (section 7).
 4. **Badge on the account button:** green is synced, a crossed-out cloud is offline, amber is "something to look at", red is "needs you" (update the app, account deleted).
 5. **Name the thing and the device:** "Deleted on Windows" (section 7), not "conflict" or "error". Never use engine words such as syncable, revision or parked.
 6. **No promise that is not true** (see section 5).
@@ -77,7 +77,7 @@ None of this is in the app's code yet.
 | 11 | [phone new phone nothing here yet](screens/v2/11-phone-new-phone-nothing-here-yet.png) | OS backups are off, so a new phone starts empty | architecture §13.2, §15 |
 | 12 | [phone new phone getting your data](screens/v2/12-phone-new-phone-getting-your-data.png) | Skeletons and progress | options §9 |
 | 13 | [phone account with something to look at](screens/v2/13-phone-account-with-something-to-look-at.png) | Amber badge and one “Look” entry | architecture §7 |
-| 14 | [phone what sync changed](screens/v2/14-phone-what-sync-changed.png) | List of `DISCARDED`, set aside, returned and `FAILED` items | architecture §4.3, §7 |
+| 14 | [phone what sync changed](screens/v2/14-phone-what-sync-changed.png) | List of `DISCARDED`, set aside, returned and `FAILED` items. Its sentence on OK has one exception (section 7) | architecture §4.3, §7 |
 | 15 | [phone grades set aside](screens/v2/15-phone-grades-set-aside.png) | Grades whose criterion was lost (`sync_parked`, `LOST_CRITERION`) | architecture §7.3, §7.4 |
 | 16 | [phone class comes back](screens/v2/16-phone-class-comes-back.png) | Class in use comes back (not needed to build: classes are only archived, gradingscale2#269) | architecture §7.2 |
 | 17 | [phone rubric combined while open](screens/v2/17-phone-rubric-combined-while-open.png) | Merge arrives while the rubric is open | architecture §5.3, §7.3 |
@@ -184,6 +184,7 @@ Also approved: "Also stop sharing" is ticked by default when the account is dele
 - **Name and kind per device** (`meta/devices/{deviceId}`), with the time it was last seen. It has its place in architecture §6.1. By default an app writes the model or system ("Pixel 8", "Windows", "Firefox"), never a name a person gave the device, to avoid identifying anyone (gradingscale2#119; decided by the project coordinator, 2026-12-27, and easy to change). This differs from the approved screens, which show "Felix's laptop" or "Felix's Pixel 8" (for example v1 11, v2 06, v2 14); the pictures stay as they are. A teacher reads "Deleted on Windows", and two Windows computers look the same. Letting the teacher name a device later needs no change to the server rules. Needed by v1 11, v2 06 and every notice that names a device.
   Notices find the device through the row's `by` field, which already holds the device id. If the name is missing, the text falls back to "on another device".
 - **A list of notices** that survives a restart and has a "seen" mark. `DISCARDED` syncables and `sync_parked` cover part of it; "class is back" and "rubric combined" have no row today.
+- **Grades set aside stay in the list after OK** (gradingscale2#122). OK only takes away the mark that something is new; the entry stays, quieter, until the teacher deletes the grades ("Delete these grades", v2 15), because no other screen shows them. This changes the approved screen v2 14, which says "OK removes an entry; nothing else changes": the sentence needs this exception. Decided by the project coordinator, 2026-12-27, not yet seen by Felix, and easy to change; the pictures stay as they are.
 - **Account deletion asks whether to stop sharing** (architecture §13.3). The screen preselects yes, because items left online cannot be removed in the app afterwards.
 - **Confirmed email** as a condition to start sync (decided, section 8).
 - **Counts for the delete and first-sync screens**, from the local tables.

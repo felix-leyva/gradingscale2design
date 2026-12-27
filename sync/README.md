@@ -79,6 +79,7 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
   - Provider linking UX (M8).
   - DPIA for minors' data.
 - **Device names** (gradingscale2#119): the model or system only (current default, `ux.md` §7), or may the teacher name a device?
+- **Grades set aside after OK** (gradingscale2#122): the entry stays in "What sync changed" until the grades are deleted (current default, `ux.md` §7), which changes the sentence "OK removes an entry" of the approved screen v2 14. Is that right?
 - From `sharing.md` §10:
   - **Q-S2** link-only shares?
   - **Q-S3** link domain?
