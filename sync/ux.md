@@ -1,6 +1,6 @@
 # UX of accounts, sync and sharing
 
-> Status: v1.0, 2026-12-26. "Sync · v1" and v2 screens 01 to 43 are approved (Felix). "Export my data" (v2 44 to 56 and its links) is proposed.
+> Status: v1.0, 2026-12-26; text on account shares updated 2026-12-27 (`sharing.md` Q-S7). "Sync · v1" and v2 screens 01 to 43 are approved (Felix). "Export my data" (v2 44 to 56 and its links) is proposed.
 > Written against architecture v0.4. No tickets yet: they come after this review.
 
 ## 1. Where the designs are
@@ -186,7 +186,7 @@ What follows from 5 (`sharing.md` v0.2):
 - The share belongs to an anonymous identity. Only that installation can remove it. The form says so once, with an optional "Sign in" (v2 23).
 - "My shared items" and "Report" work without signing in.
 - On sign-in the app hands the anonymous shares over to the account. They stay pending until reviewed.
-- **An anonymous share appears in search only after Felix approves it** (Felix, 2026-12-26). Account shares appear at once (provisional: not with an unconfirmed address, `sharing.md` Q-S7). Approval is a script; there is no moderator screen. A rejected item disappears from "My shared items".
+- **An anonymous share appears in search only after Felix approves it** (Felix, 2026-12-26). Account shares appear at once, also with an unconfirmed email address (Felix, 2026-12-27; `sharing.md` Q-S7). Approval is a script; there is no moderator screen. A rejected item disappears from "My shared items".
 - The limits against spam are weak without an account.
 
 ## Open: contact address
