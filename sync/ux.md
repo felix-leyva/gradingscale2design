@@ -24,7 +24,7 @@ None of this is in the app's code yet.
 2. **Sync never asks in the middle of work.** A question appears only when the teacher starts something: signing in, signing out, deleting the account. The one exception is "Your account was deleted" (v2 10).
 3. **One notice, two places.** A snackbar if the affected thing is on screen, and an entry under *Account › What sync changed*. The entry stays until the teacher presses OK.
 4. **Badge on the account button:** green is synced, a crossed-out cloud is offline, amber is "something to look at", red is "needs you" (update the app, account deleted).
-5. **Name the thing and the device:** "Deleted on Felix's laptop", not "conflict" or "error". Never use engine words such as syncable, revision or parked.
+5. **Name the thing and the device:** "Deleted on Windows" (section 7), not "conflict" or "error". Never use engine words such as syncable, revision or parked.
 6. **No promise that is not true** (see section 5).
 7. **Same behaviour, other container:** sheet on the phone, dialog or side panel on desktop and web.
 8. **The teal header stays reserved for editing**, as in the current app.
@@ -180,7 +180,7 @@ Also approved: "Also stop sharing" is ticked by default when the account is dele
 
 ## 7. What the machinery must add
 
-- **Name and kind per device** (`meta/devices/{deviceId}`), with the time it was last seen. It has its place in architecture §6.1; what an app writes there by default is open (gradingscale2#119). Needed by v1 11, v2 06 and every notice that names a device.
+- **Name and kind per device** (`meta/devices/{deviceId}`), with the time it was last seen. It has its place in architecture §6.1. By default an app writes the model or system ("Pixel 8", "Windows", "Firefox"), never a name a person gave the device, to avoid identifying anyone (gradingscale2#119; decided by the project coordinator, 2026-12-27, and easy to change). This differs from the approved screens, which show "Felix's laptop" or "Felix's Pixel 8" (for example v1 11, v2 06, v2 14); the pictures stay as they are. A teacher reads "Deleted on Windows", and two Windows computers look the same. Letting the teacher name a device later needs no change to the server rules. Needed by v1 11, v2 06 and every notice that names a device.
   Notices find the device through the row's `by` field, which already holds the device id. If the name is missing, the text falls back to "on another device".
 - **A list of notices** that survives a restart and has a "seen" mark. `DISCARDED` syncables and `sync_parked` cover part of it; "class is back" and "rubric combined" have no row today.
 - **Account deletion asks whether to stop sharing** (architecture §13.3). The screen preselects yes, because items left online cannot be removed in the app afterwards.
