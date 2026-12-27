@@ -1,6 +1,6 @@
 # Sharing grade scales and rubrics: public copies
 
-> Status: draft v0.4, 2026-12-26 (sharing without signing in; spike S0 results; rules completed in gradingscale2#126; unconfirmed email addresses, provisional: Q-S7) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
+> Status: draft v0.5, 2026-12-27 (payload format and client behaviour from gradingscale2#127; v0.4: sharing without signing in; spike S0 results; rules completed in gradingscale2#126; unconfirmed email addresses, provisional: Q-S7) · owner: sync-machinery session · readers: Felix, the sync-UX design session (canvas `RkkPWwnruJ4iLHyBHH5K1E`).
 > Answers **Q9** of [`sync-options.md`](sync-options.md) ("is an export/sharing feature planned?"): yes. Felix, 2026-12-26: teachers share a grade scale or a rubric as a **copy**, findable by country (city optional), later also via a link that opens the app.
 > Builds on the canonical decisions in `sync-options.md` §0.1 and [`sync-engine-architecture.md`](sync-engine-architecture.md): RTDB via REST in `europe-west1` (Blaze), with the public catalogue moving to that instance. It also takes into account review findings B1 (key encoding) and B2 (seeded scale ids) from [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md).
 
@@ -69,6 +69,18 @@
 
 **Reports.** A report needs an item that already exists and the server time as `at`. The same user can report an id again only when it holds a newer item than their report. Nobody can delete a report.
 
+**Payload** (gradingscale2#127, `core/domain` package `entities/sharing`; golden files in `src/jvmTest/resources/sharing/v1/`). One JSON object as a string:
+
+```
+gradeScales: { "gradeScale": { "id", "name", "totalPoints", "grades": [ { "id", "name", "percentage" } ] } }
+rubrics:     { "rubricId", "rubric": <the synced rubric body>, "gradeScale": <as above>, "gradeScaleShareId": string | null }
+```
+
+- Local ids stay in the payload: import replaces them (§5) and recognises seeded scales by them.
+- `v` counts per type, both 1. A change to the synced rubric body also raises `v` of rubrics.
+- A reader checks the payload like a writer does (grades present with unique ids; rubric not a draft, with criteria, valid levels, its own scale) and reports anything else as unreadable. Unknown fields are ignored.
+- `meta`: `gradeCount` of a scale; `criteriaCount` (main criteria) and `levelCount` of a rubric.
+
 **Search.**
 - Query: `GET /shared/v1/index/rubrics.json?orderBy="country"&equalTo="DE"` (needs `.indexOn: ["country"]`).
 - The client caches the result and filters locally by text on `nameKey`, `cityKey` and `subjectKey` (lower-case, diacritics stripped).
@@ -82,7 +94,9 @@
 - `index` or `pending` and `byOwner` are built from the same `meta` as the item. The rules refuse an entry that says something else, or leaves out a city or subject the item has.
 - The rules of §4 passed spike S0 after one change on `items` (§4). The emulator ran them as they are; the real test instance ran a part, before that change (architecture §11.2).
 
-**Stop sharing.** One multi-path delete of `items/{id}`, `index/gradeScales/{id}`, `index/rubrics/{id}`, `pending/{id}`, `owners/{id}` and `byOwner/{uid}/{id}`. Naming both index types is allowed, so the request does not depend on the type. `owners/{id}` cannot go before the item. If the item is already gone (removed by an admin who left the owner's entries), this request is refused: remove only `byOwner/{uid}/{id}` and `owners/{id}`.
+**Stop sharing.** One multi-path delete of `items/{id}`, `index/gradeScales/{id}`, `index/rubrics/{id}`, `pending/{id}`, `owners/{id}` and `byOwner/{uid}/{id}`. Naming both index types is allowed, so the request does not depend on the type. `owners/{id}` cannot go before the item. If the item is already gone (removed by an admin who left the owner's entries), this request is refused. The app then reads `owners/{id}`: if it is its own uid, it removes everything but `items/{id}` (both index types, `pending`, `owners`, `byOwner`); else it removes only `byOwner/{uid}/{id}`.
+
+**Outcomes** (gradingscale2#127). The server answers every refusal with 401, so after a refused or unanswered publish the app reads `owners/{id}` and `items/{id}/listed`: its own item means success. "Too soon" is inferred from the app's own last publish, else from the newest `createdAt` of `byOwner/{uid}`.
 
 **Who can stop sharing.** Only the uid that shared.
 
