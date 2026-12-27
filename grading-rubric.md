@@ -81,7 +81,7 @@ Design principles that came out of the design reviews (keep them):
 
 **Designed separately:** classes and students (reusable classes, students stored once, “Use for evaluation” picks a class) → [`classes-and-students.md`](classes-and-students.md).
 
-**Out of scope / not designed yet (see §13):** reports/export of results (CSV/Excel/PDF were part of the original idea), absent/excused students, system errors (save/sync/export failures), custom-level validation messages, custom levels in the editor.
+**Out of scope here:** export of results (designed later: [`sync/ux.md`, "Export"](sync/ux.md)); printable reports (PDF) are not designed. **Not designed yet (see §13):** absent/excused students, system errors (save/sync/export failures), custom-level validation messages, custom levels in the editor.
 
 ## 4. Domain model
 
@@ -446,7 +446,7 @@ Suggested pieces:
 - **System errors:** save failure ("Not saved · Retry"), offline/sync conflicts (if sync is added), export failure, rubric that can't be loaded.
 - **Absent / excused students** (a state, not a grade).
 - ~~Evaluations and student groups~~ → designed in [`classes-and-students.md`](classes-and-students.md).
-- **Reports:** export of results (CSV/Excel/PDF) — part of the original idea, not designed.
+- **Reports:** CSV export of results is designed in [`sync/ux.md`, "Export"](sync/ux.md); a printable PDF or Word report is not.
 - **Range/midpoint rule** for continuous scales (§6 note).
 - **Decimal weights:** design uses integers only.
 - **Pie outer ring:** kept as tints of the parent colour (the alternative — fully distinct colours — loses the grouping).
