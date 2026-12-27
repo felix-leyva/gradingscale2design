@@ -1,6 +1,6 @@
 # UX of accounts, sync and sharing
 
-> Status: v1.0, 2026-12-26; text on account shares updated 2026-12-27 (`sharing.md` Q-S7). "Sync · v1" and v2 screens 01 to 43 are approved (Felix). "Export my data" (v2 44 to 56 and its links) was approved and then withdrawn on 2026-12-27; a narrower export is proposed.
+> Status: v1.0, 2026-12-26; text on account shares updated 2026-12-27 (`sharing.md` Q-S7). "Sync · v1" and v2 screens 01 to 43 are approved (Felix). "Export my data" (v2 44 to 56 and its links) was approved and then withdrawn on 2026-12-27; a narrower export was approved the same day ("Export" below).
 > Written against architecture v0.4. No tickets yet: they come after this review.
 
 **Apple sign-in is deferred** (Felix, 2026-12-27; [README](README.md), "Decided"). Where a screen or a text here shows Apple, build it without Apple. The pictures stay as they are.
@@ -118,21 +118,43 @@ None of this is in the app's code yet.
 
 "options" is [`sync-options.md`](sync-options.md), "architecture" is [`sync-engine-architecture.md`](sync-engine-architecture.md), "sharing" is [`sharing.md`](sharing.md).
 
-## Export (proposed, Felix has not seen it yet)
+## Export (approved)
 
-Ticket [gradingscale2#134](https://github.com/felix-leyva/gradingscale2/issues/134). Screens: [GradingScale – Export evaluations and grade table (proposal)](https://claude.ai/artifact/EZga2pWKQGvLqgehd9yCkM) (private).
+Approved by Felix on 2026-12-27. Ticket [gradingscale2#134](https://github.com/felix-leyva/gradingscale2/issues/134). Canvas: [GradingScale – Export evaluations and grade table](https://claude.ai/artifact/EZga2pWKQGvLqgehd9yCkM) (private). It ships **after 2.0**, which has no export.
 
-Felix tried the full export on 2026-12-27 and decided against it: a teacher does not need the whole app as files, and sync will carry data between devices. **"Export my data", its JSON file and v2 screens 44 to 56 are withdrawn**; the "Export my data" link on v2 01, 06, 13 and 47 is not built. [gradingscale2#265](https://github.com/felix-leyva/gradingscale2/pull/265) is not merged.
+Felix tried the full export the same day and decided against it: a teacher does not need the whole app as files, and sync will carry data between devices. **"Export my data", its JSON file and v2 screens 44 to 56 are withdrawn**; the "Export my data" link on v2 01, 06, 13 and 47 is not built.
 
-Proposed instead:
+| # | Phone | What it settles |
+|---|---|---|
+| E1 | [phone inside the evaluation](screens/export/01-phone-inside-the-evaluation.png) | Download button next to the pencil |
+| E2 | [phone export one evaluation](screens/export/02-phone-export-one-evaluation.png) | Sheet for that evaluation: "Criteria" chip, table, save or copy |
+| E3 | [phone class menu](screens/export/03-phone-class-menu.png) | "Export grades" in the class ⋮ menu |
+| E4 | [phone choose evaluations](screens/export/04-phone-choose-evaluations.png) | Class export, step 1 |
+| E5 | [phone save the class file](screens/export/05-phone-save-the-class-file.png) | Class export, step 2 |
+| E6 | [phone grade table](screens/export/06-phone-grade-table.png) | "Export Exam Table" also saves a file |
 
-- **One evaluation:** from the ⋮ of the evaluation; on desktop also the "Export" button of the grading screen. One row per student, one column per criterion, then percentage and grade. Unfinished students stay empty.
-- **A whole class:** from the class ⋮ menu. One row per student, one column per evaluation.
-- **Grade table by points:** the existing "Export Exam Table" dialog can also save a file.
-- Each export is one CSV file (opens in Excel) or "Copy for Word / Docs".
+| # | Desktop | What it settles |
+|---|---|---|
+| E11 | [desktop inside the evaluation](screens/export/11-desktop-inside-the-evaluation.png) | The grading screen's "Export" button |
+| E12 | [desktop export one evaluation](screens/export/12-desktop-export-one-evaluation.png) | Dialog for that evaluation |
+| E13 | [desktop class page](screens/export/13-desktop-class-page.png) | "Export grades" on the class page |
+| E14 | [desktop choose evaluations](screens/export/14-desktop-choose-evaluations.png) | Class export, step 1 |
+| E15 | [desktop save the class file](screens/export/15-desktop-save-the-class-file.png) | Class export, step 2 |
+| E16 | [desktop grade table](screens/export/16-desktop-grade-table.png) | "Export Exam Table" dialog with the file button |
+
+Rules:
+
+- **One evaluation** is exported only from inside that evaluation, never from the Evaluations list. One row per student: one column per criterion (the "Criteria" chip, on at first, leaves them out), then percentage and grade. Unfinished students keep the criteria already graded; percentage and grade stay empty (in a class file both cells are empty).
+- **A class**: step 1 lists its evaluations with all of them ticked, a count, "Select all", "Deselect all" and a scrolling list, without a table preview. "Continue" needs at least one (author default). Step 2 saves or copies, and "Back" returns. One row per student, two columns per chosen evaluation: grade and percentage.
+- **Percentages are always in the file** for one evaluation and for a class, with no switch. The grade table keeps its "Include percentage" chip, which also applies to its file.
+- **Grade table by points**: the existing "Export Exam Table" dialog gets a file button. Its other options and buttons stay.
+- Each export is **one** CSV file (opens in Excel) or "Copy for Word / Docs".
+- Felix decided that classes will only be archived, not deleted (ticket [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269), not built yet). An archived class can still have evaluations, so its export stays.
 - **Later, not now:** a printable PDF or Word file with the rubric. Rubric export and import is left to sync.
 
-**Data portability.** While data stays on the device (2.0), class data never reaches Felix, so there is nothing to hand over. Once accounts sync, a teacher may ask for a copy of their account data (GDPR art. 15 and 20, answered within one month). Proposed without a button: the privacy policy names a contact address, and a script on Felix's computer exports one account. Deleting an account does not depend on export. Until sync ships, classes and grades have no backup.
+The pictures show the layout; colours, type and spacing are the app's (the desktop grade list behind E16 is a sketch, and E6 and E16 leave out the existing "Highest grade first" chip, which stays).
+
+**Data portability.** While data stays on the device (2.0), class data never reaches Felix, so there is nothing to hand over. Once accounts sync, a teacher may ask for a copy of their account data (GDPR art. 15 and 20, answered within one month). This is answered without a button: the privacy policy names a contact address, and a script on Felix's computer exports one account (the script is not written yet). Deleting an account does not depend on export. Until sync ships, classes and grades have no backup.
 
 ## 5. Texts of v1 that must change
 

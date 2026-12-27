@@ -736,7 +736,7 @@ The third layer of v0.3, versioned syncable payloads with upcasters, is **gone**
 2. **Every signed-in device holds a full copy** and can upload it again.
 3. **Tombstones stay forever.** v0.3 compacted them after 90 days. That restarts the row at rev 1, and devices that remember rev 7 would ignore it (M4). A tombstone is around 100 bytes and holds no names.
 4. **Restoring one user** (script, with `pushEnabled: false`): for each row `rev = max(current, backup) + 1`, server timestamps; rows that are not in the backup get tombstones; then raise `epoch`.
-5. **No in-app export of everything** (Felix, 2026-12-27). Proposed, not yet approved (`ux.md`, "Export"): grades exported per evaluation and per class, and requests for a copy of account data answered outside the app.
+5. **No in-app export of everything** (Felix, 2026-12-27). Approved instead (`ux.md`, "Export"): grades exported per evaluation and per class; requests for a copy of account data are answered outside the app.
 6. **Kill switch:** `pushEnabled: false` stops all row writes within seconds.
 
 **Epoch.** If `meta/epoch` differs from the local value, the device drops its cursor and `sync_row`, downloads everything and compares. Clean local rows that the server does not have are removed; dirty rows are pushed on top. A device that has not noticed the new epoch cannot write, because the rules compare it with the ack.
