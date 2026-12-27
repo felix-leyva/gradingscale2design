@@ -23,7 +23,7 @@ Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: thi
 | 5 | [`ux.md`](ux.md) | Screens for accounts, sync notices, sharing and import: both canvases, pictures, rules, source of each screen, what the machinery must add | v1.0, 2026-12-26: screens approved, "Export my data" on 2026-12-27 |
 | – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
 
-The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) (approved) and [Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) (approved, except the export screens). [`ux.md`](ux.md) says which screen counts where they overlap.
+The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) (approved) and [Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) (approved). [`ux.md`](ux.md) says which screen counts where they overlap.
 
 ## Decided (do not reopen without Felix)
 
