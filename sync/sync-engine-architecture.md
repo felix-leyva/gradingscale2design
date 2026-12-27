@@ -328,11 +328,11 @@ The file in use, with its tests, is `firebase/database.rules.json` in `gradingsc
             "updatedAt": { ".validate": "newData.getPriority() === null" },
             "deletedAt": { ".validate": "newData.getPriority() === null" },
             "by": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/)" },
-            "p1": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)" },
-            "p2": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)" },
-            "p3": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)" },
+            "p1": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 768 && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)" },
+            "p2": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 768 && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)" },
+            "p3": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 768 && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)" },
             "v": {
-              ".validate": "newData.getPriority() === null && (newData.parent().child('c').val() === 'gradeScales' ? newData.hasChildren(['id', 'name', 'totalPoints']) : newData.parent().child('c').val() === 'grades' ? newData.hasChildren(['id', 'name', 'percentage', 'scaleId']) : newData.parent().child('c').val() === 'rubrics' ? newData.hasChildren(['id', 'body']) : newData.parent().child('c').val() === 'classes' ? newData.hasChildren(['id', 'name', 'archived']) : newData.parent().child('c').val() === 'students' ? newData.hasChildren(['id', 'name']) : newData.parent().child('c').val() === 'classMembers' ? newData.hasChildren(['classId', 'studentId', 'position']) : newData.parent().child('c').val() === 'evaluations' ? newData.hasChildren(['id', 'rubricId', 'name', 'classId']) : newData.parent().child('c').val() === 'rosterRows' ? newData.hasChildren(['evaluationId', 'studentId', 'position', 'leftClass']) : newData.parent().child('c').val() === 'criterionGrades' ? newData.hasChildren(['evaluationId', 'studentId', 'criterionId', 'levelKey']) : false)",
+              ".validate": "newData.getPriority() === null && (newData.parent().child('c').val() === 'gradeScales' ? newData.hasChildren(['id', 'name', 'totalPoints', 'sortKey']) : newData.parent().child('c').val() === 'grades' ? newData.hasChildren(['id', 'name', 'percentage', 'scaleId', 'sortKey']) : newData.parent().child('c').val() === 'rubrics' ? newData.hasChildren(['id', 'body', 'sortKey']) : newData.parent().child('c').val() === 'classes' ? newData.hasChildren(['id', 'name', 'archived', 'sortKey']) : newData.parent().child('c').val() === 'students' ? newData.hasChildren(['id', 'name', 'sortKey']) : newData.parent().child('c').val() === 'classMembers' ? newData.hasChildren(['classId', 'studentId', 'position']) : newData.parent().child('c').val() === 'evaluations' ? newData.hasChildren(['id', 'rubricId', 'name', 'classId', 'sortKey']) : newData.parent().child('c').val() === 'rosterRows' ? newData.hasChildren(['evaluationId', 'studentId', 'position', 'leftClass']) : newData.parent().child('c').val() === 'criterionGrades' ? newData.hasChildren(['evaluationId', 'studentId', 'criterionId', 'levelKey']) : false)",
               "id": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
               "name": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
               "scaleId": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
@@ -342,10 +342,12 @@ The file in use, with its tests, is `firebase/database.rules.json` in `gradingsc
               "rubricId": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
               "criterionId": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
               "levelKey": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
+              "sourceShareId": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000" },
               "totalPoints": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() > 0" },
               "percentage": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
               "exactPercent": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
               "position": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() % 1 === 0" },
+              "sortKey": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() % 1 === 0" },
               "archived": { ".validate": "newData.getPriority() === null && newData.isBoolean()" },
               "leftClass": { ".validate": "newData.getPriority() === null && newData.isBoolean()" },
               "body": {
@@ -381,11 +383,11 @@ The rubric unit hides criteria from the rules, so a grade for a removed criterio
 | Part | Rule |
 |---|---|
 | Key | one of the nine collections (§5.1) with its number of parts, encoded as in §6.2. A new collection needs a rule first |
-| Envelope | only the fields of §6.1. `c` is the collection of the key, `s` a whole number ≥ 1, `by` and `p1`–`p3` stay inside the key alphabet, so none can point below another row |
+| Envelope | only the fields of §6.1. `c` is the collection of the key, `s` a whole number ≥ 1, `by` and `p1`–`p3` stay inside the key alphabet, so none can point below another row. `p1`–`p3` ≤ 768 characters, on a tombstone too |
 | Parents | every parent of §5.1, each of the right collection. Where the key is built from parents (`classMembers`, `rosterRows`, `criterionGrades`), they are the ones in the key |
-| `v`, known fields | every field the app writes is required (`exactPercent` may be missing) and typed. Texts ≤ 1,000 characters, a rubric `body` ≤ 1,000,000, fractions 0–1, `totalPoints` > 0, `position` whole |
+| `v`, known fields | every field the app writes is required (`exactPercent` and `sourceShareId` may be missing) and typed. Texts ≤ 1,000 characters, a rubric `body` ≤ 1,000,000, fractions 0–1, `totalPoints` > 0, `position` and `sortKey` whole (no sign or range) |
 | `v`, unknown fields | a number, a boolean or a text ≤ 1,000 is accepted, so a new optional field needs no rules change (§14.2) |
-| Tombstone | no `v`, except in `classes` |
+| Tombstone | no `v`, except in `classes`, where a kept `v` is complete |
 | Epoch | a row needs `meta/epoch`. A burn or a doorbell alone does not |
 
 The other nodes: an ack has only its four fields and a device id of at most 128 characters that is not a plain number; a device entry (§6.1) has a limit per field; the deletion marker holds only its time. No node takes an RTDB priority: it is stored beside a value, in any size, and `$other` does not see it.
@@ -402,7 +404,6 @@ The other nodes: an ack has only its four fields and a device id of at most 128 
 
 **Before the first deploy** (owner gradingscale2#108):
 
-- When `sortKey` and `sourceShareId` are part of the row format (gradingscale2#98, #106): check them by name. Until then a wrong type in them is accepted.
 - Decide whether a class tombstone must keep its name (gradingscale2#110, #113). Today both are accepted.
 - Run the rules on the test instance. S0 ran an earlier version there. No real instance has accepted this file yet (its size, the length of the expressions, the nested groups in the key pattern), and these were measured on the emulator only: `replace`, `beginsWith`, `%`, `getPriority()`, text lengths, the email clause with real tokens, and how long 500 rows take (about twice as long as before on the emulator).
 - On the real instance Felix first sets `/config/sync/pushEnabled` to `false`: a missing switch means "on".
