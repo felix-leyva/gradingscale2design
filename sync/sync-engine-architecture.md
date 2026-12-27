@@ -265,7 +265,7 @@ This is reversible. The collection prefix (`students~…`) also means that no ke
 
 ### 6.4 Rules sketch
 
-The file in use, with its tests, is `firebase/database.rules.json` in `gradingscale2`; the block below is the same JSON without `/shared`. S0 ran an earlier version on a real test instance (§11.2); everything added by gradingscale2#108 ran on the emulator only.
+The file in use, with its tests, is `firebase/database.rules.json` in `gradingscale2`; the block below is the same JSON without `/shared`. S0 ran an earlier version on a real test instance (§11.2); everything added by gradingscale2#108 was exercised on the emulator only; the test instance has the file since 2026-12-27 (see below).
 
 ```json
 {
@@ -402,13 +402,13 @@ The other nodes: an ack has only its four fields and a device id of at most 128 
 - The JSON inside `body`, and how many rows, devices or unknown fields an account stores.
 - `s` counts per collection, but `minWriteSchema` is one number for all. Before any `s` is raised above 1, either all collections rise together or the minimum becomes one per collection. Otherwise the gate also refuses up-to-date apps.
 
-**Before the first deploy** (owner gradingscale2#108):
+**Before the deploy to the real instance** (owner gradingscale2#108):
 
 - Decide whether a class tombstone must keep its name (gradingscale2#110, #113). Today both are accepted.
-- The test instance runs this rules file since 2026-12-27, with `/config/sync/pushEnabled` and `/config/sharing/enabled` set to `false`: the server accepts its size, the length of the expressions and the nested groups in the key pattern. Only signed-out requests were tried there (all refused). These were measured on the emulator only: `replace`, `beginsWith`, `%`, `getPriority()`, text lengths, the email clause with real tokens, and how long 500 rows take (about twice as long as before on the emulator).
+- The test instance runs the rules of `gradingscale2` as of 2026-12-27, with `/config/sync/pushEnabled` and `/config/sharing/enabled` set to `false`: the server accepts its size, the length of the expressions and the nested groups in the key pattern. Only signed-out requests were tried there (all refused). These were measured on the emulator only: `replace`, `beginsWith`, `%`, `getPriority()`, text lengths, the email clause with real tokens, and how long 500 rows take (about twice as long as before on the emulator).
 - On the real instance Felix first sets `/config/sync/pushEnabled` to `false`: a missing switch means "on".
 
-The points for `/shared` are closed (gradingscale2#126); what is left before its first deploy is in `sharing.md` §4.
+The points for `/shared` are closed (gradingscale2#126); what is left before the deploy to the real instance is in `sharing.md` §4.
 
 ### 6.5 The worker
 

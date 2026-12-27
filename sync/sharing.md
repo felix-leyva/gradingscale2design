@@ -258,11 +258,11 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 - Hand-over and stop sharing do not depend on it.
 - After a change of address the account may count as unconfirmed again, until the new one is confirmed. Items already in search stay there.
 
-**Before the first deploy:**
+**Before the deploy to the real instance:**
 
 - Felix sets `/config/sharing/enabled` to `false`. A missing switch means "on", so publishing would otherwise be open to every client the moment the rules are there.
 - The review script checks that the item is still the version it showed (`createdAt`): an id is free again after a full removal (gradingscale2#140).
-- A real instance has not run the rules of gradingscale2#126 yet; string lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
+- The test instance has these rules since 2026-12-27 with the switch off (architecture §6.4); only signed-out requests were tried there. String lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
 
 The list for `/accountState` and `/users` is in architecture §6.4 (owner gradingscale2#108).
 
