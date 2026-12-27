@@ -405,7 +405,7 @@ The other nodes: an ack has only its four fields and a device id of at most 128 
 **Before the first deploy** (owner gradingscale2#108):
 
 - Decide whether a class tombstone must keep its name (gradingscale2#110, #113). Today both are accepted.
-- Run the rules on the test instance. S0 ran an earlier version there. No real instance has accepted this file yet (its size, the length of the expressions, the nested groups in the key pattern), and these were measured on the emulator only: `replace`, `beginsWith`, `%`, `getPriority()`, text lengths, the email clause with real tokens, and how long 500 rows take (about twice as long as before on the emulator).
+- The test instance runs this rules file since 2026-12-27, with `/config/sync/pushEnabled` and `/config/sharing/enabled` set to `false`: the server accepts its size, the length of the expressions and the nested groups in the key pattern. Only signed-out requests were tried there (all refused). These were measured on the emulator only: `replace`, `beginsWith`, `%`, `getPriority()`, text lengths, the email clause with real tokens, and how long 500 rows take (about twice as long as before on the emulator).
 - On the real instance Felix first sets `/config/sync/pushEnabled` to `false`: a missing switch means "on".
 
 The points for `/shared` are closed (gradingscale2#126); what is left before its first deploy is in `sharing.md` §4.

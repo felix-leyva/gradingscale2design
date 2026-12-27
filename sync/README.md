@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-27 with the sort key and share id in the rules for the teacher's data (gradingscale2#108).
+> Last updated 2026-12-27 with the rules deployed to the test instance (gradingscale2#108).
 
 ## What this is about
 
