@@ -1,6 +1,6 @@
 # UX of accounts, sync and sharing
 
-> Status: v1.0, 2026-12-26; text on account shares updated 2026-12-27 (`sharing.md` Q-S7). "Sync · v1" and v2 screens 01 to 43 are approved (Felix). "Export my data" (v2 44 to 56 and its links) is proposed.
+> Status: v1.0, 2026-12-26; text on account shares updated 2026-12-27 (`sharing.md` Q-S7). "Sync · v1" and v2 screens 01 to 43 are approved (Felix). "Export my data" (v2 44 to 56 and its links) was approved on 2026-12-27.
 > Written against architecture v0.4. No tickets yet: they come after this review.
 
 **Apple sign-in is deferred** (Felix, 2026-12-27; [README](README.md), "Decided"). Where a screen or a text here shows Apple, build it without Apple. The pictures stay as they are.
@@ -10,7 +10,7 @@
 | Canvas | Holds | Status |
 |---|---|---|
 | [Grading Rubric – Phone & Desktop, page "Sync · v1"](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) | 18 screens: sign-in, first sync, status, offline, expired sign-in, sign-out | **Approved without changes** (Felix, 2026-12-26) |
-| [GradingScale – Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) | 56 screens: what v1 does not cover, and new versions of v1 screens 02, 06 and 13 | **Approved** (Felix, 2026-12-26); the export screens are proposed |
+| [GradingScale – Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) | 56 screens: what v1 does not cover, and new versions of v1 screens 02, 06 and 13 | **Approved** (Felix, 2026-12-26; the export screens 2026-12-27) |
 
 Pictures of every screen are in [`screens/`](screens/), so tickets can link to one. If a picture and its canvas differ, the canvas is newer. **Where a v2 screen replaces a v1 screen, v2 counts.**
 
@@ -118,11 +118,11 @@ None of this is in the app's code yet.
 
 "options" is [`sync-options.md`](sync-options.md), "architecture" is [`sync-engine-architecture.md`](sync-engine-architecture.md), "sharing" is [`sharing.md`](sharing.md).
 
-## Export my data (proposed, Felix has not seen it yet)
+## Export my data (approved by Felix, 2026-12-27)
 
 Ticket [gradingscale2#134](https://github.com/felix-leyva/gradingscale2/issues/134), architecture §15 point 5.
 
-- **Entry point:** the account button, signed in or not; export works offline. Signed out: "Export my data" on the sign-in sheet or panel. Signed in: a row in the account sheet. (v2 01, 06, 13 and 47 show it. The link on 01, 06 and 13 is proposed with the rest of this section.)
+- **Entry point:** the account button, signed in or not; export works offline. Signed out: "Export my data" on the sign-in sheet or panel. Signed in: a row in the account sheet. (v2 01, 06, 13 and 47 show it. The link on 01, 06 and 13 is part of this section.)
 - **What is exported:** grade scales, rubrics, classes, students, evaluations and grades from this device, as one JSON file; the grades also as one CSV file. Both are chosen by default; at least one must stay chosen, otherwise "Export" is disabled.
 - **CSV:** UTF-8 with a byte order mark, so that Excel reads umlauts; columns are for the ticket to define.
 - **Where the files go:** the platform's own dialog (Android file picker, iOS share sheet, desktop save dialog, browser download). Cancelling it returns to the form without an error.
