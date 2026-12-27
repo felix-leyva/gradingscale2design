@@ -149,7 +149,7 @@ Rules:
 - **Percentages are always in the file** for one evaluation and for a class, with no switch. The grade table keeps its "Include percentage" chip, which also applies to its file.
 - **Grade table by points**: the existing "Export Exam Table" dialog gets a file button. Its other options and buttons stay.
 - Each export is **one** CSV file (opens in Excel) or "Copy for Word / Docs".
-- Felix decided that classes will only be archived, not deleted (ticket [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269), not built yet). An archived class can still have evaluations, so its export stays.
+- Felix decided that classes will only be archived, not deleted (ticket [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269)). An archived class can still have evaluations, so its export stays.
 - **Later, not now:** a printable PDF or Word file with the rubric. Rubric export and import is left to sync.
 
 The pictures show the layout; colours, type and spacing are the app's (the desktop grade list behind E16 is a sketch, and E6 and E16 leave out the existing "Highest grade first" chip, which stays).

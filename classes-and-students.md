@@ -131,7 +131,7 @@ The × on the student's row removes the membership only. No confirmation: snackb
 | | Phone | Desktop |
 |---|---|---|
 | Classes | List of class cards (name, “6 students · 2 evaluations”, names preview), “All students”, “Archived (n)”; footer “New class” | Left navigation: classes (selected = tertiary container), All students, Archived; header “New class” |
-| Class | Header: name, counts, “Saved”, ⋮ (Copy to a new class, Archive, Delete). Class name field; Students card (initials avatar, “Also in …”, ×) with quick add; Evaluations card; footer “Add students” | Right pane: class name field, counts, buttons Copy to a new class / Archive / Delete (only if unused) / Add students; students table (Name, Also in, ×) with quick add; Evaluations card |
+| Class | Header: name, counts, “Saved”, ⋮ (Copy to a new class, Archive). Class name field; Students card (initials avatar, “Also in …”, ×) with quick add; Evaluations card; footer “Add students” | Right pane: class name field, counts, buttons Copy to a new class / Archive / Add students; students table (Name, Also in, ×) with quick add; Evaluations card |
 | Add students | Bottom sheet; segmented “Type or paste” / “Other classes” | Dialog with the same tabs; two columns (names + preview; class filter + list) |
 | New class | Bottom sheet; copy source = list | Dialog; copy source = dropdown |
 | All students | Search + list (name, classes) → student sheet | Search + table + student panel on the right |
