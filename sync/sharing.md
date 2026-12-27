@@ -48,6 +48,7 @@
   pending/{shareId}               the index entry plus type: shares waiting for review; not readable by
                                   clients (§4)
 /config/sharing                   { enabled, anonymousEnabled }: kill switches
+/banned/{uid}                     any value: this uid cannot publish; written by Felix only (§4)
 ```
 
 `{shareId}` is the 22-character code of §2. The rules accept the named fields only, with these limits:
@@ -121,7 +122,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
         "items": {
           "$id": {
             ".read": "auth != null",
-            ".write": "auth != null && ((!data.exists() && newData.exists() && !root.child('shared/v1/index/gradeScales/' + $id).exists() && !root.child('shared/v1/index/rubrics/' + $id).exists() && !root.child('shared/v1/pending/' + $id).exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && !newData.parent().parent().child('index/gradeScales/' + $id).exists() && !newData.parent().parent().child('index/rubrics/' + $id).exists() && !newData.parent().parent().child('pending/' + $id).exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
+            ".write": "auth != null && ((!data.exists() && newData.exists() && !root.child('shared/v1/index/gradeScales/' + $id).exists() && !root.child('shared/v1/index/rubrics/' + $id).exists() && !root.child('shared/v1/pending/' + $id).exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && !root.child('banned/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && !newData.parent().parent().child('index/gradeScales/' + $id).exists() && !newData.parent().parent().child('index/rubrics/' + $id).exists() && !newData.parent().parent().child('pending/' + $id).exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
             ".validate": "newData.getPriority() === null && $id.matches(/^[A-Za-z0-9_-]{22}$/) && newData.hasChildren(['type', 'meta', 'payload', 'v', 'createdAt', 'listed'])",
             "type": { ".validate": "newData.getPriority() === null && newData.val().matches(/^(gradeScales|rubrics)$/)" },
             "meta": {
@@ -231,6 +232,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 }
 ```
 
+- **Banned uids** (gradingscale2#139): `/banned/{uid}` stops that uid from creating an item, and with it any new entry. Stop sharing and reports stay. No client reads or writes the list; Felix sets it in the console. It is of little use against anonymous users, who get a new uid at will.
 - **Immutable:** an item can only be created or deleted (by its owner), never changed. "Replace my earlier share" publishes new and deletes old.
 - **Named fields only:** every node lists its fields, each with its own limit (§3), and `$other` refuses the rest. That also refuses `curated` from a client.
 - **No priorities:** every `.validate` refuses an RTDB priority. It is stored beside a value, in any size, and `$other` does not see it.
@@ -275,7 +277,7 @@ The list for `/accountState` and `/users` is in architecture §6.4 (owner gradin
 
 If the queue is flooded: publish through a Cloud Function (Blaze) that limits by address, and Firebase App Check (not yet checked whether it covers RTDB **REST** and the desktop app).
 
-**Store requirements.** Apple's guideline 1.2 requires apps with user-generated content to filter objectionable material, offer reporting with timely reaction, be able to block abusive users, and publish contact information. This applies to sharing with or without sign-in. (No App Store release is planned while the Apple Developer membership is deferred, Felix 2026-12-27. Google Play has its own policy for user content, so the list below stays.) Needed before release: a basic word filter at publish, "Report", a `banned/{uid}` list in the rules (of little use against anonymous users), and a contact address in the app: **`<CONTACT_EMAIL, to be provided by Felix>`** (he thinks he already has one and will look it up; needed before sharing is released).
+**Store requirements.** Apple's guideline 1.2 requires apps with user-generated content to filter objectionable material, offer reporting with timely reaction, be able to block abusive users, and publish contact information. This applies to sharing with or without sign-in. (No App Store release is planned while the Apple Developer membership is deferred, Felix 2026-12-27. Google Play has its own policy for user content, so the list below stays.) Needed before release: a basic word filter at publish (gradingscale2#139: English, German and Spanish, in the app only, so it stops honest mistakes and not a hand-made request), "Report" (#131), a `banned/{uid}` list in the rules (of little use against anonymous users), and a contact address in the app: **`<CONTACT_EMAIL, to be provided by Felix>`** (he thinks he already has one and will look it up; needed before sharing is released).
 
 **Personal data.** A share holds no email; the owner uid is private. City, "Shared by" and descriptor texts are free text and can name people: the share form says that everything is public, and an anonymous user who lost the install needs the contact address to have an item removed.
 
