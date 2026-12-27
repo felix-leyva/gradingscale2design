@@ -166,6 +166,7 @@ The pictures show the layout; colours, type and spacing are the app's (the deskt
 | Only you can see them | Data is not encrypted for the teacher alone | removed |
 | (nothing about where the sign-in is stored) | Firebase Auth may store the email address in the US | said on the sign-in screen |
 | (desktop sign-in without a code) | The hand-off needs a code to compare (review M7) | v2 34 and 35 |
+| (sign-out, "remove from this phone") nothing about the weighted calculator | The calculator is not synced, so it does not come back | The sheet says so before the teacher confirms, and "remove" deletes it. "Keep a copy" stays preselected and keeps it (project coordinator, 2026-12-27; can still change before accounts ship) |
 
 ## 6. Differences with the other documents
 
