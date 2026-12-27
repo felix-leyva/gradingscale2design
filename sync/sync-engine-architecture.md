@@ -661,6 +661,8 @@ Sign-in per platform is described in `sync-options.md` §6 and §11. The engine 
 
 Tokens stay valid for up to an hour after the account is gone, and another device could recreate the data. Order:
 
+Apple sign-in is deferred (Felix, 2026-12-27): until it exists, the Apple parts of steps 1 and 4 are left out.
+
 1. Fresh sign-in. For Apple users, obtain what is needed to revoke the Apple token.
 2. Write `/accountState/{uid}/deleting`. From here on the rules refuse every write of every device. This step and the delete in step 3 need **no** confirmed email address: a mistyped address can never be confirmed, and the account must be deletable all the same.
 3. Ask whether to stop sharing the account's shared items (preselected: yes; they are public copies and can stay); if so, remove them. Then delete `/users/{uid}`. Items that stay can no longer be withdrawn in the app.
@@ -680,6 +682,8 @@ The page `/desktop-signin` gets these changes. S0 checked the way back: from an 
 - nginx uses `location ^~ /__/auth/`, otherwise its regex rules catch the scripts first.
 
 ### 13.5 More than one provider (M8)
+
+Apple sign-in is deferred (Felix, 2026-12-27); the same case remains between Google and email.
 
 Apple on the iPhone and Google on Android give two accounts and split the data without warning. Needed: handle `account-exists-with-different-credential` (sign in with the existing provider, then link), offer "Link another sign-in method" in settings, and always show the account's e-mail next to the sync status. How this looks is open (UX session).
 

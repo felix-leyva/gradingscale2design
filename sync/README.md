@@ -1,12 +1,12 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-27 with Q-S7 decided (an unconfirmed email address shares without review).
+> Last updated 2026-12-27: Apple sign-in deferred (Felix).
 
 ## What this is about
 
 GradingScale2 (Kotlin Multiplatform: Android, iOS, desktop JVM, web/wasmJs) gets:
-- **accounts** (Google, Apple, email);
+- **accounts** (Google, email; Apple deferred, see "Decided");
 - **automatic multi-device sync** that works **fully offline** and catches up later;
 - **public sharing** of grade scales and rubrics as copies.
 
@@ -30,7 +30,8 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 - **Backend:** Firebase Realtime Database through **REST** + **own sync engine** on the local database. Firebase Authentication. Blaze plan.
 - **EU:** user data, and the public catalogue, in a new RTDB instance in **`europe-west1`** in the same Firebase project. The old US instance is retired once the catalogue has been copied, but stays readable for a while for installed apps.
 - **Auth data in the US is acceptable**. It holds only the teacher account; pupil data never goes there. An EU-only stack, client-side encryption or a paid tier only if the app grows or schools require it.
-- **Providers:** Google, Apple, email. On desktop, Google and Apple go through the web app's sign-in page (`sync-options.md` §11, hardening in review M7).
+- **Providers:** Google and email (Felix, 2026-12-27; replaces "Google, Apple, email"). On desktop, Google goes through the web app's sign-in page (`sync-options.md` §11, hardening in review M7).
+- **Sign in with Apple is deferred** (Felix, 2026-12-27): it needs a paid Apple Developer membership, which Felix does not want for now. Without it the app cannot be published on the App Store either, so iOS stays unpublished; Android, web and desktop do not depend on it. What these documents say about Apple stays as the plan for later: skip it until Felix takes the membership.
 - **Engine:** Felix's "syncables" model with **merge on write** (variant B). The UI keeps reading the local tables reactively (SQLDelight `Flow`s). The server nudges via an SSE stream, the engine fetches the changes, and the DB notifies the UI. Polling is only a fallback (Felix, 2026-12-26): every 10 minutes as a safety net, and every 30 seconds in the foreground only where the stream does not work.
 - **Web storage** moves from `localStorage` to **persistent SQLite** (OPFS), the same SQLDelight code as the other platforms.
 - **Anonymous users are not a sync identity.** They read the public catalogue and can share publicly (Felix, 2026-12-26). Local data is adopted by the account that signs in.
