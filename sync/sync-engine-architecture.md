@@ -405,7 +405,7 @@ The other nodes: an ack has only its four fields and a device id of at most 128 
 **Before the deploy to the real instance** (owner gradingscale2#108):
 
 - Decide whether a class tombstone must keep its name (gradingscale2#110, #113). Today both are accepted.
-- The test instance runs the rules of `gradingscale2` as of 2026-12-27, with `/config/sync/pushEnabled` and `/config/sharing/enabled` set to `false` (`/shared` as it was before Q-S7, `sharing.md` §4): the server accepts its size, the length of the expressions and the nested groups in the key pattern. Only signed-out requests were tried there (all refused). These were measured on the emulator only: `replace`, `beginsWith`, `%`, `getPriority()`, text lengths, the email clause with real tokens, and how long 500 rows take (about twice as long as before on the emulator).
+- The test instance runs the rules of `gradingscale2` as of 2026-12-27, with `/config/sync/pushEnabled` and `/config/sharing/enabled` set to `false`: the server accepts its size, the length of the expressions and the nested groups in the key pattern. Only signed-out requests were tried there (all refused). These were measured on the emulator only: `replace`, `beginsWith`, `%`, `getPriority()`, text lengths, the email clause with real tokens, and how long 500 rows take (about twice as long as before on the emulator).
 - On the real instance Felix first sets `/config/sync/pushEnabled` to `false`: a missing switch means "on".
 
 The points for `/shared` are closed (gradingscale2#126); what is left before the deploy to the real instance is in `sharing.md` §4.

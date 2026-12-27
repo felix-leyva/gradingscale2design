@@ -261,7 +261,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 
 - Felix sets `/config/sharing/enabled` to `false`. A missing switch means "on", so publishing would otherwise be open to every client the moment the rules are there.
 - The review script checks that the item is still the version it showed (`createdAt`): an id is free again after a full removal (gradingscale2#140).
-- The test instance has these rules since 2026-12-27 with the switch off (architecture §6.4); only signed-out requests were tried there. That was before the Q-S7 change: until the next deploy, `/shared` there still holds an unconfirmed email address for review. String lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
+- The test instance has these rules since 2026-12-27 with the switch off (architecture §6.4); only signed-out requests were tried there. That includes the Q-S7 change (deployed again after gradingscale2#214). String lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
 
 The list for `/accountState` and `/users` is in architecture §6.4 (owner gradingscale2#108).
 
