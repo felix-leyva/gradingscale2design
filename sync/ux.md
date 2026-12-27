@@ -162,7 +162,7 @@ The pictures show the layout; colours, type and spacing are the app's (the deskt
 |---|---|---|
 | Sync continues also when you close the app | The engine runs only while the app is open | "within seconds while the app is open" |
 | Only you can see them | Data is not encrypted for the teacher alone | removed |
-| (nothing about where the sign-in is stored) | Firebase Auth may store name and email in the US | said on the sign-in screen |
+| (nothing about where the sign-in is stored) | Firebase Auth may store the email address in the US | said on the sign-in screen |
 | (desktop sign-in without a code) | The hand-off needs a code to compare (review M7) | v2 34 and 35 |
 
 ## 6. Differences with the other documents
