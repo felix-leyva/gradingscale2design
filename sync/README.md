@@ -19,7 +19,7 @@ Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: thi
 | 1 | [`sync-options.md`](sync-options.md) | Options compared, **decisions (§0.1)**, recommended architecture, auth per platform, rules sketch, risks, **§9 Facts the UX design needs**, research on desktop sign-in (§11) and web SQLite (§12) | canonical, 2026-12-25 |
 | 2 | [`sync-engine-architecture.md`](sync-engine-architecture.md) | The engine mechanism: syncables, lifecycle, worker, applier, deletes, local-only mode, migrations (§14), backups (§15), where each review finding went (§17). Current diagrams are at its end; the artifact https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt still shows v0.3 | draft v0.5, 2026-12-26: review incorporated, blocking questions decided (§12), spike S0 results (§11.2) |
 | 3 | [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) | Independent review: 6 blockers, 12 major findings, what to test in the spike, the proposed changes for v0.4 | **binding**: its blockers come before any ticket |
-| 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.4, 2026-12-26 |
+| 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.5, 2026-12-27 |
 | 5 | [`ux.md`](ux.md) | Screens for accounts, sync notices, sharing and import: both canvases, pictures, rules, source of each screen, what the machinery must add | v1.0, 2026-12-26: screens approved, except "Export my data" (proposed) |
 | – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
 
