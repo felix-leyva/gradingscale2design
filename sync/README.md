@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-27: Apple sign-in deferred; accounts keep only the email (Felix).
+> Last updated 2026-12-29: typed percentages and the note in an open rubric (Felix).
 
 ## What this is about
 
@@ -69,7 +69,7 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
 
 - From `sync-options.md` §10:
   - **Q3** sync opt-in and local-only forever?
-  - **Q4** quiet "changed on another device" note?
+  - **Q4** quiet "changed on another device" note? (Partly answered: it names only the changed part, see "Decided".)
   - **Q8** sync calculator data and preferences?
   - (Q1, Q2, Q5, Q6, Q7, Q9, Q10 are decided above.)
 - From `sync-engine-architecture.md` §16:
