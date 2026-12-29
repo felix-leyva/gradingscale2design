@@ -65,7 +65,7 @@ The processor passes the duties of this agreement on to the sub-processors throu
 
 ## 7. End
 
-When the agreement ends, or earlier on request, the controller chooses for the accounts of the annex: a copy of the synchronised data, its deletion, or both. Without a choice within 30 days after the end, the processor deletes it. The processor confirms the deletion on request. A teacher can also delete the account in the app at any time.
+When the agreement ends, the processor deletes the synchronised data of the accounts of the annex. If the controller asks within 30 days after the end for a copy, the processor first gives it that copy, over a secure channel and not by ordinary email, and then deletes the data. Without such a request, the processor deletes it when the 30 days are over. During the agreement the controller can ask for a copy or a deletion at any time. The processor confirms a deletion on request. A teacher can also delete the account in the app at any time.
 
 Deleted data leaves the backups after 30 days and error reports expire after 30 to 90 days. Data on a teacher's own devices is not affected. Other records that remain are listed in the privacy policy.
 
