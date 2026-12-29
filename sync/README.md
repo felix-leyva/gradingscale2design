@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-27: Apple sign-in deferred; accounts keep only the email (Felix).
+> Last updated 2026-12-29: typed percentages and the note in an open rubric (Felix).
 
 ## What this is about
 
@@ -42,6 +42,8 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 - **Classes are archived, never deleted** (Felix, 2026-12-27, [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269)). Pupil data is erased with “Delete student”. The exception above (a class comes back) can then hardly happen from the app; the engine keeps it as a safety net.
 - **Same rubric edited offline on two devices** (Felix, 2026-12-26): merged by part. If both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (architecture §7.3).
 - **Grades set aside after OK** (Felix, 2026-12-27, [gradingscale2#122](https://github.com/felix-leyva/gradingscale2/issues/122)): in “What sync changed”, OK only takes away the mark that something is new; the entry stays until the teacher deletes the grades ([`ux.md`](ux.md) §7). This changes one sentence of the approved screens v2 14, 36 and 39.
+- **Typed percentages and removed levels** (Felix, 2026-12-29, [gradingscale2#122](https://github.com/felix-leyva/gradingscale2/issues/122)): a grade typed as an exact percentage keeps counting when its level is gone; a grade given by choosing a level does not, until it is chosen again ([`ux.md`](ux.md) §7).
+- **Note in an open rubric** (Felix, 2026-12-29, gradingscale2#122): it names only the changed part and highlights no field, unlike the approved screen v1 08 ([`ux.md`](ux.md) §7).
 - **OS backups** (Felix, 2026-12-26): app data is excluded from Android and iOS backups now, before sync ships. Until accounts exist, a new phone starts empty. Ticket [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91).
 - **UI "Sync · v1"** (Felix, 2026-12-26): approved without changes.
 - **UI v2** (Felix, 2026-12-26): the text corrections and new screens in [`ux.md`](ux.md) are approved ("Export my data", added later, was withdrawn on 2026-12-27), including "Go back" as the default for another account's data and "stop sharing" ticked when deleting the account. The contact address in them is a placeholder; the real one is in `ux.md`, "Contact address".
@@ -67,7 +69,7 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
 
 - From `sync-options.md` §10:
   - **Q3** sync opt-in and local-only forever?
-  - **Q4** quiet "changed on another device" note?
+  - **Q4** quiet "changed on another device" note? (Partly answered: it names only the changed part, see "Decided".)
   - **Q8** sync calculator data and preferences?
   - (Q1, Q2, Q5, Q6, Q7, Q9, Q10 are decided above.)
 - From `sync-engine-architecture.md` §16:

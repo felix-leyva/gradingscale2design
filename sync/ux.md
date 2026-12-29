@@ -41,7 +41,7 @@ None of this is in the app's code yet.
 | 05 | [phone synced](screens/v1/05-phone-synced.png) | Badge on the account button | options §9 |
 | 06 | [phone account and sync offline sheet](screens/v1/06-phone-account-and-sync-offline-sheet.png) | Pending changes. The account sheet itself is replaced by v2 06 | options §9 |
 | 07 | [phone grading while offline](screens/v1/07-phone-grading-while-offline.png) | Grading is never blocked | options §9 |
-| 08 | [phone editing change from another device](screens/v1/08-phone-editing-change-from-another-device.png) | Quiet note while a rubric is open; v2 17 covers a real merge | architecture §7.3 |
+| 08 | [phone editing change from another device](screens/v1/08-phone-editing-change-from-another-device.png) | Quiet note while a rubric is open; v2 17 covers a real merge. It names only the changed part (section 7) | architecture §7.3 |
 | 09 | [phone sign in expired](screens/v1/09-phone-sign-in-expired.png) | Work continues, sign in again to sync | architecture §9, §13.1 |
 | 10 | [phone sign out sheet](screens/v1/10-phone-sign-out-sheet.png) | Keep (preselected) or remove the data; see “Differences” below | architecture §9 |
 | 11 | [desktop account panel synced](screens/v1/11-desktop-account-panel-synced.png) | Panel next to the navigation rail | options §9 |
@@ -81,7 +81,7 @@ None of this is in the app's code yet.
 | 15 | [phone grades set aside](screens/v2/15-phone-grades-set-aside.png) | Grades whose criterion was lost (`sync_parked`, `LOST_CRITERION`) | architecture §7.3, §7.4 |
 | 16 | [phone class comes back](screens/v2/16-phone-class-comes-back.png) | Class in use comes back (not needed to build: classes are only archived, gradingscale2#269) | architecture §7.2 |
 | 17 | [phone rubric combined while open](screens/v2/17-phone-rubric-combined-while-open.png) | Merge arrives while the rubric is open | architecture §5.3, §7.3 |
-| 18 | [phone a level no longer exists](screens/v2/18-phone-a-level-no-longer-exists.png) | Grade points to a level that was removed; not counted until chosen again | architecture §7.2 |
+| 18 | [phone a level no longer exists](screens/v2/18-phone-a-level-no-longer-exists.png) | Grade points to a level that was removed; not counted until chosen again. A typed percentage is different (section 7) | architecture §7.2 |
 | 19 | [phone update the app to keep syncing](screens/v2/19-phone-update-the-app-to-keep-syncing.png) | `minWriteSchema` / `minReadSchema`; local work continues | architecture §14 |
 
 ### Sharing and import
@@ -185,6 +185,8 @@ Also approved: "Also stop sharing" is ticked by default when the account is dele
   Notices find the device through the row's `by` field, which already holds the device id. If the name is missing, the text falls back to "on another device".
 - **A list of notices** that survives a restart and has a "seen" mark. `DISCARDED` syncables and `sync_parked` cover part of it; "class is back" and "rubric combined" have no row today.
 - **Grades set aside stay in the list after OK** (gradingscale2#122). OK, and "OK to all", only take away the mark that something is new, so these entries no longer count for the badge and the "things to look at" line (v2 13). The entry stays, quieter, until the teacher deletes the grades ("Delete these 2 grades…", v2 15), because no other screen shows them. This changes the approved screens v2 14, 36 and 39, which say "OK removes an entry; nothing else changes": the sentence needs this exception. Decided by Felix, 2026-12-27; the pictures stay as they are.
+- **A typed percentage keeps counting when its level is gone** (gradingscale2#122). A grade given as an exact percentage still counts and shows the level that percentage has in the new scale. Only a grade given by choosing a level stops counting until the teacher chooses again (v2 18). Decided by Felix, 2026-12-29.
+- **The quiet note names only the changed part** (gradingscale2#122): name, subject, levels, criteria or descriptors, for example "Updated from Windows: criteria", and highlights no field. This differs from the approved screen v1 08, which says "weights of Grammar" and colours the field; v2 17 already names only the part. Decided by Felix, 2026-12-29; the pictures stay as they are.
 - **Grades whose level went away have their own entry** (gradingscale2#310). When a change from another device takes levels away from a rubric and stored grades are left without one, the list says: "The levels of “Oral” were changed on Windows" / "3 grades have no level any more. Choose them again in grading." Its only action is "OK". It goes by itself once no such grade is left, and it shares a line with "rubric combined" for the same rubric. The approved screens do not draw it; it follows v2 14. Wording chosen by the project coordinator, 2026-12-29: it is **provisional**, Felix has not confirmed it, and it is easy to change.
 - **Account deletion asks whether to stop sharing** (architecture §13.3). The screen preselects yes, because items left online cannot be removed in the app afterwards.
 - **Confirmed email** as a condition to start sync (decided, section 8).
