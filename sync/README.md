@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-29: typed percentages and the note in an open rubric (Felix).
+> Last updated 2026-12-29: minimum age, pupil-data terms and location before accounts (Felix).
 
 ## What this is about
 
@@ -22,7 +22,7 @@ Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: thi
 | 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.7, 2026-12-27 |
 | 5 | [`ux.md`](ux.md) | Screens for accounts, sync notices, sharing and import: both canvases, pictures, rules, source of each screen, what the machinery must add | v1.0, 2026-12-26: screens approved; "Export my data" withdrawn and a narrower export approved on 2026-12-27 |
 | 6 | [`sharing-moderation.md`](sharing-moderation.md) | Sharing rules to accept, reporting and blocking people (Google Play, gradingscale2#298), with screens | **approved** by Felix, 2026-12-29: see "Decided" |
-| 7 | [`account-release-privacy.md`](account-release-privacy.md) | What the privacy side needs before accounts are released: deletion web page, policy additions, Data safety answers, test account (gradingscale2#135) | **draft**, 2026-12-29: Felix has not signed it off |
+| 7 | [`account-release-privacy.md`](account-release-privacy.md) | What the privacy side needs before accounts are released: deletion web page, policy additions, Data safety answers, test account (gradingscale2#135) | **draft**, 2026-12-29: age, pupil-data terms and location decided (see "Decided"); the rest not signed off |
 | – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
 
 The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) (approved) and [Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) (approved). [`ux.md`](ux.md) says which screen counts where they overlap.
@@ -56,6 +56,9 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 - **Sharing, author (Q-S1)** (Felix, 2026-12-26): shown only if the teacher fills in "Shared by".
 - **Sharing, unconfirmed email (Q-S7)** (Felix, 2026-12-27): what an email account with an unconfirmed address shares appears in search at once, without review. Sync still waits for the confirmed address.
 - **Sharing, rules and blocking** (Felix, 2026-12-29, [gradingscale2#298](https://github.com/felix-leyva/gradingscale2/issues/298), [`sharing-moderation.md`](sharing-moderation.md)): the rules are accepted before shared items are opened or shared, with the text in §3; every share carries a random code per sharer, so that a person can be reported and blocked, although this links that person's shares; Felix looks at reports by hand twice a week.
+- **Minimum age** (Felix, 2026-12-29, [gradingscale2#135](https://github.com/felix-leyva/gradingscale2/issues/135)): an account needs 18 years, and so does sharing, also without an account. The app itself stays 13+ and works without an account ([`account-release-privacy.md`](account-release-privacy.md) §7).
+- **Pupil data** (Felix, 2026-12-29, gradingscale2#135): before accounts are released there are data processing terms that a school can sign and a short risk note; no paid assessment by a consultant (§7 there).
+- **Approximate location in crash reports** (Felix, 2026-12-29): Sentry keeps storing it, the privacy policy says so, and it stays in the Data safety form.
 
 ## Current state and the next steps (in this order)
 
@@ -83,7 +86,6 @@ The design is **not ready for implementation tickets yet** (review verdict). Ord
   - **Web, no storage** (§6): where the browser cannot store data (for example a Firefox private window), show a message and stop? Recommended: yes.
 - From the review:
   - Provider linking UX (M8).
-  - DPIA for minors' data.
 - **Device names** (gradingscale2#119): the model or system only (current default, `ux.md` §7), or may the teacher name a device?
 - From `sharing.md` §10:
   - **Q-S2** link-only shares?
