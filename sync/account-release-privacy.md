@@ -114,7 +114,7 @@ Not legal advice. A short check by a lawyer or data protection adviser before th
 
 ### Minimum age for an account
 
-The app stays 13+ and works without an account. Germany's age of consent for online services (16, art. 8 GDPR) applies to consent; an account rests on a contract, and a minor needs a parent's permission for any contract that is not purely to their advantage (§107 BGB, [summary](https://www.evz.de/en/internet-shopping/contracts-minors), read 2026-12-29). Accepting sharing rules can create duties.
+The app stays 13+ and works without an account. Germany's age of consent for online services (16, art. 8 GDPR) applies to consent; an account rests on a contract, and a minor needs a parent's permission for any contract that is not purely to their advantage (§107 BGB, [summary](https://www.evz.de/en/internet-shopping/contracts-minors), read 2026-12-29).
 
 | Option | For | Against |
 |---|---|---|
@@ -124,14 +124,22 @@ The app stays 13+ and works without an account. Germany's age of consent for onl
 
 With any option: one sentence on the sign-in screen and in the policy, no birth date asked.
 
+**Sharing is a separate question.** It works without an account, so the account age does not cover it: a 13-year-old could accept the sharing rules and publish (an anonymous share still waits for Felix's review). Recommendation: the same age sentence in the sharing rules. Felix approved those rules as written, so this needs his yes.
+
 ### Assessment and terms for pupil data
 
-The teacher or the school is the controller of pupil data and Felix processes it for them (sync-options.md, R5). The duty to do a data protection impact assessment is the controller's (art. 35); the processor helps (art. 28(3)(f)). The processor needs a written agreement with each controller (art. 28(3)) and a record of processing (art. 30(2)). Rules for schools come on top: in North Rhine-Westphalia a teacher needs the school head's written approval before storing pupil data on a private device, and cloud services need a processing agreement ([state media advice](https://www.medienberatung.schulministerium.nrw.de/de/themen/datenschutz_1/anwendung/fragen_zur_dienstlichen_verarbeitung_personenbezogener_daten_auf_privaten_endgeraeten.html), read 2026-12-29). Other states were not checked.
+**Who is responsible.** For a teacher employed at a school, the school is normally the controller of pupil data (in North Rhine-Westphalia, the school head); a self-employed teacher is the controller themselves. Felix processes the data for them (sync-options.md, R5).
+
+**What Felix needs as processor.** An agreement with each controller (art. 28(3); electronic form is enough, art. 28(9)) that also authorises Google as sub-processor and passes the duties on to it (art. 28(2) and (4)); security measures (art. 32); a record of processing (art. 30(2)). The impact assessment for pupil data is the controller's duty (art. 35) and the processor helps (art. 28(3)(f)). The free Gmail has no processing agreement (§2 point 8): tell users to send no pupil data there, or move the mailbox.
+
+**What Felix needs as controller**, for accounts, sharing and reports, and for students who sync their own grades: a record (art. 30(1)) and a short written check of whether art. 35 applies to him.
+
+**Rules for schools come on top.** In North Rhine-Westphalia a teacher needs the school head's written approval before storing pupil data on a private device, and cloud services need a processing agreement ([state media advice](https://www.medienberatung.schulministerium.nrw.de/de/themen/datenschutz_1/anwendung/fragen_zur_dienstlichen_verarbeitung_personenbezogener_daten_auf_privaten_endgeraeten.html), read 2026-12-29). Other states were not checked. Some schools will refuse a Google-hosted service whatever the terms say (R5).
 
 | Option | For | Against |
 |---|---|---|
-| **A. Processing terms plus a short risk note (recommended)** | covers art. 28; gives a school something to approve | a text to write and check; a step before the first sync (a UI ticket) |
+| **A. Processing terms plus a short risk note (recommended)** | meets art. 28 once the school has agreed; gives it something to approve | a text to write and check; a step before the first sync (a UI ticket) |
 | B. Only tell teachers that they need their school's approval | no work | the agreement of art. 28 is still missing |
 | C. A formal assessment by a consultant before the release | strongest | costs money and time |
 
-For A: the risk note says what is stored, where, for how long, who can read it and how it is deleted. A teacher who accepts terms in the app may not be able to bind the school, so the same terms should also be a document that a school can sign.
+For A, the main part is a document that a school can sign; acceptance in the app covers self-employed teachers and, alone, probably does not bind a school. The risk note says what is stored, where, for how long, who can read it and how it is deleted.
