@@ -24,9 +24,9 @@ A share shows at most an optional "Shared by" text, and the owner's uid is priva
 
 - A random 22-character code per identity (anonymous or account), stored with every share as `meta.by` and repeated in its `pending` and `index` entries, which the rules require to equal the item's. It is not the uid and holds no name or email.
 - **The price:** one person's shares can be seen to belong together. If a teacher fills in "Shared by" on only one of them, any reader learns who shared the others, past and future. This weakens "the author is shown only if filled in" (Q-S1), so it is question 1, and the sharing rules say it.
-- Nobody else can use the code. `publishers/{uid} = code` is read and written only by that uid, and the rules accept it only together with `publisherUids/{code} = uid`. That node is created once, can only be changed by its uid to `"retired"` (below), and is read by Felix only, through the script. An item is accepted only with the writer's own code. Without this, someone could publish rubbish under another teacher's code and get that teacher blocked.
+- Nobody else can use the code. `publishers/{uid} = code` is read and written only by that uid, and the rules accept it only together with `publisherUids/{code} = uid`. It is created once: it can be deleted, and the code retired, only after the deletion marker and only together in one request, so an account cannot swap its code to shed blocks. That node is created once, can only be changed by its uid to `"retired"` (below), and is read by Felix only, through the script. An item is accepted only with the writer's own code. Without this, someone could publish rubbish under another teacher's code and get that teacher blocked.
 - **Signing in does not move the code.** Anonymous shares handed over to an account keep their code; the account gets its own at its first publish. The device keeps its anonymous code.
-- **Deleting the account** (after the deletion marker, before the login is removed, safe to repeat): `publishers/{uid}` and `terms/{uid}` go. `publisherUids/{code}` is set to `"retired"`, which nobody can claim or change, so items left online cannot be imitated. Reports stay, as today.
+- **Deleting the account** (after the deletion marker, before the login is removed, safe to repeat): in one request `publishers/{uid}` and `terms/{uid}` go and `publisherUids/{code}` is set to `"retired"`, which nobody can claim or change, so items left online cannot be imitated. Reports stay, as today.
 - Official catalogue entries are published by us and have neither report nor block.
 
 The real EU database still refuses everything, so no share exists there (check again before deploying). Every item can carry the code from the first day and nothing is migrated. **This is why it must be built before sharing is released.**
@@ -50,7 +50,7 @@ Options left out:
 
 The share form keeps everything it has today (the note about students, the "not signed in" card, the contact line) and adds "By sharing you accept the sharing rules" with a link (02, 12). The rules can be read at any time from Import, then with "Close" only.
 
-**Server.** The publish request also writes `terms/{uid} = { v, at }`. The current version is in `/config/sharing`, which the app already reads before publishing; the rules accept an item only with that version. An app that does not know the version says "Update the app to share" and publishes nothing.
+**Server.** The publish request also writes `terms/{uid} = { v, at }`. The current version is in `/config/sharing`, which the app already reads before publishing; the rules accept an item only with that version. An app that does not know the version says "Update the app to share" and publishes nothing; browsing goes on with the rules it knows.
 
 **Text** (in the app, translated to German and Spanish; short enough that no web page is needed, and apart from the privacy policy, as Google asks):
 
@@ -68,7 +68,7 @@ The share form keeps everything it has today (the note about students, the "not 
 On a shared item's preview, the flag (phone) or "Report or block" (desktop) opens four actions (03, 13): report the item, hide it, report the person, block the person. A person without "Shared by" shows as "No name given".
 
 - **Report this rubric / grade scale:** the existing sheet (v2 31), unchanged.
-- **Report this person** (04, 14): the same three reasons in the same order, names of people first. Stored as `personReports/{shareId}/{reporterUid} = { by, reason, at }`. The rules require that the item exists, `by` equals its code, `at` is the server time and `reason` is at most 500 characters. As with item reports, one per reporter and item. The code is stored in the report, so it survives the removal of the item.
+- **Report this person** (04, 14): the same three reasons in the same order, names of people first. Stored as `personReports/{shareId}/{reporterUid} = { by, reason, at }`. The rules require that the item exists, `by` equals its code, `at` is the server time and `reason` is at most 500 characters. As with item reports, one per reporter and item. The code is stored in the report, so it survives when the owner stops sharing the item; only Felix's takedown or "dismiss" removes it.
 
 A report needs no account. The person reported is not told.
 
@@ -84,9 +84,9 @@ A report needs no account. The person reported is not told.
 ## 6. Moderation
 
 - `review.mjs approve` copies `by` into the search entry (it builds the entry from a fixed field list today).
-- `review.mjs reports` also walks reports about people. For a code it shows the items found in `index`, `pending` and the unlisted walk, and can take them all down.
-- A new `ban` command bans both the current `owners/{id}` of those items and the uid behind the code: after a hand-over they differ. `owners` can hold any text, as the script's README warns.
-- A handled report is removed with its item, or by "dismiss". A skipped one stays listed.
+- `review.mjs reports` also walks reports about people. For a code it shows the items found in `index`, `pending` and the unlisted walk, and can take them all down. It also lists person reports whose item is gone.
+- A new `ban` command bans both the current `owners/{id}` of those items and the uid behind the code: after a hand-over they differ. `owners` can hold any text, as the script's README warns. If the owner has already removed every item, only the uid behind the code can be banned.
+- A handled report is removed by the takedown or by "dismiss". A skipped one stays listed.
 - **Noticing reports:** they reach nobody by themselves. Felix runs `review.mjs list` twice a week, with a calendar reminder. A daily automatic check is possible, but the script's key opens the **whole** project, including synced data under `/users`, and would have to stay readable unattended.
 - The app promises no response time.
 
