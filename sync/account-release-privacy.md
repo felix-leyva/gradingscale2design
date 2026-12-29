@@ -23,8 +23,8 @@ Version 2.0 has no accounts. This is what has to be true before a version with a
 | 5 | The policy link in the accounts release | agent | not built. The only link is on the old import screen, which a release with sharing does not show: the new import screen needs one, and so does "What is stored" on the sign-in screen |
 | 6 | A way to carry out a deletion asked by email | agent writes, Felix runs | missing. Deleting the user in the Firebase console would leave the data, the sharer code, the accepted rules and the shares. It needs a script that follows the order of the app: marker, shares and code, data, login |
 | 7 | Reports about items that are gone | agent | when a sharer stops sharing, the reports about the item stay, and the review script never removes them |
-| 8 | Assessment for pupil data (DPIA) and data processing terms | Felix, with advice if needed | not drafted. Google's Firebase terms cover Auth and the database; the free Gmail that receives requests has no processing agreement |
-| 9 | Minimum age for an account | Felix, legal advice | open. The app is 13+. The account rests on a contract (art. 6(1)(b) GDPR), so the question is from which age a teacher or student may enter into it |
+| 8 | Assessment for pupil data (DPIA) and data processing terms | Felix, with advice if needed | not drafted; options and a recommendation in §7. Google's Firebase terms cover Auth and the database; the free Gmail that receives requests has no processing agreement |
+| 9 | Minimum age for an account | Felix, legal advice | open; recommendation in §7. The app is 13+. The account rests on a contract (art. 6(1)(b) GDPR), so the question is from which age a teacher or student may enter into it |
 | 10 | EU Digital Services Act duties for hosted content | agent checks, Felix decides | not checked yet (sharing-moderation §8) |
 | 11 | How installed apps learn of the change | Felix | proposal: the release notes and the new date of the policy; no popup, because an account is optional |
 
@@ -52,7 +52,7 @@ Proposed address: `https://gradingscale2.web.app/delete-account.html`, a static 
 > - your retired sharer code, a random text that nobody can use again;
 > - items that you chose to keep shared, stored with your account ID and sharer code, until you ask us to remove them;
 > - if we have stopped your account from publishing, that block;
-> - what is stored under the anonymous ID of an installation rather than under your account: items shared without an account, reports that you sent, and the record that the sharing rules were accepted. Write to us to have it removed.
+> - what is stored under the anonymous ID of an installation rather than under your account: items shared without an account, reports that you sent, and the record that the sharing rules were accepted. To have it removed, write to us and say which item you shared or reported, and roughly when.
 >
 > Data on your own devices stays until you delete it there.
 >
@@ -74,7 +74,7 @@ This sentence goes, or changes, if Sentry is set to store no location and a new 
 >
 > You can report a person as well as an item. We store the item, the reason, the time, the code of the reported person and the anonymous ID of your installation. What you hide or block is stored only on your device.
 
-**With accounts** — in "Deleting your account", add to the records that remain: "your retired sharer code; the items you keep shared, with your account ID and code; reports sent from your installation, stored under its anonymous ID; and, if we stopped your account from publishing, that block." The sentence "Reports are removed when we take the item down" stays true; reports about an item that its sharer withdrew need point 7 of §2.
+**With accounts** — in "Deleting your account", add to the records that remain: "your retired sharer code; the items you keep shared, with your account ID and code; reports sent from your installation and the record that it accepted the sharing rules, stored under its anonymous ID; and, if we stopped your account from publishing, that block." Where the policy says to choose "Delete account", use the app's label "Delete account and online copy…". The sentence "Reports are removed when we take the item down" stays true; reports about an item that its sharer withdrew need point 7 of §2.
 
 ## 5. Data safety form for the accounts release
 
@@ -107,3 +107,39 @@ In Play Console, "App content" > "App access". Felix:
 3. Enters address and password in Play Console, with the note that Google sign-in is not needed.
 
 The password is kept only in Play Console and in Felix's password manager, never in a repository.
+
+## 7. Minimum age and pupil data: recommendation
+
+Not legal advice. A short check by a lawyer or data protection adviser before the accounts release is worth it.
+
+### Minimum age for an account
+
+The app stays 13+ and works without an account. Germany's age of consent for online services (16, art. 8 GDPR) applies to consent; an account rests on a contract, and a minor needs a parent's permission for any contract that is not purely to their advantage (§107 BGB, [summary](https://www.evz.de/en/internet-shopping/contracts-minors), read 2026-12-29).
+
+| Option | For | Against |
+|---|---|---|
+| **A. 18 or older (recommended)** | no parental permission to think about; accounts serve teachers | students under 18 cannot sync their own grades |
+| B. 16 or older, under 18 with a parent's permission | older students can sync | the permission cannot be checked |
+| C. 13 or older with a parent's permission | same age as the app | most legal exposure |
+
+With any option: one sentence on the sign-in screen and in the policy, no birth date asked.
+
+**Sharing is a separate question.** It works without an account, so the account age does not cover it: a 13-year-old could accept the sharing rules and publish (an anonymous share still waits for Felix's review). Recommendation: the same age sentence in the sharing rules. Felix approved those rules as written, so this needs his yes.
+
+### Assessment and terms for pupil data
+
+**Who is responsible.** For a teacher employed at a school, the school is normally the controller of pupil data (in North Rhine-Westphalia, the school head); a self-employed teacher is the controller themselves. Felix processes the data for them (sync-options.md, R5).
+
+**What Felix needs as processor.** An agreement with each controller (art. 28(3); electronic form is enough, art. 28(9)) that also authorises Google as sub-processor and passes the duties on to it (art. 28(2) and (4)); security measures (art. 32); a record of processing (art. 30(2)). The impact assessment for pupil data is the controller's duty (art. 35) and the processor helps (art. 28(3)(f)). The free Gmail has no processing agreement (§2 point 8): tell users to send no pupil data there, or move the mailbox.
+
+**What Felix needs as controller**, for accounts, sharing and reports, and for students who sync their own grades: a record (art. 30(1)) and a short written check of whether art. 35 applies to him.
+
+**Rules for schools come on top.** In North Rhine-Westphalia a teacher needs the school head's written approval before storing pupil data on a private device, and cloud services need a processing agreement ([state media advice](https://www.medienberatung.schulministerium.nrw.de/de/themen/datenschutz_1/anwendung/fragen_zur_dienstlichen_verarbeitung_personenbezogener_daten_auf_privaten_endgeraeten.html), read 2026-12-29). Other states were not checked. Some schools will refuse a Google-hosted service whatever the terms say (R5).
+
+| Option | For | Against |
+|---|---|---|
+| **A. Processing terms plus a short risk note (recommended)** | meets art. 28 once the school has agreed; gives it something to approve | a text to write and check; a step before the first sync (a UI ticket) |
+| B. Only tell teachers that they need their school's approval | no work | the agreement of art. 28 is still missing |
+| C. A formal assessment by a consultant before the release | strongest | costs money and time |
+
+For A, the main part is a document that a school can sign; acceptance in the app covers self-employed teachers and, alone, probably does not bind a school. The risk note says what is stored, where, for how long, who can read it and how it is deleted.
