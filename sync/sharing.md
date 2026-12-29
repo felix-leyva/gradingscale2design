@@ -30,7 +30,8 @@
     type: "gradeScales" | "rubrics"
     meta:    { country: "DE",        // ISO 3166-1 alpha-2, required
                city?: "München", name: "...", subject?: "...", sharedBy?: "...",
-               language: "de", gradeCount | criteriaCount, levelCount }
+               language: "de", gradeCount | criteriaCount, levelCount,
+               by: "<sharer code>" }  // also in index and pending (gradingscale2#298)
     payload: "<JSON>",                        // one string, so rules can limit its length: the sync codec's field names,
                                              // nested as one aggregate; gradeScale embedded for rubrics, gradeScaleShareId?
     v: 1                                     // payload schema version (same gate idea as architecture §14)
@@ -45,9 +46,13 @@
   byOwner/{uid}/{shareId}         { type, name, country, city?, createdAt }: the owner's list "My shared items";
                                   readable only by that uid
   rate/{uid}                      { at, id }: rate limit
+  publishers/{uid}: code          the sharer code of this uid; readable only by that uid
+  publisherUids/{code}: uid       or "retired" after the account was deleted; not readable by clients
+  terms/{uid}                     { v, at }: the version of the sharing rules this uid accepted
+  personReports/{shareId}/{uid}   { by, reason, at }: a report about the person behind an item
   pending/{shareId}               the index entry plus type: shares waiting for review; not readable by
                                   clients (§4)
-/config/sharing                   { enabled, anonymousEnabled }: kill switches
+/config/sharing                   { enabled, anonymousEnabled }: kill switches; termsVersion: see §4
 /banned/{uid}                     any value: this uid cannot publish; written by Felix only (§4)
 ```
 
@@ -91,7 +96,7 @@ rubrics:     { "rubricId", "rubric": <the synced rubric body>, "gradeScale": <as
   - Or move search to a real index (Algolia or Typesense) without touching `items`.
 
 **Publish.**
-- One multi-path `PATCH` on `/shared/v1` (atomic): `items/{id}`, `index/{type}/{id}` (signed in) or `pending/{id}` (anonymous), `owners/{id}`, `byOwner/{uid}/{id}` and `rate/{uid}`. `{type}` is `gradeScales` or `rubrics`.
+- One multi-path `PATCH` on `/shared/v1` (atomic): `items/{id}`, `index/{type}/{id}` (signed in) or `pending/{id}` (anonymous), `owners/{id}`, `byOwner/{uid}/{id}`, `rate/{uid}`, `terms/{uid}` and, at the first publish, `publishers/{uid}` with `publisherUids/{code}`. `{type}` is `gradeScales` or `rubrics`.
 - `index` or `pending` and `byOwner` are built from the same `meta` as the item. The rules refuse an entry that says something else, or leaves out a city or subject the item has.
 - The rules of §4 passed spike S0 after one change on `items` (§4). The emulator ran them as they are; the real test instance ran a part, before that change (architecture §11.2).
 
@@ -109,7 +114,7 @@ rubrics:     { "rubricId", "rubric": <the synced rubric body>, "gradeScale": <as
 
 ## 4. Security rules sketch
 
-These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2). Everything added since then ran on the emulator only: the two clauses on deleting and creating `items` (review of S0), and the field rules, the comparison of entries, the item a report needs and the guard on `owners` (gradingscale2#126), and the ban clause (gradingscale2#139).
+These rules are the `/shared` part of `firebase/database.rules.json` in `gradingscale2`, tested there against the emulator. S0 (2026-12-26) also ran a part of the cases on a real test instance (architecture §11.2). Everything added since then ran on the emulator only: the two clauses on deleting and creating `items` (review of S0), and the field rules, the comparison of entries, the item a report needs and the guard on `owners` (gradingscale2#126), the ban clause (gradingscale2#139), and the sharer code, the accepted rules and person reports (gradingscale2#298).
 
 ```json
 {
@@ -122,13 +127,14 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
         "items": {
           "$id": {
             ".read": "auth != null",
-            ".write": "auth != null && ((!data.exists() && newData.exists() && !root.child('shared/v1/index/gradeScales/' + $id).exists() && !root.child('shared/v1/index/rubrics/' + $id).exists() && !root.child('shared/v1/pending/' + $id).exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && !root.child('banned/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && !newData.parent().parent().child('index/gradeScales/' + $id).exists() && !newData.parent().parent().child('index/rubrics/' + $id).exists() && !newData.parent().parent().child('pending/' + $id).exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
+            ".write": "auth != null && ((!data.exists() && newData.exists() && !root.child('shared/v1/index/gradeScales/' + $id).exists() && !root.child('shared/v1/index/rubrics/' + $id).exists() && !root.child('shared/v1/pending/' + $id).exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && !root.child('banned/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid && newData.child('meta/by').val() === newData.parent().parent().child('publishers/' + auth.uid).val() && newData.parent().parent().child('terms/' + auth.uid + '/v').val() === (root.child('config/sharing/termsVersion').exists() ? root.child('config/sharing/termsVersion').val() : 1)) || (data.exists() && !newData.exists() && !newData.parent().parent().child('index/gradeScales/' + $id).exists() && !newData.parent().parent().child('index/rubrics/' + $id).exists() && !newData.parent().parent().child('pending/' + $id).exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
             ".validate": "newData.getPriority() === null && $id.matches(/^[A-Za-z0-9_-]{22}$/) && newData.hasChildren(['type', 'meta', 'payload', 'v', 'createdAt', 'listed'])",
             "type": { ".validate": "newData.getPriority() === null && newData.val().matches(/^(gradeScales|rubrics)$/)" },
             "meta": {
-              ".validate": "newData.getPriority() === null && newData.hasChildren(['country', 'name'])",
+              ".validate": "newData.getPriority() === null && newData.hasChildren(['country', 'name', 'by'])",
               "country": { ".validate": "newData.getPriority() === null && newData.val().matches(/^[A-Z]{2}$/)" },
               "name": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120" },
+              "by": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{22}$/)" },
               "city": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 80" },
               "subject": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 80" },
               "sharedBy": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 80" },
@@ -151,9 +157,10 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
             ".indexOn": ["country"],
             "$id": {
               ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.parent().parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().parent().child('items/' + $id + '/type').val() === $type))",
-              ".validate": "newData.getPriority() === null && newData.hasChildren(['country', 'name', 'createdAt']) && newData.child('city').val() === newData.parent().parent().parent().child('items/' + $id + '/meta/city').val() && newData.child('subject').val() === newData.parent().parent().parent().child('items/' + $id + '/meta/subject').val()",
+              ".validate": "newData.getPriority() === null && newData.hasChildren(['country', 'name', 'by', 'createdAt']) && newData.child('city').val() === newData.parent().parent().parent().child('items/' + $id + '/meta/city').val() && newData.child('subject').val() === newData.parent().parent().parent().child('items/' + $id + '/meta/subject').val()",
               "country": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/meta/country').val()" },
               "name": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/meta/name').val()" },
+              "by": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().parent().child('items/' + $id + '/meta/by').val()" },
               "city": { ".validate": "newData.getPriority() === null && newData.isString()" },
               "subject": { ".validate": "newData.getPriority() === null && newData.isString()" },
               "nameKey": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120" },
@@ -169,10 +176,11 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
         "pending": {
           "$id": {
             ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && newData.parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().child('items/' + $id + '/type').val() === newData.child('type').val()))",
-            ".validate": "newData.getPriority() === null && newData.hasChildren(['type', 'country', 'name', 'createdAt']) && newData.child('city').val() === newData.parent().parent().child('items/' + $id + '/meta/city').val() && newData.child('subject').val() === newData.parent().parent().child('items/' + $id + '/meta/subject').val()",
+            ".validate": "newData.getPriority() === null && newData.hasChildren(['type', 'country', 'name', 'by', 'createdAt']) && newData.child('city').val() === newData.parent().parent().child('items/' + $id + '/meta/city').val() && newData.child('subject').val() === newData.parent().parent().child('items/' + $id + '/meta/subject').val()",
             "type": { ".validate": "newData.getPriority() === null && newData.isString()" },
             "country": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().child('items/' + $id + '/meta/country').val()" },
             "name": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().child('items/' + $id + '/meta/name').val()" },
+            "by": { ".validate": "newData.getPriority() === null && newData.val() === newData.parent().parent().parent().child('items/' + $id + '/meta/by').val()" },
             "city": { ".validate": "newData.getPriority() === null && newData.isString()" },
             "subject": { ".validate": "newData.getPriority() === null && newData.isString()" },
             "nameKey": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120" },
@@ -225,6 +233,40 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
               "$other": { ".validate": false }
             }
           }
+        },
+        "personReports": {
+          "$id": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shared/v1/items/' + $id).exists() && (!data.exists() || data.child('at').val() < root.child('shared/v1/items/' + $id + '/createdAt').val())",
+              ".validate": "newData.getPriority() === null && newData.hasChildren(['by', 'reason', 'at']) && newData.child('at').val() === now",
+              "by": { ".validate": "newData.getPriority() === null && newData.val() === root.child('shared/v1/items/' + $id + '/meta/by').val()" },
+              "reason": { ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 500" },
+              "at": { ".validate": "newData.getPriority() === null" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "publishers": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.exists() && !root.child('accountState/' + auth.uid).exists() && newData.parent().parent().child('publisherUids/' + newData.val()).val() === auth.uid) || (data.exists() && !newData.exists() && root.child('accountState/' + auth.uid).exists() && newData.parent().parent().child('publisherUids/' + data.val()).val() === 'retired'))",
+            ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{22}$/)"
+          }
+        },
+        "publisherUids": {
+          "$code": {
+            ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && newData.parent().parent().child('publishers/' + auth.uid).val() === $code) || (data.val() === auth.uid && newData.val() === 'retired' && root.child('accountState/' + auth.uid).exists() && !newData.parent().parent().child('publishers/' + auth.uid).exists()))",
+            ".validate": "newData.getPriority() === null && $code.matches(/^[A-Za-z0-9_-]{22}$/)"
+          }
+        },
+        "terms": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() !== root.child('accountState/' + auth.uid).exists()",
+            ".validate": "newData.getPriority() === null && newData.hasChildren(['v', 'at']) && newData.child('at').val() === now",
+            "v": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() === (root.child('config/sharing/termsVersion').exists() ? root.child('config/sharing/termsVersion').val() : 1)" },
+            "at": { ".validate": "newData.getPriority() === null" },
+            "$other": { ".validate": false }
+          }
         }
       }
     }
@@ -232,6 +274,9 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 }
 ```
 
+- **Sharer code** (gradingscale2#298, [`sharing-moderation.md`](sharing-moderation.md) §2): an item is accepted only with the writer's own code in `meta/by`, and `index` and `pending` must repeat it. `publishers/{uid}` and `publisherUids/{code}` are written only together and only once. After the deletion marker they go in one request: the first is removed, the second becomes `retired`, so no code is ever free again.
+- **Accepted rules** (§3 there): an item needs `terms/{uid}/v` equal to `/config/sharing/termsVersion`, 1 while that is missing. The field has to be a whole **number**; with anything else the app counts sharing as switched off.
+- **Person reports** (§4 there): `personReports/{shareId}/{uid}` needs the item, the code it carries now and the server time. Otherwise it follows the rules of an item report.
 - **Banned uids** (gradingscale2#139): `/banned/{uid}` stops that uid from creating an item, and with it any new entry. Stop sharing and reports stay. No client reads or writes the list; Felix sets it in the console ("Ban a user" in `firebase/review/README.md` of `gradingscale2`). It is of little use against anonymous users, who get a new uid at will.
 - **Immutable:** an item can only be created or deleted (by its owner), never changed. "Replace my earlier share" publishes new and deletes old.
 - **Named fields only:** every node lists its fields, each with its own limit (§3), and `$other` refuses the rest. That also refuses `curated` from a client.
@@ -239,7 +284,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 - **An entry equals its item:** `index`, `pending` and `byOwner` show the item's country, name, city, subject and `createdAt`, and the counts if they have them. Not compared are the three search keys (rules cannot strip accents) and the counts against the payload (rules cannot read it).
 - **The owner entry stays while the item exists.** The owner can hand it over, not delete it. This prevents an accident only: rules cannot tell whether the uid written there exists.
 - **An item goes only with its entries:** it can be deleted only in a request that also removes its `index` and `pending` entries, and no item is created while such an entry exists under its id. Without the two clauses, an anonymous owner could delete an approved item and publish other content under the same id, which the search entry then showed without review (found in the review of S0, 2026-12-26).
-- **Takedown** (admin): remove `items/{id}`, `index/{type}/{id}`, `pending/{id}`, `owners/{id}`, `byOwner/{uid}/{id}` and `reports/{id}` together; read the uid from `owners/{id}` first. An `index` or `pending` entry left behind blocks a new item under that id. Reports left behind are inherited by a later item under it. `owners` and `byOwner` left behind make a hand-over that includes them fail (§3).
+- **Takedown** (admin): remove `items/{id}`, `index/{type}/{id}`, `pending/{id}`, `owners/{id}`, `byOwner/{uid}/{id}`, `reports/{id}` and `personReports/{id}` together; read the uid from `owners/{id}` first. An `index` or `pending` entry left behind blocks a new item under that id. Reports left behind are inherited by a later item under it. `owners` and `byOwner` left behind make a hand-over that includes them fail (§3).
 - **Curated entries** are written only by Felix (console or Admin SDK, which bypass rules). Clients cannot set `curated`. They use the same id form and have a `createdAt` too, because reports compare with it.
 
 **Review before search** (Felix, 2026-12-26). What an anonymous user shares appears in search **only after Felix approves it**. What a signed-in user shares appears at once.
@@ -263,7 +308,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 
 - Felix sets `/config/sharing/enabled` to `false`. A missing switch means "on", so publishing would otherwise be open to every client the moment the rules are there.
 - The review script checks that the item is still the version it showed (`createdAt`): an id is free again after a full removal (gradingscale2#140).
-- The test instance has these rules, without the ban clause, since 2026-12-27 with the switch off (architecture §6.4); only signed-out requests were tried there. That includes the Q-S7 change (deployed again after gradingscale2#214). String lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
+- The test instance has the rules of before gradingscale2#298, without the ban clause, since 2026-12-27 with the switch off (architecture §6.4); only signed-out requests were tried there. That includes the Q-S7 change (deployed again after gradingscale2#214). String lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
 
 The list for `/accountState` and `/users` is in architecture §6.4 (owner gradingscale2#108).
 
@@ -279,7 +324,7 @@ If the queue is flooded: publish through a Cloud Function (Blaze) that limits by
 
 **Store requirements.** Apple's guideline 1.2 requires apps with user-generated content to filter objectionable material, offer reporting with timely reaction, be able to block abusive users, and publish contact information. This applies to sharing with or without sign-in. (No App Store release is planned while the Apple Developer membership is deferred, Felix 2026-12-27. Google Play has its own policy for user content, so the list below stays.) Needed before release: a basic word filter at publish (gradingscale2#139: English, German and Spanish, in the app only, so it stops honest mistakes and not a hand-made request), "Report" (#131), a `banned/{uid}` list in the rules (of little use against anonymous users), and a contact address in the app: **`gradingscaleapp@gmail.com`** (Felix, 2026-12-27; gradingscale2#141).
 
-**Approved** (Felix, 2026-12-29, gradingscale2#298), not built yet: sharing rules to accept, reporting and blocking people, see [`sharing-moderation.md`](sharing-moderation.md).
+**Approved** (Felix, 2026-12-29, gradingscale2#298), server part built (gradingscale2#340), screens and review script not yet: sharing rules to accept, reporting and blocking people, see [`sharing-moderation.md`](sharing-moderation.md).
 
 **Personal data.** A share holds no email; the owner uid is private. City, "Shared by" and descriptor texts are free text and can name people: the share form says that everything is public, and an anonymous user who lost the install needs the contact address to have an item removed.
 
