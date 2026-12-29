@@ -150,11 +150,13 @@ Rules:
 - **A class**: step 1 lists its evaluations with all of them ticked, a count, "Select all", "Deselect all" and a scrolling list, without a table preview. "Continue" needs at least one (author default). Step 2 saves or copies, and "Back" returns. One row per student, two columns per chosen evaluation: grade and percentage.
 - **Percentages are always in the file** for one evaluation and for a class, with no switch. The grade table keeps its "Include percentage" chip, which also applies to its file.
 - **Grade table by points**: the existing "Export Exam Table" dialog gets a file button. Its other options and buttons stay.
-- Each export is **one** CSV file (opens in Excel) or "Copy for Word / Docs".
+- Each export is **one** Excel file (`.xlsx`, which OpenOffice and LibreOffice also open) or "Copy for Word / Docs". The button reads "Save Excel file (.xlsx)".
+  - Changed by Felix on 2026-12-29 ([gradingscale2#319](https://github.com/felix-leyva/gradingscale2/issues/319)); it was a CSV file before. CSV has no cell types, so a grade such as `2+` had to be written as `'2+`.
+  - In the file, names and grades such as `2+` or `3-` are text, kept as typed. Percentages, points and plain numeric grades (`2`, `1,3`) are numbers, so they can be calculated with and follow the device's decimal separator. A range ("Show as range", for points and percentages) holds two numbers and stays text.
 - Felix decided that classes will only be archived, not deleted (ticket [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269)). An archived class can still have evaluations, so its export stays.
 - **Later, not now:** a printable PDF or Word file with the rubric. Rubric export and import is left to sync.
 
-The pictures show the layout; colours, type and spacing are the app's (the desktop grade list behind E16 is a sketch, and E6 and E16 leave out the existing "Highest grade first" chip, which stays).
+The pictures were drawn for CSV and still name it on the file button. They show the layout; colours, type and spacing are the app's (the desktop grade list behind E16 is a sketch, and E6 and E16 leave out the existing "Highest grade first" chip, which stays).
 
 **Data portability.** While data stays on the device (2.0), class data never reaches Felix, so there is nothing to hand over. Once accounts sync, a teacher may ask for a copy of their account data (GDPR art. 15 and 20, answered within one month). This is answered without a button: the privacy policy names a contact address, and a script on Felix's computer exports one account (the script is not written yet). Deleting an account does not depend on export. Until sync ships, classes and grades have no backup.
 
