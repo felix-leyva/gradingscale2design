@@ -21,6 +21,7 @@ Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: thi
 | 3 | [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) | Independent review: 6 blockers, 12 major findings, what to test in the spike, the proposed changes for v0.4 | **binding**: its blockers come before any ticket |
 | 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.7, 2026-12-27 |
 | 5 | [`ux.md`](ux.md) | Screens for accounts, sync notices, sharing and import: both canvases, pictures, rules, source of each screen, what the machinery must add | v1.0, 2026-12-26: screens approved; "Export my data" withdrawn and a narrower export approved on 2026-12-27 |
+| 6 | [`sharing-moderation.md`](sharing-moderation.md) | Sharing rules to accept, reporting and blocking people (Google Play, gradingscale2#298), with screens | **proposal**, 2026-12-29: not approved, build nothing from it |
 | – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
 
 The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) (approved) and [Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) (approved). [`ux.md`](ux.md) says which screen counts where they overlap.

@@ -279,6 +279,8 @@ If the queue is flooded: publish through a Cloud Function (Blaze) that limits by
 
 **Store requirements.** Apple's guideline 1.2 requires apps with user-generated content to filter objectionable material, offer reporting with timely reaction, be able to block abusive users, and publish contact information. This applies to sharing with or without sign-in. (No App Store release is planned while the Apple Developer membership is deferred, Felix 2026-12-27. Google Play has its own policy for user content, so the list below stays.) Needed before release: a basic word filter at publish (gradingscale2#139: English, German and Spanish, in the app only, so it stops honest mistakes and not a hand-made request), "Report" (#131), a `banned/{uid}` list in the rules (of little use against anonymous users), and a contact address in the app: **`gradingscaleapp@gmail.com`** (Felix, 2026-12-27; gradingscale2#141).
 
+**Proposed, not yet approved** (gradingscale2#298): sharing rules to accept, reporting and blocking people, see [`sharing-moderation.md`](sharing-moderation.md).
+
 **Personal data.** A share holds no email; the owner uid is private. City, "Shared by" and descriptor texts are free text and can name people: the share form says that everything is public, and an anonymous user who lost the install needs the contact address to have an item removed.
 
 ## 5. Local changes and use cases
