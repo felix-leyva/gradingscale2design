@@ -1,6 +1,6 @@
 # Sharing: rules to accept, reporting and blocking
 
-> Status: **proposal, waiting for Felix**, 2026-12-29 ([gradingscale2#298](https://github.com/felix-leyva/gradingscale2/issues/298)). Nothing here is built, and nothing is built before Felix approves it.
+> Status: **approved by Felix**, 2026-12-29 ([gradingscale2#298](https://github.com/felix-leyva/gradingscale2/issues/298)). His three answers are in §9. Not built yet.
 > Builds on [`sharing.md`](sharing.md). Screens: [`screens/moderation/`](screens/moderation/), phone 00–07, desktop 10–17.
 
 ## 1. What Google Play asks for
@@ -23,7 +23,7 @@ Google suggests separate, clearly labelled actions; the screens follow that. No 
 A share shows at most an optional "Shared by" text, and the owner's uid is private. There is nothing stable to report or block, so a share needs a **sharer code**:
 
 - A random 22-character code per identity (anonymous or account), stored with every share as `meta.by` and repeated in its `pending` and `index` entries, which the rules require to equal the item's. It is not the uid and holds no name or email.
-- **The price:** one person's shares can be seen to belong together. If a teacher fills in "Shared by" on only one of them, any reader learns who shared the others, past and future. This weakens "the author is shown only if filled in" (Q-S1), so it is question 1, and the sharing rules say it.
+- **The price:** one person's shares can be seen to belong together. If a teacher fills in "Shared by" on only one of them, any reader learns who shared the others, past and future. This weakens "the author is shown only if filled in" (Q-S1); Felix accepted it (§9), and the sharing rules say it.
 - Nobody else can use the code. `publishers/{uid} = code` is read and written only by that uid, and the rules accept it only together with `publisherUids/{code} = uid`. It is created once: it can be deleted, and the code retired, only after the deletion marker and only together in one request, so an account cannot swap its code to shed blocks. That node is created once, can only be changed by its uid to `"retired"` (below), and is read by Felix only, through the script. An item is accepted only with the writer's own code. Without this, someone could publish rubbish under another teacher's code and get that teacher blocked.
 - **Signing in does not move the code.** Anonymous shares handed over to an account keep their code; the account gets its own at its first publish. The device keeps its anonymous code.
 - **Deleting the account** (after the deletion marker, before the login is removed, safe to repeat): in one request `publishers/{uid}` and `terms/{uid}` go and `publisherUids/{code}` is set to `"retired"`, which nobody can claim or change, so items left online cannot be imitated. Reports stay, as today.
@@ -116,8 +116,10 @@ Rough size: four pull requests (rules and server access; rules step; report, hid
 
 Apple's rules beyond `sharing.md` §4 were not checked (iOS is unpublished).
 
-## 9. Questions for Felix
+## 9. Decisions (Felix, 2026-12-29)
 
-1. **Sharer code** (§2): may one person's shares be linked by a random code, although a name given once then covers all of them? *Recommendation: yes. Without it there is nothing to block.*
-2. **Sharing rules** (§3): is this text right for you to publish as the operator of the app, including free reuse "for their teaching"? *Recommendation: yes, as written.*
-3. **Reports** (§6): will you look at them twice a week by hand? *Recommendation: yes, by hand; no key lying around for a daily job.*
+He was asked the three questions with these recommendations and answered to do as recommended.
+
+1. **Sharer code** (§2): one person's shares may be linked by a random code, although a name given once then covers all of them. Without it there is nothing to block.
+2. **Sharing rules** (§3): the text is published as written, by Felix as the operator of the app, including free reuse "for their teaching".
+3. **Reports** (§6): Felix looks at them by hand twice a week. No automatic daily check, so no key lies around for one.
