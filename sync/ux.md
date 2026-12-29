@@ -152,7 +152,7 @@ Rules:
 - **Grade table by points**: the existing "Export Exam Table" dialog gets a file button. Its other options and buttons stay.
 - Each export is **one** Excel file (`.xlsx`, which OpenOffice and LibreOffice also open) or "Copy for Word / Docs". The button reads "Save Excel file (.xlsx)".
   - Changed by Felix on 2026-12-29 ([gradingscale2#319](https://github.com/felix-leyva/gradingscale2/issues/319)); it was a CSV file before. CSV has no cell types, so a grade such as `2+` had to be written as `'2+`.
-  - In the file, names and grades such as `2+` or `3-` are text, kept as typed. Percentages, points and plain numeric grades (`2`, `1,3`) are numbers, so they can be calculated with and follow the device's decimal separator. A points range ("Show as range") holds two numbers and stays text.
+  - In the file, names and grades such as `2+` or `3-` are text, kept as typed. Percentages, points and plain numeric grades (`2`, `1,3`) are numbers, so they can be calculated with and follow the device's decimal separator. A range ("Show as range", for points and percentages) holds two numbers and stays text.
 - Felix decided that classes will only be archived, not deleted (ticket [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269)). An archived class can still have evaluations, so its export stays.
 - **Later, not now:** a printable PDF or Word file with the rubric. Rubric export and import is left to sync.
 
