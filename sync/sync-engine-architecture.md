@@ -542,7 +542,7 @@ The mode is stored in the same database as the data, so "whose data is this?" ca
 
 **Signing out:** push what is pending if online, show the count of unsent changes, then *keep a copy* (preselected, → `Detached`) or *remove data from this device*.
 
-Anonymous Firebase users read the public catalogue and can **share** (Felix, 2026-12-26, [`sharing.md`](sharing.md)); they are still not a sync identity and have no access to `/users`. Before signing in replaces the anonymous session, the app hands its shares over to the account (`sharing.md` §3).
+Anonymous Firebase users read the public catalogue and can **share** (Felix, 2026-12-26, [`sharing.md`](sharing.md)); they are still not a sync identity and have no access to `/users`. Signing in keeps the anonymous session; the app hands its shares over to the account once the local data is the account's (`sharing.md` §3).
 
 ## 10. Local tables
 
