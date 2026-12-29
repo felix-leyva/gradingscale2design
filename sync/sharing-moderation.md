@@ -1,6 +1,6 @@
 # Sharing: rules to accept, reporting and blocking
 
-> Status: **approved by Felix**, 2026-12-29 ([gradingscale2#298](https://github.com/felix-leyva/gradingscale2/issues/298)). His three answers are in §9. Not built yet.
+> Status: **approved by Felix**, 2026-12-29 ([gradingscale2#298](https://github.com/felix-leyva/gradingscale2/issues/298)). His three answers are in §9. The server part is built (gradingscale2#340); the screens and the review script are not yet.
 > Builds on [`sharing.md`](sharing.md). Screens: [`screens/moderation/`](screens/moderation/), phone 00–07, desktop 10–17.
 
 ## 1. What Google Play asks for
