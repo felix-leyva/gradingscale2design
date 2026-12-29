@@ -47,7 +47,7 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 - **OS backups** (Felix, 2026-12-26): app data is excluded from Android and iOS backups now, before sync ships. Until accounts exist, a new phone starts empty. Ticket [gradingscale2#91](https://github.com/felix-leyva/gradingscale2/issues/91).
 - **UI "Sync · v1"** (Felix, 2026-12-26): approved without changes.
 - **UI v2** (Felix, 2026-12-26): the text corrections and new screens in [`ux.md`](ux.md) are approved ("Export my data", added later, was withdrawn on 2026-12-27), including "Go back" as the default for another account's data and "stop sharing" ticked when deleting the account. The contact address in them is a placeholder; the real one is in `ux.md`, "Contact address".
-- **Export** (Felix, 2026-12-27): no export of the whole app. Grades of one evaluation or of a class with chosen evaluations, percentages always included, and the grade table by points, as CSV or copied. After 2.0 ([`ux.md`](ux.md), "Export").
+- **Export** (Felix, 2026-12-27): no export of the whole app. Grades of one evaluation or of a class with chosen evaluations, percentages always included, and the grade table by points, as an Excel file (`.xlsx`, since 2026-12-29; CSV before) or copied. After 2.0 ([`ux.md`](ux.md), "Export").
 - **Email accounts** (Felix, 2026-12-26): the address is confirmed before sync starts.
 - **"Grade Importer" is renamed "Import"** (Felix, 2026-12-26), because it also holds shared rubrics.
 - **Sharing, descriptors (Q-S6)** (Felix, 2026-12-26): included by default; the teacher can leave them out.
