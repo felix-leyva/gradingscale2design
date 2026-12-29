@@ -1,6 +1,6 @@
 # Privacy work before accounts are released (gradingscale2#135)
 
-> **Status:** draft of 2026-12-29. Nothing here is published. Felix signs off each point; the console and account steps are his.
+> **Status:** draft of 2026-12-29. Felix decided the minimum age, the pupil-data terms (§7) and that Sentry keeps the approximate location; he signs off the other points one by one. Of all this, only the location sentence is published. The console and account steps are his.
 
 Version 2.0 has no accounts. This is what has to be true before a version with accounts, sync and sharing reaches Google Play.
 
@@ -10,7 +10,7 @@ Version 2.0 has no accounts. This is what has to be true before a version with a
 - **Deletion inside the app** (gradingscale2#123).
 - **Data safety form:** sent for 2.0 and 0.17 together. It says that no account can be created, so it must change.
 
-**One gap is already true for 2.0:** Sentry stores a city and a country, derived from the IP address, with the events of 2.0 (seen on 2026-12-29). The policy says that Sentry receives the IP address, not that a place is stored. The first addition of §4 closes this and need not wait for accounts. The Data safety form already declares approximate location.
+**Location, already true for 2.0:** Sentry stores an approximate location, derived from the IP address, with the events of 2.0. The public policy says so (country, region and city; read 2026-12-29), and the Data safety form declares approximate location.
 
 ## 2. Missing
 
@@ -23,8 +23,8 @@ Version 2.0 has no accounts. This is what has to be true before a version with a
 | 5 | The policy link in the accounts release | agent | not built. The only link is on the old import screen, which a release with sharing does not show: the new import screen needs one, and so does "What is stored" on the sign-in screen |
 | 6 | A way to carry out a deletion asked by email | agent writes, Felix runs | missing. Deleting the user in the Firebase console would leave the data, the sharer code, the accepted rules and the shares. It needs a script that follows the order of the app: marker, shares and code, data, login |
 | 7 | Reports about items that are gone | agent | when a sharer stops sharing, the reports about the item stay, and the review script never removes them |
-| 8 | Assessment for pupil data (DPIA) and data processing terms | Felix, with advice if needed | not drafted; options and a recommendation in §7. Google's Firebase terms cover Auth and the database; the free Gmail that receives requests has no processing agreement |
-| 9 | Minimum age for an account | Felix, legal advice | open; recommendation in §7. The app is 13+. The account rests on a contract (art. 6(1)(b) GDPR), so the question is from which age a teacher or student may enter into it |
+| 8 | Data processing terms for schools and a short risk note | agent drafts, Felix checks and offers them | decided (§7), not drafted. Google's Firebase terms cover Auth and the database; the free Gmail that receives requests has no processing agreement |
+| 9 | Say that accounts and sharing need 18 years | agent, Felix edits the policy | decided (§7), not built: the sign-in screen and the sharing rules |
 | 10 | EU Digital Services Act duties for hosted content | agent checks, Felix decides | not checked yet (sharing-moderation §8) |
 | 11 | How installed apps learn of the change | Felix | proposal: the release notes and the new date of the policy; no popup, because an account is optional |
 
@@ -60,11 +60,7 @@ Proposed address: `https://gradingscale2.web.app/delete-account.html`, a static 
 
 ## 4. Additions to the privacy policy
 
-**Now, for 2.0** — in "Crash and diagnostic reports":
-
-> From the IP address Sentry derives an approximate place (city and country), which it stores with the report.
-
-This sentence goes, or changes, if Sentry is set to store no location and a new event shows that it does not.
+**Now, for 2.0** — done: the policy says that Sentry works out an approximate location (country, region and city) from the IP address and stores it with crash and error reports.
 
 **When gradingscale2#298 is complete** (today only the server part exists) — in "Sharing with other teachers", after the two bullets about shares with and without an account:
 
@@ -74,7 +70,11 @@ This sentence goes, or changes, if Sentry is set to store no location and a new 
 >
 > You can report a person as well as an item. We store the item, the reason, the time, the code of the reported person and the anonymous ID of your installation. What you hide or block is stored only on your device.
 
-**With accounts** — in "Deleting your account", add to the records that remain: "your retired sharer code; the items you keep shared, with your account ID and code; reports sent from your installation and the record that it accepted the sharing rules, stored under its anonymous ID; and, if we stopped your account from publishing, that block." Where the policy says to choose "Delete account", use the app's label "Delete account and online copy…". The sentence "Reports are removed when we take the item down" stays true; reports about an item that its sharer withdrew need point 7 of §2.
+**With accounts** — after the sentence that the app is meant for people aged 13 and over:
+
+> An account needs you to be at least 18. So does sharing a grade scale or rubric, also without an account.
+
+And in "Deleting your account", add to the records that remain: "your retired sharer code; the items you keep shared, with your account ID and code; reports sent from your installation and the record that it accepted the sharing rules, stored under its anonymous ID; and, if we stopped your account from publishing, that block." Where the policy says to choose "Delete account", use the app's label "Delete account and online copy…". The sentence "Reports are removed when we take the item down" stays true; reports about an item that its sharer withdrew need point 7 of §2.
 
 ## 5. Data safety form for the accounts release
 
@@ -88,7 +88,7 @@ Play's terms: "collected" is any data that leaves the device; a transfer to a se
 | Other user-generated content | yes, **new** | yes | App functionality | scales, rubrics, classes, evaluations, grades, shared items, report reasons (one of three fixed values) |
 | Device or other IDs | yes (already) | no | App functionality, Analytics, Fraud prevention and security | installation IDs; with sync also the device's model or system (never a name the user gave it) and its type |
 | Crash logs, diagnostics, app interactions | yes (already) | no | Analytics | Sentry |
-| Approximate location | yes (already) | no | Analytics, App functionality | city and country that Sentry derives from the IP address; country (required) and city (optional) typed for a share. It stays also after 0.17 is gone |
+| Approximate location | yes (already) | no | Analytics, App functionality | country, region and city that Sentry derives from the IP address; country (required) and city (optional) typed for a share. It stays also after 0.17 is gone |
 
 - Shared with third parties: no. Processed only in memory: no. Encrypted in transit: yes.
 - Account creation: yes, with username and password, and with OAuth (Google).
@@ -108,7 +108,9 @@ In Play Console, "App content" > "App access". Felix:
 
 The password is kept only in Play Console and in Felix's password manager, never in a repository.
 
-## 7. Minimum age and pupil data: recommendation
+## 7. Minimum age and pupil data
+
+**Decided** (Felix, 2026-12-29): the three recommendations below, that is 18 or older for an account, the same age for sharing, and processing terms that a school can sign plus a short risk note.
 
 Not legal advice. A short check by a lawyer or data protection adviser before the accounts release is worth it.
 
@@ -118,13 +120,13 @@ The app stays 13+ and works without an account. Germany's age of consent for onl
 
 | Option | For | Against |
 |---|---|---|
-| **A. 18 or older (recommended)** | no parental permission to think about; accounts serve teachers | students under 18 cannot sync their own grades |
+| **A. 18 or older (chosen)** | no parental permission to think about; accounts serve teachers | students under 18 cannot sync their own grades |
 | B. 16 or older, under 18 with a parent's permission | older students can sync | the permission cannot be checked |
 | C. 13 or older with a parent's permission | same age as the app | most legal exposure |
 
-With any option: one sentence on the sign-in screen and in the policy, no birth date asked.
+One sentence on the sign-in screen and in the policy; no birth date is asked.
 
-**Sharing is a separate question.** It works without an account, so the account age does not cover it: a 13-year-old could accept the sharing rules and publish (an anonymous share still waits for Felix's review). Recommendation: the same age sentence in the sharing rules. Felix approved those rules as written, so this needs his yes.
+**Sharing** works without an account, so the account age alone does not cover it. The sharing rules therefore get the same age sentence (gradingscale2#298 builds it).
 
 ### Assessment and terms for pupil data
 
@@ -138,7 +140,7 @@ With any option: one sentence on the sign-in screen and in the policy, no birth 
 
 | Option | For | Against |
 |---|---|---|
-| **A. Processing terms plus a short risk note (recommended)** | meets art. 28 once the school has agreed; gives it something to approve | a text to write and check; a step before the first sync (a UI ticket) |
+| **A. Processing terms plus a short risk note (chosen)** | meets art. 28 once the school has agreed; gives it something to approve | a text to write and check; a step before the first sync (a UI ticket) |
 | B. Only tell teachers that they need their school's approval | no work | the agreement of art. 28 is still missing |
 | C. A formal assessment by a consultant before the release | strongest | costs money and time |
 
