@@ -1,6 +1,6 @@
 # Sharing: rules to accept, reporting and blocking
 
-> Status: **approved by Felix**, 2026-12-29 ([gradingscale2#298](https://github.com/felix-leyva/gradingscale2/issues/298)). His three answers are in §9. The server part is built (gradingscale2#340); the screens and the review script are not yet.
+> Status: **approved by Felix**, 2026-12-29 ([gradingscale2#298](https://github.com/felix-leyva/gradingscale2/issues/298)). His three answers are in §9. Built behind the release switch: server part (gradingscale2#340), rules step (#346), review script (#365) and hide, report and block (#368).
 > Builds on [`sharing.md`](sharing.md). Screens: [`screens/moderation/`](screens/moderation/), phone 00–07, desktop 10–17.
 
 ## 1. What Google Play asks for
@@ -88,7 +88,7 @@ A report needs no account. The person reported is not told.
 - `review.mjs reports` also walks reports about people. For a code it shows the items found in `index`, `pending` and the unlisted walk, and can take them all down. It also lists person reports whose item is gone.
 - A new `ban` command bans both the current `owners/{id}` of those items and the uid behind the code: after a hand-over they differ. `owners` can hold any text, as the script's README warns. If the owner has already removed every item, only the uid behind the code can be banned; after an account deletion that code says `"retired"`, so there is nobody to ban and `ban` says so.
 - A handled report is removed by the takedown or by "dismiss". A skipped one stays listed.
-- Reports about a share stay on the server when its author stops sharing or deletes the account. `list` and `reports` show them as reports about an earlier share (gone or replaced); they can only be dismissed.
+- Reports about a share stay on the server when the share is removed, by stopping to share it or with an account deletion. `list` and `reports` show them as reports about an earlier share (gone or replaced); `reports` offers only to dismiss them, and `takedown <shareId>` removes them too.
 - **Noticing reports:** they reach nobody by themselves. Felix runs `review.mjs list` twice a week, with a calendar reminder. A daily automatic check is possible, but the script's key opens the **whole** project, including synced data under `/users`, and would have to stay readable unattended.
 - The app promises no response time.
 
@@ -126,4 +126,4 @@ He was asked the three questions with these recommendations and answered to do a
 2. **Sharing rules** (§3): the text is published as written, by Felix as the operator of the app, including free reuse "for their teaching".
 3. **Reports** (§6): Felix looks at them by hand twice a week. No automatic daily check, so no key lies around for one.
 
-Decided later the same day (gradingscale2#135): sharing needs 18 years, also without an account. The rules in §3 say so; no birth date is asked. The rules version stays 1, because version 1 had not been released.
+Decided later the same day (Felix, gradingscale2#135): sharing needs 18 years, also without an account. The rules in §3 say so; no birth date is asked. The rules version stays 1, because version 1 had not been released.
