@@ -307,6 +307,7 @@ These rules are the `/shared` part of `firebase/database.rules.json` in `grading
 **Before the deploy to the real instance:**
 
 - Felix sets `/config/sharing/enabled` to `false`. A missing switch means "on", so publishing would otherwise be open to every client the moment the rules are there.
+- The rules are published only with `node deployRules.mjs --env development|production` in `gradingscale2/firebase/review` (architecture §6.4, gradingscale2#374).
 - The review script checks that the item is still the version it showed (`createdAt`): an id is free again after a full removal (gradingscale2#140).
 - The test instance has the rules of before gradingscale2#298, without the ban clause, since 2026-12-27 with the switch off (architecture §6.4); only signed-out requests were tried there. That includes the Q-S7 change (deployed again after gradingscale2#214). String lengths, their type errors and priorities (`.priority`, `getPriority()`) are measured on the emulator only.
 
