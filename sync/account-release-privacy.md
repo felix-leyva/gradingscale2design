@@ -22,7 +22,7 @@ Version 2.0 has no accounts. This is what has to be true before a version with a
 | 4 | Test account for Play review | Felix (real project) | steps in §6 |
 | 5 | The policy link in the accounts release | agent | not built. The only link is on the old import screen, which a release with sharing does not show: the new import screen needs one, and so does "What is stored" on the sign-in screen |
 | 6 | A way to carry out a deletion asked by email | agent writes, Felix runs | missing. Deleting the user in the Firebase console would leave the data, the sharer code, the accepted rules and the shares. It needs a script that follows the order of the app: marker, shares and code, data, login |
-| 7 | Reports about items that are gone | agent | when a sharer stops sharing, the reports about the item stay, and the review script never removes them |
+| 7 | Reports about items that are gone | agent | done in gradingscale2#365: they stay after a sharer stops sharing, and the review script lists and dismisses them |
 | 8 | Data processing terms for schools and a short risk note | agent drafts, Felix checks and offers them | decided (§7); first drafts: `processing-terms.md`, `pupil-data-risk-note.md`. Google's Firebase terms cover Auth and the database; the free Gmail that receives requests has no processing agreement |
 | 9 | Say that accounts and sharing need 18 years | agent, Felix edits the policy | decided (§7), not built: the sign-in screen and the sharing rules |
 | 10 | EU Digital Services Act duties for hosted content | agent checks, Felix decides | not checked yet (sharing-moderation §8) |
@@ -52,6 +52,7 @@ Proposed address: `https://gradingscale2.web.app/delete-account.html`, a static 
 > - your retired sharer code, a random text that nobody can use again;
 > - items that you chose to keep shared, stored with your account ID and sharer code, until you ask us to remove them;
 > - if we have stopped your account from publishing, that block;
+> - reports that others made about items you shared, or about you as their sharer, until we have dealt with them;
 > - what is stored under the anonymous ID of an installation rather than under your account: items shared without an account, reports that you sent, and the record that the sharing rules were accepted. To have it removed, write to us and say which item you shared or reported, and roughly when.
 >
 > Data on your own devices stays until you delete it there.
@@ -74,7 +75,7 @@ Proposed address: `https://gradingscale2.web.app/delete-account.html`, a static 
 
 > An account needs you to be at least 18. So does sharing a grade scale or rubric, also without an account.
 
-And in "Deleting your account", add to the records that remain: "your retired sharer code; the items you keep shared, with your account ID and code; reports sent from your installation and the record that it accepted the sharing rules, stored under its anonymous ID; and, if we stopped your account from publishing, that block." Where the policy says to choose "Delete account", use the app's label "Delete account and online copy…". The sentence "Reports are removed when we take the item down" stays true; reports about an item that its sharer withdrew need point 7 of §2.
+And in "Deleting your account", add to the records that remain: "your retired sharer code; the items you keep shared, with your account ID and code; reports sent from your installation and the record that it accepted the sharing rules, stored under its anonymous ID; reports that others made about items you shared or about you, until we have dealt with them; and, if we stopped your account from publishing, that block." Where the policy says to choose "Delete account", use the app's label "Delete account and online copy…". The sentence "Reports are removed when we take the item down" stays true; reports about an item that its sharer withdrew stay until the review script dismisses them (point 7 of §2, built in gradingscale2#365).
 
 ## 5. Data safety form for the accounts release
 
