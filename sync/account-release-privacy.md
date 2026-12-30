@@ -24,7 +24,7 @@ Version 2.0 has no accounts. This is what has to be true before a version with a
 | 6 | A way to carry out a deletion asked by email | agent writes, Felix runs | missing. Deleting the user in the Firebase console would leave the data, the sharer code, the accepted rules and the shares. It needs a script that follows the order of the app: marker, shares and code, data, login |
 | 7 | Reports about items that are gone | agent | done in gradingscale2#365: they stay after a sharer stops sharing, and the review script lists and dismisses them |
 | 8 | Data processing terms for schools and a short risk note | agent drafts, Felix checks and offers them | decided (§7); first drafts: `processing-terms.md`, `pupil-data-risk-note.md`. Google's Firebase terms cover Auth and the database; the free Gmail that receives requests has no processing agreement |
-| 9 | Say that accounts and sharing need 18 years | agent, Felix edits the policy | decided (§7), not built: the sign-in screen and the sharing rules |
+| 9 | Say that accounts and sharing need 18 years | agent, Felix edits the policy | decided (§7); the sharing rules say it (gradingscale2#368), the sign-in screen not yet |
 | 10 | EU Digital Services Act duties for hosted content | agent checks, Felix decides | not checked yet (sharing-moderation §8) |
 | 11 | How installed apps learn of the change | Felix | proposal: the release notes and the new date of the policy; no popup, because an account is optional |
 
@@ -63,7 +63,7 @@ Proposed address: `https://gradingscale2.web.app/delete-account.html`, a static 
 
 **Now, for 2.0** — done: the policy says that Sentry works out an approximate location (country, region and city) from the IP address and stores it with crash and error reports.
 
-**When gradingscale2#298 is complete** (today only the server part exists) — in "Sharing with other teachers", after the two bullets about shares with and without an account:
+**When gradingscale2#298 is complete** (gradingscale2#368 is its last part) — in "Sharing with other teachers", after the two bullets about shares with and without an account:
 
 > Your shares carry a random code, the same for all of them, so that others can report or block the person who shared them. The code does not contain your name or email address. If you fill in "Shared by" on one of them, readers can tell that the others are yours too.
 >
