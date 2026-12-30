@@ -31,9 +31,12 @@ The pictures are drawings, not captures of the app.
 | Middle | Punto medio | Mitte |
 | Highest percentage | Porcentaje más alto | Höchster Prozentwert |
 | Rounding | Redondeo | Rundung |
-| Whole · 1 decimal · 2 decimals | Enteros · 1 decimal · 2 decimales | Ganze · 1 Stelle · 2 Stellen |
+| Whole · 1 decimal · 2 decimals | Enteros · 1 decimal · 2 decimales | Ganzzahlig · 1 Dezimale · 2 Dezimalen |
 | 17 of 30 points reads 56.67 %. | 17 de 30 puntos se ve como 56,67 %. | 17 von 30 Punkten: 56,67 %. |
 | The grade always comes from the exact value: if the next grade starts at 81 %, 80.6 % never reads as 81 %. | La nota sale siempre del valor exacto: si la siguiente empieza en el 81 %, un 80,6 % nunca se ve como 81 %. | Die Note richtet sich immer nach dem genauen Wert: Beginnt die nächste bei 81 %, steht bei 80,6 % nie 81 %. |
+| Version 2.1.0 | Versión 2.1.0 | Version 2.1.0 |
+
+"Privacy policy" and "Close" already exist in the app.
 
 The example numbers are computed by the same rules as the app, never written into the texts.
 
@@ -41,10 +44,10 @@ The example numbers are computed by the same rules as the app, never written int
 
 Felix, 2026-12-30:
 
-1. The screens and texts above are approved.
+1. The screens above are approved, with their English texts.
 2. Rounding changes only what is shown. The grade always comes from the exact value.
 3. Rubrics keep the middle of a grade, whatever the setting says. A choice of their own, stored with each evaluation, would be a new ticket.
 
 Points 2 and 3 were our recommendations; Felix answered "continue" to the proposal as a whole.
 
-Chosen by us, easy to change: the defaults are "Lowest percentage" and "2 decimals"; the settings stay on the device and are not synced; grades already saved do not change.
+Chosen by us, easy to change: the Spanish and German wording; the defaults are "Lowest percentage" and "2 decimals"; the settings stay on the device and are not synced; grades already saved do not change.
