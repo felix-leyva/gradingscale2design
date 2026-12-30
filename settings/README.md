@@ -1,6 +1,6 @@
 # Settings, chosen grade and rounding
 
-> Status: **proposal**, 2026-12-30, waiting for Felix. Nothing here is built.
+> Status: **approved** by Felix on 2026-12-30. The state of the work is in the tickets.
 > Tickets, in this order: gradingscale2 [#396](https://github.com/felix-leyva/gradingscale2/issues/396) (menu), [#397](https://github.com/felix-leyva/gradingscale2/issues/397) (percentage used when a grade is chosen), [#398](https://github.com/felix-leyva/gradingscale2/issues/398) (rounding). The rules and the acceptance criteria are in the tickets.
 > Canvas, with a screen to try the settings: https://claude.ai/artifact/9wypteQyzzB2SLYiMRogwr (private to Felix). If a picture and the canvas differ, the canvas is newer.
 
@@ -37,10 +37,14 @@ The pictures are drawings, not captures of the app.
 
 The example numbers are computed by the same rules as the app, never written into the texts.
 
-## Open for Felix
+## Decided
 
-1. Rounding changes only what is shown (recommended), or the rounded number also decides the grade.
-2. Rubrics keep the middle of a grade (recommended), or get a choice of their own, stored with each evaluation.
-3. The screens and texts above.
+Felix, 2026-12-30:
 
-Proposed without asking, easy to change: the defaults are "Lowest percentage" and "2 decimals"; the settings stay on the device and are not synced; grades already saved do not change.
+1. The screens and texts above are approved.
+2. Rounding changes only what is shown. The grade always comes from the exact value.
+3. Rubrics keep the middle of a grade, whatever the setting says. A choice of their own, stored with each evaluation, would be a new ticket.
+
+Points 2 and 3 were our recommendations; Felix answered "continue" to the proposal as a whole.
+
+Chosen by us, easy to change: the defaults are "Lowest percentage" and "2 decimals"; the settings stay on the device and are not synced; grades already saved do not change.
