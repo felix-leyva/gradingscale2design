@@ -88,7 +88,7 @@ A report needs no account. The person reported is not told.
 - `review.mjs reports` also walks reports about people. For a code it shows the items found in `index`, `pending` and the unlisted walk, and can take them all down. It also lists person reports whose item is gone.
 - A new `ban` command bans both the current `owners/{id}` of those items and the uid behind the code: after a hand-over they differ. `owners` can hold any text, as the script's README warns. If the owner has already removed every item, only the uid behind the code can be banned; after an account deletion that code says `"retired"`, so there is nobody to ban and `ban` says so.
 - A handled report is removed by the takedown or by "dismiss". A skipped one stays listed.
-- Reports about a share stay on the server when the share is removed, by stopping to share it or with an account deletion. `list` and `reports` show them as reports about an earlier share (gone or replaced); `reports` offers only to dismiss them, and `takedown <shareId>` removes them too.
+- Reports about a share stay on the server when the share is removed, because its sharer stops sharing it or deletes the account in the app. `list` and `reports` show them as reports about an earlier share (gone or replaced); `reports` offers only to dismiss them, and `takedown <shareId>` removes them too.
 - **Noticing reports:** they reach nobody by themselves. Felix runs `review.mjs list` twice a week, with a calendar reminder. A daily automatic check is possible, but the script's key opens the **whole** project, including synced data under `/users`, and would have to stay readable unattended.
 - The app promises no response time.
 
