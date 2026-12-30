@@ -408,6 +408,7 @@ The other nodes: an ack has only its four fields and a device id of at most 128 
 - Decide whether a class tombstone must keep its name (gradingscale2#110, #113). Today both are accepted.
 - The test instance runs the rules of `gradingscale2` as of 2026-12-27, with `/config/sync/pushEnabled` and `/config/sharing/enabled` set to `false`: the server accepts its size, the length of the expressions and the nested groups in the key pattern. Only signed-out requests were tried there (all refused). These were measured on the emulator only: `replace`, `beginsWith`, `%`, `getPriority()`, text lengths, the email clause with real tokens, and how long 500 rows take (about twice as long as before on the emulator).
 - On the real instance Felix first sets `/config/sync/pushEnabled` to `false`: a missing switch means "on".
+- Rules are published only with `node deployRules.mjs --env development|production` in `gradingscale2/firebase/review`, which names one instance (gradingscale2#374). A plain `firebase deploy` could reach the default instance, which the published app reads. Production needs Felix's OK each time.
 
 The points for `/shared` are closed (gradingscale2#126); what is left before the deploy to the real instance is in `sharing.md` §4.
 
