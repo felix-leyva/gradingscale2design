@@ -449,11 +449,11 @@ No batch is in flight at this point (§4.1), so a row is either clean or dirty. 
 | clean | upsert | apply (UPDATE, else INSERT) |
 | clean | tombstone | delete locally, children first |
 | dirty, exists | upsert | keep the local content, store the new `rev`; the next push wins. `rubrics`: merge (§7.3) |
-| dirty, exists | tombstone | **delete wins** (Q-E, §12): delete locally, syncable → `DISCARDED`, notice |
+| dirty, exists | tombstone | **delete wins** (Q-E, §12; exceptions in §7.2): delete locally, syncable → `DISCARDED`, notice |
 | dirty, deleted | upsert | stays deleted; store the new `rev`; the tombstone is pushed |
 | dirty, deleted | tombstone | nothing to do; drop the syncable |
 
-When a tombstone deletes a parent, its dirty children are lost too: their syncables become `DISCARDED` and are counted in the same notice ("3 grades not applied, Lena was deleted on another device"). Children that exist on the server without a living parent get tombstones, so no pupil data is left behind.
+When a tombstone deletes a parent, its dirty children are lost too: their syncables become `DISCARDED` and are counted in the same notice ("3 grades not applied, Lena was deleted on another device"). Exception: a class or rubric that an evaluation uses comes back (§7.2). Children that exist on the server without a living parent get tombstones, so no pupil data is left behind.
 
 **Example, the same grade on two devices:** the phone (offline) sets *Lena · Grammar = 3*. The laptop sets *2* and syncs (rev 4). The phone comes online and pulls rev 4. Its row is dirty, so it keeps 3 and remembers rev 4. It pushes rev 5 = 3, and the laptop receives 3. Both show **3**, no dialog.
 
@@ -469,10 +469,10 @@ When a tombstone deletes a parent, its dirty children are lost too: their syncab
 | `UNDECODABLE` (value or collection from a newer app) | after an app update; until then a local edit of the same row is kept but not pushed |
 | `REFUSED` (constraint) | when a newer version of the row arrives; reported in diagnostics without content |
 
-**References without a cascade** need an explicit decision:
+**References that need an explicit decision** (without a cascade, except `evaluation.rubric_id`):
 
 - **`evaluation.class_id`.** The app refuses to delete a class that has evaluations. Two devices can still produce that: A deletes class C, which has no evaluations, while B, offline, creates an evaluation in it. Decided (Q-E, §12): the class **comes back**: a device that has a living evaluation and receives the class tombstone keeps the class and pushes it again, together with its members and the evaluation. A device that receives the evaluation without having the class restores the class from the server (its tombstone keeps the name) and rebuilds the members from the evaluation's roster. Deleting the class would otherwise delete an evaluation with grades that nobody chose to delete. Since 2026-12-27 the app no longer offers to delete a class (classes are only archived, [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269)), except as the Undo right after creating one, so this case is a safety net.
-- **`evaluation.rubric_id`.** The same rule holds for rubrics (Felix, 2026-12-31): the app refuses to delete a rubric that has evaluations ([gradingscale2#399](https://github.com/felix-leyva/gradingscale2/issues/399)), and one that was deleted while another device had an evaluation with it **comes back** with the evaluation and its grades. Not built yet: [gradingscale2#407](https://github.com/felix-leyva/gradingscale2/issues/407). Until then the evaluation is deleted along, without a notice if it had already been sent.
+- **`evaluation.rubric_id`** has a cascade, but the same rule holds for rubrics (Felix, 2026-12-31): the app refuses to delete a rubric that has evaluations ([gradingscale2#399](https://github.com/felix-leyva/gradingscale2/issues/399)), and one that was deleted while another device had an evaluation with it **comes back** with the evaluation and its grades. How is open, because a rubric tombstone keeps no content (§6.3). Not built yet: [gradingscale2#407](https://github.com/felix-leyva/gradingscale2/issues/407). Until then the evaluation is deleted along, without a notice if it had already been sent.
 - **`rubric.grade_scale_id`** has no foreign key, and deleting a scale in use is allowed: `DeleteGradeScaleUseCaseImpl` first copies its levels into the rubrics. The applier must do the same **before** it applies a scale tombstone, because B may have created a rubric on that scale that A did not know. The copy is recorded as a change.
 - **`criterion_grade.level_key`** has no foreign key. A grade whose level no longer exists is kept and shown as "level no longer exists"; it is not deleted. Exception: a grade with an exact percentage keeps counting and shows the level that percentage has now (Felix, 2026-12-29, `ux.md` §7).
 
@@ -597,7 +597,7 @@ CREATE TABLE sync_state (           -- exactly one row
 - **`commonTest`:** engine logic against `FakeTransport`, an in-memory server with the same rules. It must model bare 401 refusals, responses lost after the commit, late duplicates, paging, and numeric keys as arrays.
 - **`jvmTest`:** everything that needs SQL: triggers per DAO method, applier, migrations, and two or three engines on their own databases.
 - **Emulator (CI):** the *same* transport contract tests run against `FakeTransport` and the RTDB emulator, so the fake cannot drift. Plus the rules tests.
-- **Property test:** random edits, deletes, crashes and offline periods on N devices. At the end all devices have the same tables, nothing is dirty, every rubric loads, and every roster equals members ∪ graded leavers. It must include the cases of B4 and B5: weights edited twice, student added while an evaluation is created, class deleted while used, criterion split while graded, scale deleted while used.
+- **Property test:** random edits, deletes, crashes and offline periods on N devices. At the end all devices have the same tables, nothing is dirty, every rubric loads, and every roster equals members ∪ graded leavers. It must include the cases of B4 and B5: weights edited twice, student added while an evaluation is created, class deleted while used, rubric deleted while used, criterion split while graded, scale deleted while used.
 
 ### 11.2 Spike S0: what had to be proven
 
