@@ -450,7 +450,7 @@ No batch is in flight at this point (§4.1), so a row is either clean or dirty. 
 | clean | tombstone | delete locally, children first (exceptions in §7.2) |
 | dirty, exists | upsert | keep the local content, store the new `rev`; the next push wins. `rubrics`: merge (§7.3) |
 | dirty, exists | tombstone | **delete wins** (Q-E, §12; exceptions in §7.2): delete locally, syncable → `DISCARDED`, notice |
-| dirty, deleted | upsert | stays deleted; store the new `rev`; the tombstone is pushed |
+| dirty, deleted | upsert | stays deleted; store the new `rev`; the tombstone is pushed (exceptions in §7.2) |
 | dirty, deleted | tombstone | nothing to do; drop the syncable |
 
 When a tombstone deletes a parent, its dirty children are lost too: their syncables become `DISCARDED` and are counted in the same notice ("3 grades not applied, Lena was deleted on another device"). Exception: a class or rubric that an evaluation uses comes back (§7.2). Children that exist on the server without a living parent get tombstones, so no pupil data is left behind. An evaluation is the exception: it is never deleted because its class or rubric is (§7.2).
@@ -575,7 +575,7 @@ CREATE TABLE sync_row (             -- what we know about the server's version
   collection TEXT NOT NULL, k1 TEXT NOT NULL, k2 TEXT NOT NULL DEFAULT '', k3 TEXT NOT NULL DEFAULT '',
   rev INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
   hash TEXT,                        -- of the canonical wire content
-  body TEXT,                        -- rubrics only: base for the three-way merge
+  body TEXT,                        -- rubrics (also the base of the three-way merge) and classes: their tombstone carries it (§6.3)
   PRIMARY KEY (collection, k1, k2, k3)
 );
 CREATE TABLE sync_parked (
@@ -743,7 +743,7 @@ The third layer of v0.3, versioned syncable payloads with upcasters, is **gone**
 1. **Daily backups**, kept 30 days, in an **EU bucket**, plus a manual one before every rules change, script or engine release. [gradingscale2#93](https://github.com/felix-leyva/gradingscale2/issues/93) checks that this works for a non-default instance (not part of S0).
 2. **Every signed-in device holds a full copy** and can upload it again.
 3. **Tombstones stay forever.** v0.3 compacted them after 90 days. That restarts the row at rev 1, and devices that remember rev 7 would ignore it (M4). A tombstone is around 100 bytes and holds no names, except that of a class or rubric, which keeps its content (§6.3): some KB for a rubric.
-4. **Restoring one user** (script, with `pushEnabled: false`): for each row `rev = max(current, backup) + 1`, server timestamps; rows that are not in the backup get tombstones; then raise `epoch`.
+4. **Restoring one user** (script, with `pushEnabled: false`): for each row `rev = max(current, backup) + 1`, server timestamps; rows that are not in the backup get tombstones; a rubric or class that is deleted in the backup while a living evaluation there uses it is restored as living, or, if its content is missing, the evaluation is deleted too; then raise `epoch`.
 5. **No in-app export of everything** (Felix, 2026-12-27). Approved instead (`ux.md`, "Export"): grades exported per evaluation and per class; requests for a copy of account data are answered outside the app.
 6. **Kill switch:** `pushEnabled: false` stops all row writes within seconds.
 
