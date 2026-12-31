@@ -12,7 +12,7 @@ The signed-in teacher. The operator can technically access it (the data is not e
 
 ## How long
 
-Until the teacher deletes it. A deleted item's content leaves the server at the next synchronisation; a marker with an internal ID stays until the account is deleted, and the marker of a class keeps the class name. Backups are kept 30 days, error reports 30 to 90 days.
+Until the teacher deletes it. A deleted item's content leaves the server at the next synchronisation; a marker with an internal ID stays until the account is deleted. Exception: the marker of a class keeps the class name, and that of a rubric keeps the text of the rubric. Backups are kept 30 days, error reports 30 to 90 days.
 
 ## Risks and what limits them
 

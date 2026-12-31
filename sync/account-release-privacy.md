@@ -27,6 +27,7 @@ Version 2.0 has no accounts. This is what has to be true before a version with a
 | 9 | Say that accounts and sharing need 18 years | agent, Felix edits the policy | decided (§7); the sharing rules say it (gradingscale2#368), the sign-in screen not yet |
 | 10 | EU Digital Services Act duties for hosted content | agent checks, Felix decides | not checked yet (sharing-moderation §8) |
 | 11 | How installed apps learn of the change | Felix | proposal: the release notes and the new date of the policy; no popup, because an account is optional |
+| 12 | New database rules for rubrics that come back (gradingscale2#407), and a check of the policy | Felix | open. Run `node deployRules.mjs --env development` before the device walk and `--env production` before an app with accounts is released: with the old rules the server refuses the deletion of a rubric. Check the public privacy policy for a sentence that says deleted things leave the server at once: a deleted rubric keeps its text |
 
 ## 3. Web page: delete your account
 
