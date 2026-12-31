@@ -28,6 +28,9 @@ Version 2.0 has no accounts. This is what has to be true before a version with a
 | 10 | EU Digital Services Act duties for hosted content | agent checks, Felix decides | not checked yet (sharing-moderation §8) |
 | 11 | How installed apps learn of the change | Felix | proposal: the release notes and the new date of the policy; no popup, because an account is optional |
 | 12 | New database rules for rubrics that come back (gradingscale2#407), and a check of the policy | Felix | open. Run `node deployRules.mjs --env development` before the device walk and `--env production` before an app with accounts is released: with the old rules the server refuses the deletion of a rubric. Check the public privacy policy for a sentence that says deleted things leave the server at once: a deleted rubric keeps its text |
+| 13 | Close the test address of the Google sign-in (gradingscale2#279) | Felix, or an agent with his yes | open. In the Google console of `gradingscale-9380c`, web OAuth client, remove `http://localhost:8099/google-return.html` from the redirect addresses. While it is there, a program on a teacher's computer that answers on that port could receive a sign-in. Also look whether `localhost` can leave Firebase's allowed domains; sign in once afterwards, because the Firebase SDK names `http://localhost` in its requests. Adding either again later needs Felix's yes each time, and it is removed the same day |
+| 14 | Publish the web app before Android and desktop builds with accounts (gradingscale2#279) | Felix | open. The web app needs `googleClientId` in its `firebase-config.js`, the same client as `default_web_client_id`. After publishing, check that `https://gradingscale2.web.app/google-return.html` shows its own text and not the app: that site answers every missing page with the app. Without this page Android stays on Google's side with no way back. Then build with `GRADINGSCALE_WEB_APP_URL=https://gradingscale2.web.app` |
+| 15 | What the policy says about signing in with Google | Felix | open, text in §4 |
 
 ## 3. Web page: delete your account
 
@@ -71,6 +74,10 @@ Proposed address: `https://gradingscale2.web.app/delete-account.html`, a static 
 > Before you open shared items or share for the first time, you accept the sharing rules. When you share, we store that your account or installation ID accepted them, which version and when.
 >
 > You can report a person as well as an item. We store the item, the reason, the time, the code of the reported person and the anonymous ID of your installation. What you hide or block is stored only on your device.
+
+**With accounts** — where the policy speaks of signing in (proposal, Felix has not decided the wording):
+
+> If you sign in with Google, the app asks Google only for your email address. Your account holds this address and an identification number from Google, not your name or picture. Google itself knows that you signed in to this app.
 
 **With accounts** — after the sentence that the app is meant for people aged 13 and over:
 
