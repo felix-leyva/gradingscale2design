@@ -78,8 +78,8 @@ Use the name `SchoolClass` (not `Class`).
 
 - Stored once. The name is the only field: one text, shown as typed; lists sort A–Z by that text (`localeCompare`, German collation, numeric).
 - Two students may share a name (two “Anna”s are allowed).
-- Renaming a student (All students › student) renames them in every class and evaluation.
-- **Delete student:** removes them from all classes and deletes their grades. With grades → confirmation first (§7); then an Undo snackbar. Without grades → just the Undo snackbar.
+- Renaming a student (All students › student, or a tap on the student in a class) renames them in every class and evaluation.
+- **Delete student:** removes them from all classes and deletes their grades. With grades → confirmation first (§7); then an Undo snackbar. Without grades → just the Undo snackbar. Reachable from All students and from a class, with the same confirmation and Undo.
 - A student in no class stays in **All students** (for example after being removed from their only class) and can be added to a class again. Deleting a student is also how pupil data is erased on request, archived classes included.
 
 ### 5.2 Classes
@@ -131,12 +131,14 @@ The × on the student's row removes the membership only. No confirmation: snackb
 | | Phone | Desktop |
 |---|---|---|
 | Classes | List of class cards (name, “6 students · 2 evaluations”, names preview), “All students”, “Archived (n)”; footer “New class” | Left navigation: classes (selected = tertiary container), All students, Archived; header “New class” |
-| Class | Header: name, counts, “Saved”, ⋮ (Copy to a new class, Archive). Class name field; Students card (initials avatar, “Also in …”, ×) with quick add; Evaluations card; footer “Add students” | Right pane: class name field, counts, buttons Copy to a new class / Archive / Add students; students table (Name, Also in, ×) with quick add; Evaluations card |
+| Class | Header: name, counts, “Saved”, ⋮ (Copy to a new class, Archive). Class name field; Students card (initials avatar, “Also in …”, ×) with quick add, a tap on a student (not ×) opens the student sheet over the class; Evaluations card; footer “Add students” | Right pane: class name field, counts, buttons Copy to a new class / Archive / Add students; students table (Name, Also in, ×) with quick add, a tap on a student (not ×) opens the student in a dialog; Evaluations card |
 | Add students | Bottom sheet; segmented “Type or paste” / “Other classes” | Dialog with the same tabs; two columns (names + preview; class filter + list) |
 | New class | Bottom sheet; copy source = list | Dialog; copy source = dropdown |
 | All students | Search + list (name, classes) → student sheet | Search + table + student panel on the right |
-| Student | Name field, Classes chips (× to remove, “Add to a class”), Evaluations (% and grade), “Delete student” | Same, in the side panel; “Add to a class” is a dropdown |
+| Student | Name field, Classes chips (× to remove, “Add to a class”), Evaluations (% and grade), “Delete student” | Same; “Add to a class” is a dropdown. In All students the side panel, from a class a dialog |
 | Use for evaluation | Sheet over the rubric editor | Dialog over the rubric editor |
+
+**Student from a class** (Felix, 2026-12-31, [gradingscale2#403](https://github.com/felix-leyva/gradingscale2/issues/403)): a tap on a student in a class opens the same student view as All students, also in the “Edit class” window, which the student replaces until it is closed. Closing always comes back to the class. Boards 52 and 61 do not show this.
 
 Platform rules are the rubric's (spec §8): phone = bottom sheets for choices, desktop = dropdowns and dialogs; same tokens, light and dark (spec §10); large text and 320 dp (spec §11).
 
@@ -147,7 +149,7 @@ Navigation: new `Destinations.Classes` (icon e.g. `Icons.Default.Groups`). A cla
 | Situation | Behaviour |
 |---|---|
 | Remove a student from a class | No confirmation; Undo snackbar; grades kept |
-| Delete a student who has grades | Confirmation (phone sheet / desktop dialog): “Delete Lena Hoffmann?” — “Lena Hoffmann is removed from 9b and Spanish club, and their grades in 2 evaluations are deleted. To keep the grades, only remove them from a class.” **Cancel** (primary) / **Delete student** (red). Then Undo snackbar |
+| Delete a student who has grades (from All students or from a class) | Confirmation (phone sheet / desktop dialog): “Delete Lena Hoffmann?” — “Lena Hoffmann is removed from 9b and Spanish club, and their grades in 2 evaluations are deleted. To keep the grades, only remove them from a class.” **Cancel** (primary) / **Delete student** (red). Cancel returns to the student. Then Undo snackbar |
 | Get rid of a class | Archive it; there is no Delete |
 | Pasted name already in the class | Row marked “Skipped” |
 | Quick add: exact name already in the class | Hint “Already in 9b.”, nothing added |
