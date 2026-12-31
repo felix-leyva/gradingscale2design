@@ -23,7 +23,8 @@ None of this is in the app's code yet.
 1. **Local work is never blocked.** No sync state stops grading or editing.
 2. **Sync never asks in the middle of work.** A question appears only when the teacher starts something: signing in, signing out, deleting the account. The one exception is "Your account was deleted" (v2 10).
 3. **One notice, two places.** A snackbar if the affected thing is on screen, and an entry under *Account › What sync changed*. The entry stays until the teacher presses OK. Two kinds stay longer: grades set aside (section 7), and a failed upload, which has no OK (v2 14).
-4. **Badge on the account button:** green is synced, a crossed-out cloud is offline, amber is "something to look at", red is "needs you" (update the app, account deleted).
+4. **Mark on the gear of the settings** (gradingscale2#446, replaces the badge on the account button): amber is "something to look at", red is "needs you" (update the app, address not confirmed, sign-in expired, account deleted). Nothing else is marked: synced, syncing, offline and paused are words in the row "Account and sync" of the settings. That only warnings are marked was chosen by the project coordinator on 2026-12-31 and is easy to change.
+   - Where a screen of v1 or v2 draws the account button, the gear stands now, and the account is reached through it: gear, then "Account and sync" ([settings](../settings/README.md)).
 5. **Name the thing and the device:** "Deleted on Windows" (section 7), not "conflict" or "error". Never use engine words such as syncable, revision or parked.
 6. **No promise that is not true** (see section 5).
 7. **Same behaviour, other container:** sheet on the phone, dialog or side panel on desktop and web.

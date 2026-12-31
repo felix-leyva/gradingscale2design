@@ -44,7 +44,7 @@ Proposed address: `https://gradingscale2.web.app/delete-account.html`, a static 
 >
 > **Ask us to delete your account:** write to [gradingscaleapp@gmail.com](mailto:gradingscaleapp@gmail.com?subject=Delete%20my%20Grading%20Scale%20account) from the email address of your account. Say whether the grade scales and rubrics that you shared should be removed too. We answer within one month.
 >
-> **Or delete it yourself in the app:** open your account, choose "Delete account and online copy…" and sign in again to confirm. You choose whether to stop sharing your shared items and whether to keep the data on your device.
+> **Or delete it yourself in the app:** open the settings (the gear), then "Account and sync", choose "Delete account and online copy…" and sign in again to confirm. You choose whether to stop sharing your shared items and whether to keep the data on your device.
 >
 > **What is deleted:** your account (email address and sign-in) and everything synchronised with it: grade scales, rubrics, classes, student names, evaluations, grades, the names and types of your devices and the times of changes.
 >
