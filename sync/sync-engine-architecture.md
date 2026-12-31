@@ -502,9 +502,12 @@ The tree is never mixed, so the weights always come from one device and are vali
 Some rules span several rows, and each device applied them without knowing the other's change. After applying, and in the same transaction, with capture **on** so that repairs are synced:
 
 1. **Rosters**, for each class whose members or evaluations changed: roster = class members ∪ graded leavers, the rule `RosterSyncSql` already implements. Missing members are added, ungraded leavers removed, graded leavers marked `left_class`.
-2. **Grades**, for each changed rubric: a grade on a criterion that is gone or no longer a leaf.
+2. **Grades**, for each changed rubric: a grade on a criterion that is gone or no longer a leaf. Also for each evaluation that got another rubric: its grades on the old one (gradingscale2#427).
    - The local user removed the criterion in the editor: deleted, as today.
    - The criterion was lost in a merge (§7.3), or a pull removed it while this device had **unsent** grades on it: the device that notices sets the grades aside in `sync_parked` (`LOST_CRITERION`) and shows a notice. They are not deleted silently.
+   - The same rules hold for an evaluation that got another rubric in a pull. The grades of the old rubric are listed under its name, also if it is deleted in the same pull. Clean grades that the other device deleted with the change are not listed: the teacher decided that there.
+   - A grade that arrives from the server **waits while its evaluation has an unsent change here**, as it does while its rubric has one. This device still has the old rubric for that evaluation, so it cannot tell yet whether the criterion exists, and a tombstone would delete the grade on every device. A change that the server refused holds the grade until the teacher tries again or saves a version that the server takes.
+   - **Known limit:** evaluations are merged as whole rows. A rename made offline therefore sends the old rubric again and undoes a change of rubric made on another device. The old grades that the other device deleted are then gone without a notice, and those on the new rubric end among the grades set aside. A rename is an everyday action, so an evaluation must not get another rubric under its id before this is solved. No screen changes the rubric of an evaluation, and the first sign-in gives an evaluation that would move to another rubric under an id of the account a new id, also if the account has deleted it (§9). Two rare cases remain there: the account's row cannot be decoded (malformed), or the account does not know the evaluation while another device has it unsent.
 3. **Orphans:** children of a deleted parent get tombstones, except an evaluation whose class or rubric is deleted, and what belongs to it (§7.2). Rows of a deleted pupil get them also then.
 
 The pass must be idempotent (a second run changes nothing) and give the same result on every device. Additions are therefore made in a fixed order (student `sort_key`, then id). Two devices that add the same roster row write the same key, so they converge.
@@ -544,7 +547,8 @@ The mode is stored in the same database as the data, so "whose data is this?" ca
   - same content → nothing to do;
   - local is an untouched seed → the server's version is taken;
   - server is the untouched seed → the local version is pushed;
-  - both changed → the server keeps the key, and the local version is saved as a copy with a new id.
+  - both changed → the server keeps the key, and the local version is saved as a copy with a new id. What points at it follows: the evaluations of a copied rubric move to the copy. An evaluation that then differs from the account's in its rubric, its class or a grade is a copy with a new id too, with its roster and grades;
+  - deleted in the account → the local version comes back under its key. **Exception:** an evaluation whose rubric moved to another id (to a copy, or to the equal rubric of the account) gets a new id, with its roster and grades. Under the old id it would change its rubric on a device that still has it, and a rename waiting there would undo that and lose grades (§7.4, gradingscale2#427).
 - **Deduplication** follows the decided list: only identical grade scales and items with the same `source_share_id`. References in rubrics are moved to the scale that stays.
 
 **Signing out:** push what is pending if online, show the count of unsent changes, then *keep a copy* (preselected, → `Detached`) or *remove data from this device*.
