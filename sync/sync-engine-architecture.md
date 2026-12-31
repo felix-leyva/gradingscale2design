@@ -920,7 +920,7 @@ sequenceDiagram
   D->>B: open app domain /desktop-signin with port, state and public key
   B->>W: load page with Firebase JS SDK
   T->>W: Sign in with Apple, check code and account, confirm
-  W->>FA: signInWithPopup through the /__/auth proxy
+  W->>FA: Apple: signInWithPopup through the /__/auth proxy. Google: own window for the email only, then signInWithCredential
   FA-->>W: Firebase user and refresh token
   W->>B: navigate to 127.0.0.1 callback, state and encrypted token in the fragment
   B->>D: loopback page posts the fragment to the app
