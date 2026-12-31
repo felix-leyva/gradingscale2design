@@ -539,7 +539,7 @@ The mode is stored in the same database as the data, so "whose data is this?" ca
 | `Detached`, same uid | any | **resume**: revs and dirty marks are still there, so this is a normal sync. Not a new adoption |
 | `Detached`, **other** uid | any | the device's data belongs to someone else. Default (preselected): **go back**, so unsynced changes are not lost. The other choice removes it and uses the new account's data. Never merged |
 
-- **"Own data"** means rows the user created or changed. Untouched seeded scales do not count, and neither do tombstones on the server.
+- **"Own data"** means rows the user created or changed. Untouched seeded scales do not count, and neither do tombstones on the server. Neither does the preinstalled example rubric while it is unchanged and no evaluation uses it (gradingscale2#395): the account's version of it replaces the one on the device, and if the account has other rows but not the example, it is removed from the device (chosen by the project coordinator, 2026-12-31, not yet confirmed by Felix).
 - **Merging** marks every local row as dirty. If a key exists on both sides without a known rev:
   - same content → nothing to do;
   - local is an untouched seed → the server's version is taken;
