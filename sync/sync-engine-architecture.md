@@ -472,6 +472,7 @@ When a tombstone deletes a parent, its dirty children are lost too: their syncab
 **References without a cascade** need an explicit decision:
 
 - **`evaluation.class_id`.** The app refuses to delete a class that has evaluations. Two devices can still produce that: A deletes class C, which has no evaluations, while B, offline, creates an evaluation in it. Decided (Q-E, §12): the class **comes back**: a device that has a living evaluation and receives the class tombstone keeps the class and pushes it again, together with its members and the evaluation. A device that receives the evaluation without having the class restores the class from the server (its tombstone keeps the name) and rebuilds the members from the evaluation's roster. Deleting the class would otherwise delete an evaluation with grades that nobody chose to delete. Since 2026-12-27 the app no longer offers to delete a class (classes are only archived, [gradingscale2#269](https://github.com/felix-leyva/gradingscale2/issues/269)), except as the Undo right after creating one, so this case is a safety net.
+- **`evaluation.rubric_id`.** The same rule holds for rubrics (Felix, 2026-12-31): the app refuses to delete a rubric that has evaluations ([gradingscale2#399](https://github.com/felix-leyva/gradingscale2/issues/399)), and one that was deleted while another device had an evaluation with it **comes back** with the evaluation and its grades. Not built yet: [gradingscale2#407](https://github.com/felix-leyva/gradingscale2/issues/407). Until then the evaluation is deleted along, without a notice if it had already been sent.
 - **`rubric.grade_scale_id`** has no foreign key, and deleting a scale in use is allowed: `DeleteGradeScaleUseCaseImpl` first copies its levels into the rubrics. The applier must do the same **before** it applies a scale tombstone, because B may have created a rubric on that scale that A did not know. The copy is recorded as a change.
 - **`criterion_grade.level_key`** has no foreign key. A grade whose level no longer exists is kept and shown as "level no longer exists"; it is not deleted. Exception: a grade with an exact percentage keeps counting and shows the level that percentage has now (Felix, 2026-12-29, `ux.md` §7).
 
@@ -630,7 +631,7 @@ Run on 2026-12-26 (gradingscale2#94). **Emulator**: RTDB emulator 4.11.2, the ru
 
 Decided by Felix (2026-12-25/26): see "Decided" in the [`README`](README.md). This document does not reopen any of them. Decided on this draft:
 
-- **Q-E** (Felix, 2026-12-26): **delete wins over edit, except that a class with evaluations comes back** (§7.1, §7.2).
+- **Q-E** (Felix, 2026-12-26): **delete wins over edit, except that a class with evaluations comes back** (§7.1, §7.2). Since 2026-12-31 a rubric with evaluations comes back too (§7.2).
 - **Fallback polling** (Felix, 2026-12-26): kept. A timer every 10 min, and every 30 s in the foreground only where SSE does not work (§6.5).
 - **Q-R** (Felix, 2026-12-26): the same rubric edited offline on two devices is **merged by part**. If both changed the criteria, the later sync wins, and grades that lose their criterion are set aside with a notice (§7.3, §7.4).
 - **Q-B1** (Felix, 2026-12-26): the database is **excluded from OS backups now**. Until accounts exist, a new phone starts empty (§13.2).
