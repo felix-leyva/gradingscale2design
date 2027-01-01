@@ -21,6 +21,7 @@
   - **Changed 2026-12-27 (Felix): Apple is deferred** (no paid Apple Developer membership), so the providers are Google and email. Everything about Apple in this document (§6, §11 and elsewhere) is the plan for later.
   - **Added 2026-12-27 (Felix): an account keeps only the email**, never the name or picture ([README](README.md), "Decided").
 - **Firebase Blaze plan, EU from the start** (Felix, 2026-12-25): create a new RTDB instance in `europe-west1` in the existing Firebase project for user data, **and move the public grade-scale catalogue there too** (it holds no personal data, so the move is a plain export/import). Then switch `GRADINGSCALE_BASE_URL` to the new instance and retire the old `*.firebaseio.com` (US) instance. Staying in the same project keeps the existing auth users, app registrations and provider setup. A fully EU stack including authentication (e.g. Supabase or an own server behind `SyncTransport`) only if the app grows a lot.
+  - **Added 2027-01-01 (Felix): the catalogue in the EU is read by signed-in sessions only**, the app's anonymous session included ([README](README.md), "Decided").
 - **Merge on write (variant B)** for the sync engine; schema migrations and backups are first-class parts of the plan (architecture §14, §15).
 - **EU region + Google's data-processing terms now; client-side encryption of pupil data later**, possibly as a paid tier.
 - **Web storage moves from `localStorage` to persistent SQLite** in the browser (§12).
