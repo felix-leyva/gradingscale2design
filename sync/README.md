@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2027-01-01: the catalogue in the EU is read by signed-in sessions only (gradingscale2#125).
+> Last updated 2027-01-01: no agreement for schools; the terms for students' data are accepted before the first synchronisation (gradingscale2#476).
 
 ## What this is about
 
@@ -22,8 +22,8 @@ Code: GitHub `felix-leyva/gradingscale2` (branch `main`). Specs and designs: thi
 | 4 | [`sharing.md`](sharing.md) | Sharing grade scales and rubrics as public copies: model, RTDB layout, rules, import, links (phase 2), UX facts, tickets SH1–SH9 | draft v0.7, 2026-12-27 |
 | 5 | [`ux.md`](ux.md) | Screens for accounts, sync notices, sharing and import: both canvases, pictures, rules, source of each screen, what the machinery must add | v1.0, 2026-12-26: screens approved; "Export my data" withdrawn and a narrower export approved on 2026-12-27 |
 | 6 | [`sharing-moderation.md`](sharing-moderation.md) | Sharing rules to accept, reporting and blocking people (Google Play, gradingscale2#298), with screens | **approved** by Felix, 2026-12-29: see "Decided" |
-| 7 | [`account-release-privacy.md`](account-release-privacy.md) | What the privacy side needs before accounts are released: deletion web page, policy additions, Data safety answers, test account (gradingscale2#135) | **draft**, 2026-12-29: age, pupil-data terms and location decided (see "Decided"); the rest not signed off |
-| 8 | [`processing-terms.md`](processing-terms.md), [`pupil-data-risk-note.md`](pupil-data-risk-note.md) | Terms a school can sign (Art. 28 GDPR) and a short risk note about pupil data (gradingscale2#135) | **draft**, 2026-12-29: not checked by a lawyer, not offered |
+| 7 | [`account-release-privacy.md`](account-release-privacy.md) | What the privacy side needs before accounts are released: deletion web page, policy additions, Data safety answers, test account (gradingscale2#135) | **draft**, 2027-01-01: age, students' data terms and location decided (see "Decided"); the rest not signed off |
+| 8 | [`pupil-data-risk-note.md`](pupil-data-risk-note.md), [`processing-terms.md`](processing-terms.md) | A short risk note about pupil data; the draft of terms that a school could sign (gradingscale2#135) | risk note: **draft**, not checked by a lawyer. School terms: **superseded**, not offered (2027-01-01) |
 | – | [`archive/`](archive/) | An earlier alternative analysis from a parallel session | reference only, **not** canonical |
 
 The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iLHyBHH5K1E#page-sync-v1) (approved) and [Accounts, sync and sharing](https://claude.ai/artifact/2nPFsMreRrcgFTKi2MEfJF) (approved). [`ux.md`](ux.md) says which screen counts where they overlap.
@@ -61,7 +61,9 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 - **Sharing, unconfirmed email (Q-S7)** (Felix, 2026-12-27): what an email account with an unconfirmed address shares appears in search at once, without review. Sync still waits for the confirmed address.
 - **Sharing, rules and blocking** (Felix, 2026-12-29, [gradingscale2#298](https://github.com/felix-leyva/gradingscale2/issues/298), [`sharing-moderation.md`](sharing-moderation.md)): the rules are accepted before shared items are opened or shared, with the text in §3; every share carries a random code per sharer, so that a person can be reported and blocked, although this links that person's shares; Felix looks at reports by hand every two weeks (Felix, 2027-01-01, [gradingscale2#467](https://github.com/felix-leyva/gradingscale2/issues/467); before: twice a week).
 - **Minimum age** (Felix, 2026-12-29, [gradingscale2#135](https://github.com/felix-leyva/gradingscale2/issues/135)): an account needs 18 years, and so does sharing, also without an account. The app itself stays 13+ and works without an account ([`account-release-privacy.md`](account-release-privacy.md) §7).
-- **Pupil data** (Felix, 2026-12-29, gradingscale2#135): before accounts are released there are data processing terms that a school can sign and a short risk note; no paid assessment by a consultant (§7 there).
+- **No agreement for schools** (Felix, 2027-01-01, [gradingscale2#476](https://github.com/felix-leyva/gradingscale2/issues/476)): the app is not offered to schools, and whoever uses it is responsible for the data they enter. Replaces "data processing terms that a school can sign" (Felix, 2026-12-29, gradingscale2#135). The short risk note stays, and so does no paid assessment by a consultant ([`account-release-privacy.md`](account-release-privacy.md) §7).
+- **Terms for students' data** (Felix, 2027-01-01, gradingscale2#476): they are accepted in the app **before the first synchronisation**; the version and the time are stored with the account ([`ux.md`](ux.md), "Terms for students' data"; architecture §6.1 and §9). The terms name no person. Their wording is approved; its only copy is `composeApp/src/accountWebResources/student-data-terms.html` in `gradingscale2`.
+- **Who the app is for** (Felix, 2027-01-01): everyone who grades, not only teachers. Where these documents say "teacher", read the person who grades.
 - **Approximate location in crash reports** (Felix, 2026-12-29): Sentry keeps storing it, the privacy policy says so, and it stays in the Data safety form.
 
 ## Current state and the next steps (in this order)

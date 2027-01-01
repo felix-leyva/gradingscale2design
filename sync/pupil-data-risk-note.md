@@ -1,6 +1,6 @@
 # Pupil data in Grading Scale: short risk note (draft)
 
-> **Status:** draft of 2026-12-29 (gradingscale2#135), for a school that wants to decide whether teachers may synchronise pupil data. Not offered to anyone yet. It is not an impact assessment under Art. 35; that is the school's duty. It goes with `processing-terms.md`.
+> **Status:** draft of 2026-12-29 (gradingscale2#135), status changed 2027-01-01 (gradingscale2#476). The app is not offered to schools (Felix), so the note goes to no school and no longer goes with `processing-terms.md`, which is superseded. It stays as the short risk note that goes with the terms for students' data; "What the school should decide" is for a user whose school is responsible for the data. It is not an impact assessment under Art. 35.
 
 ## What happens
 

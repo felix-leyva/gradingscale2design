@@ -1,6 +1,6 @@
 # Sync engine: architecture (draft v0.5)
 
-> Status: draft v0.5, 2026-12-26. Incorporates the independent review [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) (B1–B6, M1–M12); §17 says where each finding went. v0.5 adds the measured results of spike S0 (§11.2, verdict **go**; gradingscale2#94). The three blocking questions are decided (§12); what is left open does not block (§16).
+> Status: draft v0.5, 2026-12-26. Incorporates the independent review [`sync-review-2026-12-26.md`](sync-review-2026-12-26.md) (B1–B6, M1–M12); §17 says where each finding went. v0.5 adds the measured results of spike S0 (§11.2, verdict **go**; gradingscale2#94). The accepted terms for students' data (`meta/terms`: §6.1, §6.4, §9, §13.3) were added on 2027-01-01 (gradingscale2#476). The three blocking questions are decided (§12); what is left open does not block (§16).
 > **Apple sign-in is deferred** (Felix, 2026-12-27; README, "Decided"): skip every Apple part of this document, diagrams included.
 > Builds on [`sync-options.md`](sync-options.md). Where the two differ on engine mechanics, this document wins (list in §12).
 > The diagram artifact (https://claude.ai/artifact/Y4rnyiZwmEQpnw16CKWxwt) still shows v0.3. The Mermaid diagrams at the end of this file are current.
@@ -238,12 +238,15 @@ The rubric editor saves a whole draft, which would silently undo a change that a
     lastWrite                     doorbell
     acks/{deviceId}               { seq, batch, at, epoch }
     devices/{deviceId}            { name?, kind?, lastSeen }        for "on Windows"
+    terms                         { v, at }                         accepted terms for students' data
   rows/{rowKey}                   { c, s, rev, updatedAt, deletedAt?, by, p1?, p2?, p3?, v: { … } }
 ```
 
 `c` = collection, `s` = schema of this row, `by` = device id, `p1..p3` = row keys of the parents.
 
 `devices/{deviceId}` names a device for the notices (`ux.md` §7): `name` ≤ 100 characters, `kind` ≤ 40, `lastSeen` = server time of the write. The worker reads it with `meta`, so it costs no extra request. Without a name the text is "on another device". A name can be personal, so the entry, unlike the ack, can be deleted. What an app writes by default is in `ux.md` §7; any further small field is decided in gradingscale2#119.
+
+`terms` records that the account accepted the terms for students' data (Felix, 2027-01-01, gradingscale2#476): `v`, the version of the terms, and `at`, the server time. Nothing is synchronised before it exists (§9), and the first `epoch` cannot be written without it (§6.4). A higher version than the app's counts as accepted, and the app never rewrites an accepted version. It needs no extra request, because every look reads `meta`; it rings no doorbell and changes no row. It is deleted with `/users/{uid}` (§13.3), and a copy of the account holds it. A restore writes it back, with the `v` and `at` of the backup, only where the server has none; it is never replaced or invented. It is not `/shared/v1/terms`, the accepted sharing rules, which anonymous users have too.
 
 **Why one `rows` node.** With one node per collection, a pull is about twelve GETs, and a batch that commits in between delivers children without their parents (M3). One node gives one query and one cursor, and the index needs no wildcard path. The price is that field validation for all collections sits in one rule, switched on `c`. The rules file is written by hand: a field name means the same type in every collection, so each field has one rule, and only the required fields and the parents depend on `c`. The golden rows of `core/domain` run through the rules in their tests, so format and rules cannot drift apart. S0 found no problem with this; should one appear, the fallback is one node per collection with every GET capped by `endAt = lastWrite`. The rest of this document stays valid in that case.
 
@@ -287,12 +290,19 @@ The file in use, with its tests, is `firebase/database.rules.json` in `gradingsc
         ".write": "auth != null && auth.uid === $uid && !newData.exists() && root.child('accountState/' + $uid + '/deleting').exists()",
         "meta": {
           "epoch": {
-            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1",
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1 && newData.parent().child('terms').exists()",
             ".validate": "newData.getPriority() === null"
           },
           "lastWrite": {
             ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.exists() && !root.child('accountState/' + $uid).exists()",
             ".validate": "newData.getPriority() === null && newData.val() === now"
+          },
+          "terms": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.exists() && !root.child('accountState/' + $uid).exists()",
+            ".validate": "newData.getPriority() === null && newData.child('at').val() === now && newData.child('v').isNumber() && (!data.exists() || newData.child('v').val() > data.child('v').val())",
+            "v": { ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0" },
+            "at": { ".validate": "newData.getPriority() === null" },
+            "$other": { ".validate": false }
           },
           "acks": {
             "$device": {
@@ -367,8 +377,12 @@ The file in use, with its tests, is `firebase/database.rules.json` in `gradingsc
 }
 ```
 
+The `meta/terms` node and the `terms` condition of `epoch` are those of gradingscale2#476 (2027-01-01): not deployed anywhere when this was written.
+
 What they enforce:
 
+- no first upload without the accepted terms: `epoch` is written with the first push and needs `meta/terms`, and a row needs `epoch`;
+- the accepted version only goes up, and its time is the server's;
 - a row write is always accompanied by the ack and the doorbell;
 - the ack and the doorbell cannot be deleted (`newData.exists()`). `.validate` does not run on a delete, so without it a client could delete its own ack, and a burnt batch (§4.2) was then accepted (S0);
 - `rev` goes up by exactly one, so a write based on an old state is refused;
@@ -391,7 +405,7 @@ The rubric unit hides criteria from the rules, so a grade for a removed criterio
 | Tombstone | no `v`, except in `classes` and `rubrics`, where a kept `v` is complete and `v` may also be missing |
 | Epoch | a row needs `meta/epoch`. A burn or a doorbell alone does not |
 
-The other nodes: an ack has only its four fields and a device id of at most 128 characters that is not a plain number; a device entry (§6.1) has a limit per field; the deletion marker holds only its time. No node takes an RTDB priority: it is stored beside a value, in any size, and `$other` does not see it.
+The other nodes: an ack has only its four fields and a device id of at most 128 characters that is not a plain number; a device entry (§6.1) has a limit per field; the deletion marker holds only its time; `terms` holds only `v`, a whole number ≥ 1, and `at`. No node takes an RTDB priority: it is stored beside a value, in any size, and `$other` does not see it.
 
 **The email address must be confirmed before sync starts** (README, "Decided"), and the server holds that for every client. An email account whose token does not say `email_verified: true` can neither read nor write `/users`. Google and Apple accounts do not depend on the claim. Reading is refused too: otherwise `GET meta` would work and the push would not, and §4.3 would look for a bad row and mark every row `FAILED`. For such an account sync stays locked, in both directions, until the address is confirmed; the local data stays as it is. After confirming, the app needs a **new token** (forced refresh), because the old one says "not confirmed" for up to an hour. Deleting the account does not need a confirmed address (§13.3).
 
@@ -533,6 +547,13 @@ sealed interface SyncMode {
 The mode is stored in the same database as the data, so "whose data is this?" cannot get out of step. While in `Account`, the worker can be paused for one of these reasons, and local work always continues: sign-in expired, app too old, writing paused by us, account deleted.
 
 **Signing in (M5)**
+
+**Terms first** (Felix, 2027-01-01, gradingscale2#476). Before a database is given to an account, that account must have accepted the terms for students' data (`meta/terms`, §6.1). Until then nothing of the table below happens: nothing is uploaded, downloaded or removed, and the database keeps its owner and mode. The one thing written is the acceptance itself, on the server, when the person accepts.
+
+- A database that already belongs to this account resumes without a question, and a second device finds the acceptance in `meta`.
+- Both sides have data: the terms first, then the question of the table.
+- Another account's data on the device: that question first (default go back); after "replace", the terms of the account that signed in, and only then is the data replaced.
+- An email account with an unconfirmed address waits for the confirmation first. Offline, the look fails as before. A deleted and remade account has a new uid and is asked again.
 
 | Device state | Account | What happens |
 |---|---|---|
@@ -676,7 +697,7 @@ Tokens stay valid for up to an hour after the account is gone, and another devic
 
 1. Fresh sign-in. For Apple users, obtain what is needed to revoke the Apple token.
 2. Write `/accountState/{uid}/deleting`. From here on the rules refuse every write of every device. This step and the delete in step 3 need **no** confirmed email address: a mistyped address can never be confirmed, and the account must be deletable all the same.
-3. Ask whether to stop sharing the account's shared items (preselected: yes; they are public copies and can stay); if so, remove them. Then delete `/users/{uid}`. Items that stay can no longer be withdrawn in the app.
+3. Ask whether to stop sharing the account's shared items (preselected: yes; they are public copies and can stay); if so, remove them. Then delete `/users/{uid}`, which includes the record of the accepted terms (`meta/terms`). Items that stay can no longer be withdrawn in the app.
 4. Revoke the Apple token, then delete the Firebase account.
 5. Ask whether to keep or remove the local data.
 
@@ -896,6 +917,11 @@ sequenceDiagram
   App->>FA: provider flow
   FA-->>App: uid and tokens
   App->>R: GET meta and rows
+  opt meta has no accepted terms for students' data
+    App->>T: terms, Accept and synchronise or Not now
+    T->>App: Accept and synchronise
+    App->>R: PATCH meta/terms, then look again
+  end
   alt account empty
     Note right of App: mark every local row dirty
     App->>R: push in batches, Uploading N items

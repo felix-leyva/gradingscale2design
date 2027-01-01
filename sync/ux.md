@@ -1,6 +1,6 @@
 # UX of accounts, sync and sharing
 
-> Status: v1.0, 2026-12-26; text on account shares updated 2026-12-27 (`sharing.md` Q-S7). "Sync · v1" and v2 screens 01 to 43 are approved (Felix). "Export my data" (v2 44 to 56 and its links) was approved and then withdrawn on 2026-12-27; a narrower export was approved the same day ("Export" below).
+> Status: v1.0, 2026-12-26; text on account shares updated 2026-12-27 (`sharing.md` Q-S7). "Sync · v1" and v2 screens 01 to 43 are approved (Felix). "Export my data" (v2 44 to 56 and its links) was approved and then withdrawn on 2026-12-27; a narrower export was approved the same day ("Export" below). The step "Terms for students' data" was added on 2027-01-01 (gradingscale2#476); it is not on a canvas.
 > Written against architecture v0.4. No tickets yet: they come after this review.
 
 **Apple sign-in is deferred** (Felix, 2026-12-27; [README](README.md), "Decided"). Where a screen or a text here shows Apple, build it without Apple. The pictures stay as they are.
@@ -159,7 +159,19 @@ Rules:
 
 The pictures were drawn for CSV and still name it on the file button. They show the layout; colours, type and spacing are the app's (the desktop grade list behind E16 is a sketch, and E6 and E16 leave out the existing "Highest grade first" chip, which stays).
 
-**Data portability.** While data stays on the device (2.0), class data never reaches Felix, so there is nothing to hand over. Once accounts sync, a teacher may ask for a copy of their account data (GDPR art. 15 and 20, answered within one month). This is answered without a button: the privacy policy names a contact address, and a script on Felix's computer exports one account (the script is not written yet). Deleting an account does not depend on export. Until sync ships, classes and grades have no backup.
+**Data portability.** While data stays on the device (2.0), class data never reaches Felix, so there is nothing to hand over. Once accounts sync, a teacher may ask for a copy of their account data (GDPR art. 15 and 20, answered within one month). This is answered without a button: the privacy policy names a contact address, and a script on Felix's computer exports one account (`firebase/review/account.mjs copy` in `gradingscale2`). Deleting an account does not depend on export. Until sync ships, classes and grades have no backup.
+
+## Terms for students' data (before the first synchronisation)
+
+Decided by Felix on 2027-01-01 ([gradingscale2#476](https://github.com/felix-leyva/gradingscale2/issues/476)): the terms for students' data are accepted in the app before the first synchronisation, and the version and the time are stored with the account. There is no picture and no canvas screen: Felix sees renders of the built screen before it is merged.
+
+- **Where:** a step of the first-sync window (v1 03, v2 08), never over another window.
+- **Title** "Students' data" (the longer heading of the web page broke inside a word at 200 % text). **Text** "Before your data is synchronised for the first time, please read and accept the terms for students' data." **Link** "Terms for students' data", which opens `https://gradingscale2.web.app/student-data-terms.html#<language>`. **Button** "Accept and synchronise". **Link** "Not now". No checkbox.
+- **When:** after signing in (for email accounts after the address is confirmed), when the account has not accepted the current version. Nothing is uploaded, downloaded or replaced before. A second device of an account that has accepted is not asked, and neither is a device that resumes the same account.
+- **Order:** where both sides have data, the terms come first, then the question of v1 03. Where the device holds another account's data, v2 08 comes first (default "Go back"); after "Replace" the terms of the signed-in account are shown, and the data is replaced only once they are accepted.
+- **Offline:** "Nothing was changed" with "Try again".
+- **Account panel:** while the terms wait, a card "To synchronise, read and accept the terms for students' data. Your data is safe on this device." with the button "Read the terms", and no "Sync now"; cards for an expired sign-in, the email address and a deletion go first. A row "Terms for students' data" is always there and opens the page.
+- **"Not now"** (also back and a tap outside): **proposed, not decided.** Recommended: stay signed in without sync, and ask again at the next start and from the account panel. The other choice is to sign out, which would leave somebody who never accepts without "Delete account" in the app.
 
 ## 5. Texts of v1 that must change
 

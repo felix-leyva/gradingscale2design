@@ -1,15 +1,6 @@
-# Data processing terms for schools (draft)
+# Data processing terms for schools (draft, superseded)
 
-> **Status:** draft of 2026-12-29 (gradingscale2#135). Not offered to anyone, not checked by a lawyer. Felix decided to offer terms a school can sign (`account-release-privacy.md` §7); this is the first text. German schools will need a German version. Text in [brackets] is filled in on signing. Felix's postal address is not written into this repository.
->
-> **Must be true before these terms are offered:**
-> - [ ] A script that deletes one account's synchronised data on written request (`account-release-privacy.md` §2 row 6).
-> - [ ] A script that gives a school a copy of an account's data (not written, see `ux.md`, "Data portability").
-> - [ ] A restore of one teacher rehearsed on a real instance (gradingscale2#117; `firebase/review/RESTORE.md` forbids real accounts until then).
-> - [ ] Backups seen to expire after 30 days.
-> - [ ] Two-step sign-in on every account of the operator that can reach the data.
-> - [ ] The contact mailbox has a processing agreement, or §5 keeps pupil data out of it.
-> - [ ] The 18+ sentence is in the app and the policy.
+> **Status:** **superseded** on 2027-01-01 (Felix, gradingscale2#476): the app is not offered to schools, so these terms are not offered and nobody signs them. In their place, users accept the terms for students' data in the app before the first synchronisation; their only copy is `composeApp/src/accountWebResources/student-data-terms.html` in `gradingscale2`. Kept as the record of the draft of 2026-12-29 (gradingscale2#135), never checked by a lawyer. What had to be true before offering it and still matters is in `account-release-privacy.md` §2 (rows 6, 9 and 16). The copy script for a school is `firebase/review/account.mjs copy` in `gradingscale2`.
 
 **Agreement under Art. 28 GDPR** between the school [name, address, represented by] (the **controller**) and Felix Leyva, [postal address], operator of the app Grading Scale, gradingscaleapp@gmail.com (the **processor**).
 
