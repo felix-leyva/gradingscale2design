@@ -171,7 +171,7 @@ Decided by Felix on 2027-01-01 ([gradingscale2#476](https://github.com/felix-ley
 - **Order:** where both sides have data, the terms come first, then the question of v1 03. Where the device holds another account's data, v2 08 comes first (default "Go back"); after "Replace" the terms of the signed-in account are shown, and the data is replaced only once they are accepted.
 - **Offline:** "Nothing was changed" with "Try again".
 - **Account panel:** while the terms wait, a card "To synchronise, read and accept the terms for students' data. Your data is safe on this device." with the button "Read the terms", and no "Sync now"; cards for an expired sign-in, the email address and a deletion go first. A row "Terms for students' data" is always there and opens the page.
-- **"Not now"** (also back and a tap outside): **proposed, not decided.** Recommended: stay signed in without sync, and ask again at the next start and from the account panel. The other choice is to sign out, which would leave somebody who never accepts without "Delete account" in the app.
+- **"Not now"** (also back and a tap outside): stays signed in without sync, and asks again at the next start and from the account panel (Felix, 2027-01-01, gradingscale2#476). Signing out was the other choice; it would leave somebody who never accepts without "Delete account" in the app.
 
 ## 5. Texts of v1 that must change
 
