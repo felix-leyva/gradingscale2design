@@ -52,7 +52,7 @@ The share form keeps everything it has today (the note about students, the "not 
 
 **Server.** The publish request also writes `terms/{uid} = { v, at }`. The current version is in `/config/sharing`, which the app already reads before publishing; the rules accept an item only with that version. An app that does not know the version says "Update the app to share" and publishes nothing; browsing goes on with the rules it knows.
 
-**Text** (in the app, translated to German and Spanish; short enough that no web page is needed, and apart from the privacy policy, as Google asks):
+**Text** (in the app, translated to German and Spanish, and apart from the privacy policy, as Google asks). The web page `https://gradingscale2.web.app/sharing-terms.html` ([gradingscale2#467](https://github.com/felix-leyva/gradingscale2/issues/467)) repeats it word for word and adds what the EU Digital Services Act asks for (§8). Below the rules, the link "How we check, and how to complain" leads there, in every window that shows them; the screens do not show it yet.
 
 > **Sharing rules**
 > - Everything you share is public. Others may copy it and change their copy, free of charge, for their teaching. Their copies stay after you stop sharing.
@@ -73,6 +73,8 @@ On a shared item's preview, the flag (phone) or "Report or block" (desktop) open
 
 A report needs no account. The person reported is not told.
 
+Both report sheets also have the link "Report illegal content by email", below the contact line: it leads to the part of the web page (§3) that says what such an email needs. Reports from the app stay anonymous and get no answer; an email gets a receipt and a decision (gradingscale2#468). The screens do not show the link yet.
+
 ## 5. Hiding and blocking
 
 - **Hide this rubric / grade scale** takes that one item out of search, with "Undo". No question.
@@ -89,8 +91,8 @@ A report needs no account. The person reported is not told.
 - A new `ban` command bans both the current `owners/{id}` of those items and the uid behind the code: after a hand-over they differ. `owners` can hold any text, as the script's README warns. If the owner has already removed every item, only the uid behind the code can be banned; after an account deletion that code says `"retired"`, so there is nobody to ban and `ban` says so.
 - A handled report is removed by the takedown or by "dismiss". A skipped one stays listed.
 - Reports about a share stay on the server when the share is removed, because its sharer stops sharing it or deletes the account in the app. `list` and `reports` show them as reports about an earlier share (gone or replaced); `reports` offers only to dismiss them, and `takedown <shareId>` removes them too.
-- **Noticing reports:** they reach nobody by themselves. Felix runs `review.mjs list` twice a week, with a calendar reminder. A daily automatic check is possible, but the script's key opens the **whole** project, including synced data under `/users`, and would have to stay readable unattended.
-- The app promises no response time.
+- **Noticing reports:** they reach nobody by themselves. Felix runs `review.mjs list` every two weeks, with a calendar reminder. A daily automatic check is possible, but the script's key opens the **whole** project, including synced data under `/users`, and would have to stay readable unattended.
+- The app promises no response time. The web page (§3) names no rhythm and no deadline: it says only that a person goes through the reports, and that an email about illegal content is confirmed and decided without undue delay.
 
 ## 7. What is reused and what is new
 
@@ -113,7 +115,7 @@ Rough size: four pull requests (rules and server access; rules step; report, hid
 
 - Content rating questionnaire in Play Console: redo it (sharing adds user content). The agent prepares the answers, Felix sends them.
 - Data safety form and privacy policy: shared content, reports, the sharer code and its link to the uid, the record of acceptance (uid, version, time). The privacy policy is Felix's document.
-- Check the duties under the EU Digital Services Act for hosting users' content, for example telling a sharer why something was removed. **Not checked yet**; the agent does it before release. Not legal advice.
+- Duties under the EU Digital Services Act for hosting users' content: checked, not legal advice. Outcome: a public page with the terms of sharing and sync, how we check, how anyone reports illegal content, how to object, and the contact (gradingscale2#467, `https://gradingscale2.web.app/sharing-terms.html`; its text lives only in `composeApp/src/accountWebResources/sharing-terms.html`), and the emails it promises: receipt, decision, and the reasons for a removal, a ban or a deleted account (gradingscale2#468). Publish the page only after Felix has approved its text, gradingscale2#468 is merged and both say the same. No legal representative is needed (Art. 13).
 - Deploying the rules to the real database is Felix's step, as before.
 
 Apple's rules beyond `sharing.md` §4 were not checked (iOS is unpublished).
@@ -124,6 +126,6 @@ He was asked the three questions with these recommendations and answered to do a
 
 1. **Sharer code** (§2): one person's shares may be linked by a random code, although a name given once then covers all of them. Without it there is nothing to block.
 2. **Sharing rules** (§3): the text is published as written, by Felix as the operator of the app, including free reuse "for their teaching".
-3. **Reports** (§6): Felix looks at them by hand twice a week. No automatic daily check, so no key lies around for one.
+3. **Reports** (§6): Felix looks at them by hand every two weeks (Felix, 2027-01-01, gradingscale2#467; before: twice a week); the web page names no rhythm and no deadline. No automatic daily check, so no key lies around for one.
 
 Decided later the same day (Felix, gradingscale2#135): sharing needs 18 years, also without an account. The rules in §3 say so; no birth date is asked. The rules version stays 1, because version 1 had not been released.
