@@ -91,8 +91,8 @@ Both report sheets also have the link "Report illegal content by email", below t
 - A new `ban` command bans both the current `owners/{id}` of those items and the uid behind the code: after a hand-over they differ. `owners` can hold any text, as the script's README warns. If the owner has already removed every item, only the uid behind the code can be banned; after an account deletion that code says `"retired"`, so there is nobody to ban and `ban` says so.
 - A handled report is removed by the takedown or by "dismiss". A skipped one stays listed.
 - Reports about a share stay on the server when the share is removed, because its sharer stops sharing it or deletes the account in the app. `list` and `reports` show them as reports about an earlier share (gone or replaced); `reports` offers only to dismiss them, and `takedown <shareId>` removes them too.
-- **Noticing reports:** they reach nobody by themselves. Felix runs `review.mjs list` twice a week, with a calendar reminder. A daily automatic check is possible, but the script's key opens the **whole** project, including synced data under `/users`, and would have to stay readable unattended.
-- The app promises no response time. The web page (§3) says that a person "normally" goes through the reports twice a week, and that an email about illegal content does not wait for that. It names no other deadline.
+- **Noticing reports:** they reach nobody by themselves. Felix runs `review.mjs list` every two weeks, with a calendar reminder. A daily automatic check is possible, but the script's key opens the **whole** project, including synced data under `/users`, and would have to stay readable unattended.
+- The app promises no response time. The web page (§3) names no rhythm and no deadline: it says only that a person goes through the reports, and that an email about illegal content is confirmed and decided without undue delay.
 
 ## 7. What is reused and what is new
 
@@ -126,6 +126,6 @@ He was asked the three questions with these recommendations and answered to do a
 
 1. **Sharer code** (§2): one person's shares may be linked by a random code, although a name given once then covers all of them. Without it there is nothing to block.
 2. **Sharing rules** (§3): the text is published as written, by Felix as the operator of the app, including free reuse "for their teaching".
-3. **Reports** (§6): Felix looks at them by hand twice a week. No automatic daily check, so no key lies around for one.
+3. **Reports** (§6): Felix looks at them by hand every two weeks (Felix, 2027-01-01, gradingscale2#467; before: twice a week); the web page names no rhythm and no deadline. No automatic daily check, so no key lies around for one.
 
 Decided later the same day (Felix, gradingscale2#135): sharing needs 18 years, also without an account. The rules in §3 say so; no birth date is asked. The rules version stays 1, because version 1 had not been released.
