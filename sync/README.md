@@ -1,7 +1,7 @@
 # Sync, accounts and sharing: start here
 
 > Entry point for any Claude session, project thread or agent working on sync in GradingScale2. Read this file first, then the documents in the order below.
-> Last updated 2026-12-31: a deleted rubric that is still used comes back (gradingscale2#407, built).
+> Last updated 2027-01-01: the catalogue in the EU is read by signed-in sessions only (gradingscale2#125).
 
 ## What this is about
 
@@ -32,6 +32,7 @@ The UX is on two canvases: [Sync · v1](https://claude.ai/artifact/RkkPWwnruJ4iL
 
 - **Backend:** Firebase Realtime Database through **REST** + **own sync engine** on the local database. Firebase Authentication. Blaze plan.
 - **EU:** user data, and the public catalogue, in a new RTDB instance in **`europe-west1`** in the same Firebase project. The old US instance is retired once the catalogue has been copied, but stays readable for a while for installed apps.
+- **Who reads the catalogue in the EU** (Felix, 2027-01-01, [gradingscale2#125](https://github.com/felix-leyva/gradingscale2/issues/125)): signed-in sessions only, the app's anonymous session included; a request without a session is refused. Felix's words were about the grade scales; the example rubrics already require a session. The old US instance stays readable without signing in, as the released app needs.
 - **Auth data in the US is acceptable**. It holds only the teacher account; pupil data never goes there. An EU-only stack, client-side encryption or a paid tier only if the app grows or schools require it.
 - **Providers:** Google and email (Felix, 2026-12-27; replaces "Google, Apple, email"). On desktop, Google goes through the web app's sign-in page (`sync-options.md` §11, hardening in review M7).
 - **Accounts keep only the email** (Felix, 2026-12-27, [gradingscale2#279](https://github.com/felix-leyva/gradingscale2/issues/279)): no name or picture of the teacher, also not from Google. Android therefore opens Google's page in a browser tab instead of using Credential Manager, which always sends both (replaces Credential Manager in the Android row of `sync-options.md` §6). **How** (Felix, 2026-12-31): Firebase's own Google page brings the picture even when only the email is asked for, so the app asks Google by itself (`openid email`), checks the token and gives Firebase only that. A real sign-in on a test page with the same scripts left neither name nor picture in the account or in its Google entry; the web app and Android have not been tried against real Google yet.
